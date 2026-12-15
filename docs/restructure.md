@@ -37,6 +37,23 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
    54 MB) for recurring commands and workflows; turn them into `make` targets, scripts and `.claude/skills/`.
    Transcripts hold recordings' details: the analysis stays local, the skills carry none of it.
 
+## Languages: C++ only where the game is (the user, 16 December 2026)
+The watcher keeps in C++ only what has to run inside the game's process and touch its objects; everything else moves
+to Go where possible. From the current sources (17.7k lines in `watcher/`):
+- **Stays C++ (the engine):** the layers (il2cpp, nativeaot), login and crypto hooks, the game tick and fast-forward,
+  the duties and jobs (mining, shipments, research, artifacts, scans), the plans that read game objects, the views
+  that read them (home_view, qs_view, session_export), rebuild and replay, the message tap. About 16k lines.
+- **Moves to Go (the control plane):** the HTTP API (`service_http`), the scheduler and pause/restart guard
+  (`service`, `service_state`), the abnormal-end counter, serving the viewer, the live-view file writes, log,
+  utc/pace helpers, plus the metrics exporter and backfill (Python today). These use the game only through
+  `game::LockGuard`/`Sleep` (the engine's thread model) or not at all.
+- **The seam:** the engine runs as a child of the Go service and is driven over a local socket (JSON lines):
+  visit, scan, watch QS, stop, status, and events back (progress, views, results). The engine stays single-purpose
+  and the thread model stays inside it. The view JSON is produced by the engine and written by Go.
+- **Order:** after the move (phase 3) and proven identical; one piece at a time behind the same API, the C++
+  version kept until its Go replacement passes the same tests. Python tools (pipeline, site generator,
+  analyses) are candidates for Go later, case by case; the site generator (build_site.py, 4.5k lines) last, if ever.
+
 ## Phase 1 results (15 December 2026)
 - Other players' names (27 gathered locally from the recordings): none in the files bound for git; the only hits
   were the user's own account and two ordinary words. Scanner: name_scan.py (to move to tools/).
