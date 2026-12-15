@@ -1,0 +1,3 @@
+# The service stack (phase 3): watcher service, VictoriaMetrics, exporter, Grafana. Not wired yet; the live stack
+# still runs from ~/Downloads/hades (tooling/dev/watcher-cpp.sh and tooling/dev/metrics/compose.yaml).
+services: {}

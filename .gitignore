@@ -1,0 +1,15 @@
+# Only our code goes in git. Game builds, extracted and decompiled game code, tool downloads, build output,
+# recordings and generated results live outside (docs/restructure.md: cache and data folders).
+.cache/
+build/
+out/
+*.apk
+*.xapk
+*.so
+*.dll
+*.zip
+*.nupkg
+*.jar
+__pycache__/
+.DS_Store
+.idea/

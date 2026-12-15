@@ -1,0 +1,44 @@
+# Restructure: ~/Downloads/hades into this repo (started 15 December 2026, stopped at the skeleton)
+
+The user's decisions: everything moves here (wiki generator, harness, capture, tools, watcher stack); the remote is
+the private repo https://github.com/hades-star-labs/argus (exists, clean); unused code is archived **outside** the repo
+(~/hades-archive), nothing deleted; the live service keeps running from the old tree until the compose stack here is
+proven, then one switch at a safe moment. Everything builds and runs in Docker; only our code goes in git.
+
+## Layout
+| Path | What |
+|---|---|
+| `Makefile` | every command, through Docker |
+| `compose.yaml` | watcher service, VictoriaMetrics, exporter, Grafana |
+| `docker/` | build and tool images (Android userland, apktool, Ghidra, ILSpy, UnityPy, python) |
+| `watcher/` | C++ watcher: `core/`, `layers/{il2cpp,nativeaot}`, `app/` (mains), `service/` with `api/` split by area (status, pause, quantum, force, update, log, scan, viewer), `tests/`, `tests-aot/` |
+| `metrics/` | exporter, backfill, dashboards, Grafana provisioning |
+| `pipeline/` | fetch the game build, extract, index (nativeaot/index.py), dumps; into the cache, pinned by SHA-256 |
+| `site/`, `harness/`, `capture/`, `tools/` | wiki generator and front end; .NET harness; capture and viewer; dev helpers |
+| `.claude/skills/` | agent skills mined from past sessions (pending) |
+
+Outside: cache `~/Library/Caches/argus/{downloads,tools,extracted/<build>,build}` (re-derivable); data
+`~/Library/Application Support/argus/` (generated results: dev/measure/data, strategies/drs/generated); recordings
+and state stay in `~/hades-captures`; archive `~/hades-archive`.
+
+## Phases
+1. Inventory and scans: **done** (below).
+2. Skeleton: **done** (this commit).
+3. Watcher, API, metrics moved; compose; proven by both suites and fastforward 21/21 identical.
+4. Pipeline re-derives the staged files (`/tmp/hades-dev/nativeaot/66253`, il2cpp stage) identically into the cache.
+5. Site, harness, capture, tools; the wiki build identical.
+6. Archive to ~/hades-archive: tooling/archive/*, top-level screenshots, sim-probe.zip, the stray
+   `hadestar@120.138.21.20` (163 MB), the IL2CPP-era bridge (tooling/bridge).
+7. Final scans, commit, push to hades-star-labs/argus.
+8. Switch the service to compose at a safe moment; old tree kept for rollback.
+9. Mine the session transcripts (~/.claude/projects/-Users-personal-Downloads-hades, 879 MB, and this project's,
+   54 MB) for recurring commands and workflows; turn them into `make` targets, scripts and `.claude/skills/`.
+   Transcripts hold recordings' details: the analysis stays local, the skills carry none of it.
+
+## Phase 1 results (15 December 2026)
+- Other players' names (27 gathered locally from the recordings): none in the files bound for git; the only hits
+  were the user's own account and two ordinary words. Scanner: name_scan.py (to move to tools/).
+- Key values and key-shaped strings: none; the literals in our code are NIST test vectors.
+- Copied decompiled code: none (7 of 45,225 lines matched, all calls into the game's API).
+- Kept out of git: cache (APKs, extracted, tool jars and zips, decoded build), build output (wiki/, hades-star.zip,
+  hades-sim.zip), generated results (above), archive (above).
