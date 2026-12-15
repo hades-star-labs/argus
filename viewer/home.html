@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Star</title>
+<link rel="icon" href="art/star_blue.png">
+<link rel="stylesheet" href="viewer.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <canvas id="map"></canvas>
+    <div id="hud"></div>
+    <section id="feed" aria-label="Watcher">
+      <div id="feed-state"></div>
+      <ul id="timers"></ul>
+      <ol id="feed-lines"></ol>
+    </section>
+    <div id="tip" hidden></div>
+    <div id="map-tip" hidden></div>
+    <div id="loading">Waiting for the watcher</div>
+  </main>
+  <!-- The replay viewer's panels and time bar, which viewer.js fills and reads; this page shows none of them. -->
+  <div id="viewer-parts" hidden>
+    <div id="title"><span id="star-name"></span><span id="star-sub"></span></div>
+    <ul id="players"></ul>
+    <input type="checkbox" id="show-moves">
+    <ol id="log"></ol>
+    <footer id="bar">
+      <button id="to-start"></button>
+      <button id="back-5"></button>
+      <button id="back-frame"></button>
+      <button id="play"><img id="play-icon" alt=""></button>
+      <button id="forward-frame"></button>
+      <button id="forward-5"></button>
+      <span id="now"></span><span id="total"></span><span id="trust" hidden></span>
+      <canvas id="marks"></canvas>
+      <input id="scrub" type="range" min="0" max="1" step="0.05" value="0">
+      <select id="speed"><option value="1" selected>1x</option></select>
+      <button id="follow"></button>
+      <button id="fit"></button>
+    </footer>
+  </div>
+</div>
+<script>window.HOME_VIEWER = true;</script>
+<script src="viewer.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

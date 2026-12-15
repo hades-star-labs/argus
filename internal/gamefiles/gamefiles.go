@@ -1,6 +1,6 @@
 // Package gamefiles turns the game's Android packages into the files the pilot runs on. The packages are kept under
 // downloads/<build>/apks with their checksums; the library and data tables go to game/<build>/. The name index is
-// written beside them by pipeline/index.
+// written beside them by pipeline/name-index.
 package gamefiles
 
 import (

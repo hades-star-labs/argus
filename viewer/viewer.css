@@ -1,0 +1,532 @@
+@font-face {
+  font-family: "Roboto Condensed";
+  src: url("font.ttf") format("truetype");
+}
+
+:root {
+  --space: #03050b;
+  --panel: rgba(7, 13, 26, 0.9);
+  --panel-solid: #0a1426;
+  --line: rgba(96, 170, 255, 0.28);
+  --line-strong: rgba(120, 190, 255, 0.6);
+  --text: #e4eeff;
+  --muted: #8ea3c4;
+  --accent: #5cc8ff;
+  --side-width: 300px;
+  --bar-height: 64px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--space);
+  color: var(--text);
+  font: 15px/1.3 "Roboto Condensed", "Arial Narrow", sans-serif;
+  overflow: hidden;
+}
+
+#app {
+  display: grid;
+  grid-template-columns: 1fr var(--side-width);
+  grid-template-rows: 1fr var(--bar-height);
+  height: 100%;
+}
+
+#stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+#map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#map.dragging {
+  cursor: grabbing;
+}
+
+#title {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  text-shadow: 0 1px 4px #000;
+}
+
+#star-name {
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#star-sub {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+#loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#loading[hidden] {
+  display: none;
+}
+
+#tip {
+  position: absolute;
+  z-index: 2;
+  min-width: 190px;
+  max-width: 260px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  pointer-events: none;
+  font-size: 14px;
+}
+
+#tip .name {
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+
+#tip .owner {
+  color: var(--muted);
+}
+
+#tip .meter {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Module tiles, in the ship card and in the simulator's command bar (sim.css sets a larger --icon). */
+.modules {
+  --icon: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.modules img {
+  display: block;
+  width: var(--icon);
+  height: var(--icon);
+}
+
+.modules .module {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 28px;
+}
+
+.modules .module .shade,
+.modules .module .bar {
+  display: none;
+}
+
+/* The module's level, in the icon's lower right corner as the game shows it. */
+.modules .module .level {
+  position: absolute;
+  top: calc(var(--icon) - 13px);
+  right: -2px;
+  z-index: 1;
+  min-width: 14px;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: rgba(3, 5, 11, 0.85);
+  color: var(--text);
+  font-size: 10px;
+  line-height: 13px;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.modules .module .time {
+  font-size: 11px;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.modules .module.cooling img {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.modules .module.cooling .shade {
+  display: block;
+  position: absolute;
+  top: 0;
+  width: var(--icon);
+  height: calc(var(--icon) * var(--left));
+  background: rgba(3, 5, 11, 0.6);
+}
+
+.modules .module.cooling .time {
+  color: var(--muted);
+}
+
+.modules .module.spent img {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.modules .module.spent .shade {
+  display: block;
+  position: absolute;
+  top: 0;
+  width: var(--icon);
+  height: var(--icon);
+  background: rgba(3, 5, 11, 0.6);
+}
+
+.modules .module.active .bar,
+.modules .module.prep .bar {
+  display: block;
+  width: calc(var(--icon) * var(--left));
+  height: 2px;
+  margin-top: 1px;
+  align-self: flex-start;
+  margin-left: calc((100% - var(--icon)) / 2);
+}
+
+.modules .module.active .bar {
+  background: var(--accent);
+}
+
+.modules .module.active .time {
+  color: var(--accent);
+}
+
+.modules .module.prep .bar {
+  background: #ffc35c;
+}
+
+.modules .module.prep .time {
+  color: #ffc35c;
+}
+
+#side {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel-solid);
+  border-left: 1px solid var(--line);
+}
+
+#side section {
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+#log-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#side h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: normal;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.toggle {
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: none;
+  cursor: pointer;
+}
+
+#players,
+#log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#players li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+#players .count {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 6px currentColor;
+  background: currentColor;
+}
+
+#log {
+  flex: 1;
+  overflow-y: auto;
+  margin-right: -8px;
+  padding-right: 8px;
+}
+
+#log li {
+  display: grid;
+  grid-template-columns: 46px 22px 1fr;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  border-radius: 2px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+#log li.past {
+  color: var(--text);
+}
+
+#log li.current {
+  background: rgba(92, 200, 255, 0.16);
+}
+
+#log li:hover {
+  background: rgba(92, 200, 255, 0.1);
+}
+
+#log .at {
+  font-variant-numeric: tabular-nums;
+}
+
+#log img {
+  width: 20px;
+  height: 20px;
+}
+
+#log .note {
+  color: #b9c8e2;
+}
+
+#log li:not(.past) .note {
+  color: inherit;
+}
+
+#log .lost {
+  color: #ff8a7f;
+}
+
+#log li:not(.past) .lost {
+  color: inherit;
+}
+
+#bar {
+  grid-row: 2;
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  background: var(--panel-solid);
+  border-top: 1px solid var(--line);
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button,
+select {
+  height: 36px;
+  min-width: 40px;
+  padding: 0 10px;
+  background: rgba(40, 80, 140, 0.35);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover,
+select:hover {
+  background: rgba(60, 120, 200, 0.45);
+}
+
+button.on {
+  background: rgba(92, 200, 255, 0.4);
+}
+
+button.primary {
+  min-width: 52px;
+  background: rgba(60, 150, 230, 0.55);
+}
+
+button img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+}
+
+button.glyph {
+  font-size: 12px;
+}
+
+#time {
+  flex: none;
+  min-width: 112px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+#time .of {
+  margin: 0 4px;
+  color: var(--muted);
+}
+
+#total {
+  color: var(--muted);
+}
+
+/* A joined replay's standing at the moment shown (serve.py join_visits): checked against the client's checksums,
+   approximate after the last match, or not recorded while the client was away. */
+#trust {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+#trust.checked {
+  background: rgba(84, 186, 120, 0.22);
+  color: #8fe0aa;
+}
+
+#trust.approximate {
+  background: rgba(232, 168, 56, 0.22);
+  color: #f0c27a;
+}
+
+#trust.gap {
+  background: rgba(142, 163, 196, 0.22);
+  color: #b8c6dc;
+}
+
+#trust.simulated {
+  background: rgba(92, 200, 255, 0.2);
+  color: #9fdcff;
+}
+
+#scrub-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 80px;
+  height: 36px;
+}
+
+#marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#scrub {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+#scrub::-webkit-slider-runnable-track {
+  height: 4px;
+  background: rgba(120, 170, 255, 0.25);
+  border-radius: 2px;
+}
+
+#scrub::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 22px;
+  margin-top: -9px;
+  background: var(--accent);
+  border-radius: 2px;
+  box-shadow: 0 0 8px var(--accent);
+}
+
+#scrub::-moz-range-track {
+  height: 4px;
+  background: rgba(120, 170, 255, 0.25);
+  border-radius: 2px;
+}
+
+#scrub::-moz-range-thumb {
+  width: 14px;
+  height: 22px;
+  border: 0;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --side-width: 0px;
+    --bar-height: 108px;
+  }
+
+  #side {
+    display: none;
+  }
+
+  #bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 16px;
+  }
+
+  #scrub-wrap {
+    order: 5;
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,160 @@
+/* The home star viewer: the map alone, the game's HUD over it (built by home.js from the HUD prefab's layout) and the
+   watcher's state in a corner. */
+
+#app {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+#viewer-parts {
+  display: none;
+}
+
+/* A recorded document (home.js homeState) plays with the replay viewer's time bar under the map. */
+.recording #app {
+  grid-template-rows: 1fr auto;
+}
+
+.recording #viewer-parts {
+  display: contents;
+}
+
+.recording #viewer-parts > :not(#bar),
+.recording #marks,
+.recording #trust {
+  display: none;
+}
+
+/* The home page's bar has no #scrub-wrap, which viewer.css places the slider in. */
+.recording #scrub {
+  position: static;
+  flex: 1;
+  min-width: 80px;
+  height: 36px;
+}
+
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#hud .node {
+  position: absolute;
+}
+
+#hud .sprite {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+#hud .text {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1;
+  font-family: "Roboto Condensed", "Arial Narrow", sans-serif;
+  display: flex;
+  align-items: center;
+}
+
+#feed {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: min(560px, calc(100% - 24px));
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(3, 6, 14, 0.72);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+#feed-state {
+  color: var(--text);
+  letter-spacing: 0.03em;
+}
+
+#feed-state .live {
+  color: #7dffb0;
+}
+
+#feed-state .stale {
+  color: #ffb27d;
+}
+
+#timers,
+#feed-lines {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#timers li {
+  color: #9fe5ff;
+}
+
+#feed-lines li {
+  color: var(--muted);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  #feed {
+    font-size: 12px;
+  }
+  #feed-lines {
+    display: none;
+  }
+}
+
+#map-tip {
+  position: absolute;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(3, 6, 14, 0.85);
+  color: #c6b2ff;
+  font-size: 13px;
+  pointer-events: none;
+  white-space: pre;
+}
+
+/* The live view's buttons for the selected Miner or transport (home.js updateActions). */
+#actions {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+  max-width: 280px;
+  padding: 10px 12px;
+  background: var(--panel-solid);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+#actions[hidden] {
+  display: none;
+}
+
+#actions .name {
+  font-weight: 600;
+}
+
+#actions .answer {
+  font-size: 12px;
+  opacity: 0.85;
+}

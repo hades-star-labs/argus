@@ -28,8 +28,9 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 ## Phases
 1. Inventory and scans: **done** (below).
 2. Skeleton: **done**.
-3. The pilot moved into `engine/` in modules: **done**, proven by the tests (330 of 334, the same platform
-   differences as before) and fastforward identical on all 7 recordings. Metrics and compose: to do.
+3. The pilot (`engine/`), metrics, viewer, proxy and compose stack: **done**. The pilot is proven by its tests and by
+   fastforward on 7 recordings; the stack by a trial beside the live one, with identical viewer files and exporter
+   output. The viewer's art is still taken from the old tree (`.cache/viewer-art`) until phase 5.
 4. The game-file pipeline: **done** (`pipeline/README.md`). For 66253 the library and name index come out identical
    to the staged files. Pulling from a phone is not yet tried on a device.
 5. Site, harness, capture, tools; the wiki build identical.

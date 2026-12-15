@@ -19,6 +19,6 @@ The phone needs Wireless debugging on; both addresses are on its Wireless debugg
 - `.cache/game/<build>/`: `libHs.App.Android.so` (from the arm64 split), `tables/csv/` (from `base.apk`) and
   `names.tsv`.
 
-Import and extraction are Go (`internal/gamefiles`, `cmd/argus`). The index is Python (`index/index.py`): it reads
+Import and extraction are Go (`internal/gamefiles`, `cmd/argus`). The index is Python (`name-index/index.py`): it reads
 the library's NativeAOT metadata and writes each type, method, field and runtime helper with its address. Some helper
 addresses are fixed for build 66253 and checked against the library's code, so a new build may need them found again.

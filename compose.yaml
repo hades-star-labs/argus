@@ -1,3 +1,109 @@
-# The service stack (phase 3): watcher service, VictoriaMetrics, exporter, Grafana. Not wired yet; the live stack
-# still runs from ~/Downloads/hades (tooling/dev/watcher-cpp.sh and tooling/dev/metrics/compose.yaml).
-services: {}
+# The stack: the service that plays the home account, the exporter and backfill that turn its recordings into metrics,
+# VictoriaMetrics that stores them, Grafana that charts them, and
+# Caddy in front of the web pages. Start it with `make service-up` and `make metrics-up`,
+# which set the variables and check that nothing else is logged in. Every port is bound to 127.0.0.1.
+name: argus
+
+services:
+  service:
+    image: argus/service:local
+    platform: linux/arm64
+    # --idle yes serves the API and viewer and never logs in.
+    command: ["--idle", "${ARGUS_IDLE:-no}"]
+    # A public resolver: an entry for the game's server in the host's hosts file does not reach the pilot.
+    dns: [1.1.1.1]
+    tmpfs: [/tmp]
+    volumes:
+      - ${ARGUS_STATE:?run it through make}:/state
+      - ${ARGUS_RECORDINGS:?}:/captures
+      - ${ARGUS_PLAN:?}:/plan:ro
+    # The control API, for this machine only; the viewer (7200) is reached through the proxy.
+    ports:
+      - 127.0.0.1:${ARGUS_API_PORT:-7300}:7300
+    # Time to leave the game cleanly; an unclean end delays the next login.
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.114.0
+    command:
+      - -storageDataPath=/storage
+      - -retentionPeriod=10y
+      - -promscrape.config=/config/scrape.yml
+      - -promscrape.configCheckInterval=30s
+      # One sample per series and timestamp, so a backfill run twice stores nothing twice.
+      - -dedup.minScrapeInterval=1ms
+    user: "${ARGUS_USER:?}"
+    volumes:
+      - ${ARGUS_METRICS:?}/vm:/storage
+      - ./metrics:/config:ro
+    ports:
+      - 127.0.0.1:${ARGUS_VM_PORT:-8430}:8428
+    restart: unless-stopped
+
+  exporter:
+    image: python:3.12-slim
+    command: ["python3", "-I", "/config/exporter.py", "--watcher", "/captures", "--port", "9470"]
+    user: "${ARGUS_USER:?}"
+    volumes:
+      - ./metrics:/config:ro
+      - ${ARGUS_RECORDINGS:?}:/captures:ro
+    ports:
+      - 127.0.0.1:${ARGUS_EXPORTER_PORT:-9470}:9470
+    restart: unless-stopped
+
+  # Writes the star as each recorded login ended, and the log's history, every 10 minutes, so what the scrape missed
+  # fills in by itself.
+  backfill:
+    image: python:3.12-slim
+    command: ["python3", "-I", "/config/backfill.py", "--watcher", "/captures", "--vm", "http://victoriametrics:8428", "--every", "10"]
+    user: "${ARGUS_USER:?}"
+    volumes:
+      - ./metrics:/config:ro
+      - ${ARGUS_RECORDINGS:?}:/captures:ro
+    depends_on: [victoriametrics]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    user: "${ARGUS_USER:?}"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/argus/grafana-admin-password
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: https://grafana.${ARGUS_DOMAIN:-argus.localhost}/
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PATHS_PROVISIONING: /config/grafana/provisioning
+      GF_PATHS_LOGS: /var/lib/grafana/log
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /config/grafana/dashboards/hades-home.json
+      # The dashboards' text panels carry HTML, style and scripts (the theme, the banner, the embedded viewer). Only the
+      # admin can edit dashboards.
+      GF_PANELS_DISABLE_SANITIZE_HTML: "true"
+    volumes:
+      - ${ARGUS_METRICS:?}/grafana:/var/lib/grafana
+      - ./grafana:/config/grafana:ro
+      - ${ARGUS_METRICS:?}/grafana-admin-password:/run/argus/grafana-admin-password:ro
+      # The game's art and font, served at /public/img/hades/.
+      - ${ARGUS_ART:?}:/usr/share/grafana/public/img/hades:ro
+    depends_on: [victoriametrics]
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    environment:
+      ARGUS_DOMAIN: ${ARGUS_DOMAIN:-argus.localhost}
+    volumes:
+      - ./proxy:/etc/caddy:ro
+      # The certificates and the local authority's key.
+      - proxy:/data
+    ports:
+      - ${ARGUS_BIND:-127.0.0.1}:${ARGUS_HTTP_PORT:-80}:80
+      - ${ARGUS_BIND:-127.0.0.1}:${ARGUS_HTTPS_PORT:-443}:443
+    restart: unless-stopped
+
+volumes:
+  proxy:

@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project README with diagrams of the system, hooks, a visit, the layers and the game-file pipeline.
 - Game-file pipeline: pull from a phone or import an `.xapk`, extract the library and tables, index the names.
 - Claude skill for fetching a game build and checking the pilot on it (`game-files`).
+- Compose stack: the service, metrics, Grafana and a Caddy proxy serving the web pages over https.
+- `argus service`: status, pause, duties, scans and Quantum Star watches from the command line.
+- Trial stack that runs beside the live one without logging in.
 
 ### Changed
 - Cache and generated data live inside the project, outside version control.

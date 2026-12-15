@@ -34,8 +34,11 @@ flowchart LR
   pilot -- "decrypted messages,<br/>views" --> rec
   exporter -- reads --> rec
   exporter --> vm --> grafana
-  user((you)) -- "viewer, API" --> service
-  user -- dashboards --> grafana
+  proxy[Caddy<br/>https]
+  user((you)) --> proxy
+  proxy -- viewer --> service
+  proxy -- dashboards --> grafana
+  user -- "control API,<br/>this machine only" --> service
 ```
 
 | Part | Language | Where | Does |
@@ -174,8 +177,24 @@ flowchart LR
 | `make pilot-build`, `make pilot-test` | builds and tests the pilot |
 | `make pilot-fastforward SESSION=<folder>` | fast-forwards a recorded session offline |
 | `make lint`, `make vuln`, `make check` | Go linting, vulnerability check, both plus tests |
+| `make service-image`, `make service-up`, `make service-update` | builds, starts, and safely restarts the service |
+| `make service DO='pause 2h'` | commands to the running service; `DO=help` lists them |
+| `make metrics-up`, `make dashboards` | starts the metrics; regenerates the Grafana dashboards |
+| `make proxy-up`, `make proxy-trust` | starts the web proxy; shows how to trust its local certificate |
+| `make trial-up`, `make trial-down` | the whole stack beside a running one, on other ports, never logging in |
 
-Running the service stack with `docker compose` arrives with the move of the service to this repository.
+## Web pages
+
+Caddy (`proxy/Caddyfile`) serves the pages over https and sends http there:
+
+| Address | What |
+|---|---|
+| `https://grafana.argus.localhost` | dashboards |
+| `https://viewer.argus.localhost` | the home star as the pilot sees it |
+
+Certificates come from Caddy's own local authority until `ARGUS_DOMAIN` names a public domain, then from Let's
+Encrypt. Everything is bound to this machine. The control API stays on `127.0.0.1:7300`, outside the proxy. The viewer
+can start visits and has no login, so it needs one before it is exposed.
 
 ## Repository layout
 
@@ -184,7 +203,10 @@ Running the service stack with `docker compose` arrives with the move of the ser
 | `engine/` | the pilot (C++) |
 | `cmd/`, `internal/` | Go programs and packages |
 | `protocol/` | the contract between the service and the pilot |
-| `grafana/` | dashboards and provisioning |
+| `metrics/` | the exporter and backfill |
+| `grafana/` | dashboards, their generators and provisioning |
+| `viewer/` | the home star viewer's pages |
+| `proxy/` | the web proxy's configuration |
 | `docker/` | build and tool images |
 | `pipeline/` | fetching and deriving the game's files |
 | `site/`, `harness/`, `capture/`, `tools/` | the wiki generator, the fight-model harness, capture tools, helpers |

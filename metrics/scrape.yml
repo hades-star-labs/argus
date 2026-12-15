@@ -1,0 +1,6 @@
+# Every 5 s: a watch-only login can be a couple of minutes long, and the counter's steps are what matter.
+scrape_configs:
+  - job_name: hades-home
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["exporter:9470"]

@@ -2,6 +2,7 @@
 //
 //	argus game import [-build <n>] <folder of APKs | .xapk | .apks>
 //	argus game extract -build <n>
+//	argus service <command>
 package main
 
 import (
@@ -21,8 +22,11 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) > 0 && args[0] == "service" {
+		return service(args[1:])
+	}
 	if len(args) < 2 || args[0] != "game" {
-		return errors.New("usage: argus game import|extract [-cache <folder>] [-build <n>] [<source>]")
+		return errors.New("usage: argus game import|extract [-cache <folder>] [-build <n>] [<source>]\n" + serviceUsage)
 	}
 	flags := flag.NewFlagSet("game "+args[1], flag.ContinueOnError)
 	cache := flags.String("cache", ".cache", "the cache folder")

@@ -55,7 +55,7 @@ the new build passes.
 
 Some things are fixed to one build and have to be found again:
 
-- **Runtime helper addresses** in `pipeline/index/index.py`. The indexer stops with "RhpPInvokeReturn is not at ..."
+- **Runtime helper addresses** in `pipeline/name-index/index.py`. The indexer stops with "RhpPInvokeReturn is not at ..."
   when that one has moved. The other fixed addresses are not all checked, so when one has moved treat every one as
   moved: a wrong address corrupts memory rather than failing cleanly.
 - **The send gate** in `engine/game/hooks/callbacks_aot.cpp`. The compiler inlines the game's send code into its

@@ -1,0 +1,27 @@
+# The way in to the web pages: https://grafana.<domain> and https://viewer.<domain>, with http sent to https.
+# Certificates are automatic. A domain under localhost gets them from Caddy's own local authority (`make proxy-trust`
+# shows how to trust it); a public domain gets them from Let's Encrypt, once its names point here and ports 80 and 443
+# are reachable.
+# The service's control API is not served here. The viewer's buttons can start a visit and it has no login of its own,
+# so add one here before ARGUS_BIND is anything but this machine.
+{
+	# Caddy's own redirect is a 308; the one below replaces it.
+	auto_https disable_redirects
+	admin off
+}
+
+http:// {
+	redir https://{host}{uri} 301
+}
+
+{$ARGUS_DOMAIN} {
+	redir https://grafana.{$ARGUS_DOMAIN}{uri}
+}
+
+grafana.{$ARGUS_DOMAIN} {
+	reverse_proxy grafana:3000
+}
+
+viewer.{$ARGUS_DOMAIN} {
+	reverse_proxy service:7200
+}

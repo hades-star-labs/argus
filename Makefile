@@ -12,7 +12,8 @@ GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
 .PHONY: help go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
         pilot-fastforward pilot-names pilot-keycheck keyscan \
-        phone-pair game-pull game-import game-extract game-index game-files
+        service-image service-up service-down service-update service-logs service metrics-up metrics-down metrics-test \
+        dashboards proxy-up proxy-trust status trial-up trial-down phone-pair game-pull game-import game-extract game-index game-files
 help:
 	@echo "go-build  build every Go program"
 	@echo "go-test   run the Go tests"
@@ -28,6 +29,21 @@ help:
 	@echo "pilot-names        list the game names the pilot uses that the build lacks"
 	@echo "pilot-keycheck     fingerprint the game's startup encryption (never prints the key)"
 	@echo "keyscan            check the repository for the game's startup key"
+	@echo "service-image      build the service's image from the built pilot"
+	@echo "service-up         start the service (it logs in on its schedule)"
+	@echo "service-down       leave the game and stop the service"
+	@echo "service-update     rebuild the image and restart the service at a safe moment"
+	@echo "service-logs       the service's log (LINES=<n>)"
+	@echo "service            a command to the service (DO='status', DO='pause 2h'; DO=help lists them)"
+	@echo "metrics-up         start or update the exporter, backfill, VictoriaMetrics and Grafana"
+	@echo "metrics-down       stop them; stored data stays"
+	@echo "metrics-test       run the metrics code's tests"
+	@echo "dashboards         generate the Grafana dashboards"
+	@echo "proxy-up           start the proxy: https://grafana.argus.localhost, https://viewer.argus.localhost"
+	@echo "proxy-trust        fetch the proxy's local certificate and show how to trust it"
+	@echo "status             the stack's containers"
+	@echo "trial-up           the whole stack beside the live one, on other ports, never logging in"
+	@echo "trial-down         remove the trial"
 	@echo "phone-pair         pair with the phone (PAIR=<ip>:<pairing port>; asks for the code)"
 	@echo "game-pull          fetch the installed game from the phone (PHONE=<ip>:<port>)"
 	@echo "game-import        take the game from a file (FILE=<.xapk, .apks or folder of APKs> [BUILD=<n>])"
@@ -99,7 +115,7 @@ keyscan:
 
 # The game's files: fetched into .cache/downloads/<build>, derived into .cache/game/<build>. Never in git.
 ADB_IMAGE   := argus/adb:local
-INDEX_IMAGE := argus/index:local
+INDEX_IMAGE := argus/name-index:local
 ADB_RUN     := docker run --rm -v $(CACHE)/adb:/root/.android
 
 $(CACHE)/adb:
@@ -128,10 +144,105 @@ game-extract: | $(CACHE)/go
 	$(GO_RUN) go run ./cmd/argus game extract -build $(BUILD)
 
 game-index:
-	docker build -q -t $(INDEX_IMAGE) docker/index
+	docker build -q -t $(INDEX_IMAGE) docker/name-index
 	docker run --rm --network none -u $(shell id -u):$(shell id -g) -e TMPDIR=/game \
-	  -v $(CURDIR)/pipeline/index:/index:ro -v $(GAME):/game $(INDEX_IMAGE) \
-	  python3 /index/index.py /game/libHs.App.Android.so /game/names.tsv
+	  -v $(CURDIR)/pipeline/name-index:/name-index:ro -v $(GAME):/game $(INDEX_IMAGE) \
+	  python3 /name-index/index.py /game/libHs.App.Android.so /game/names.tsv
 	rm -f $(GAME)/*.names.pickle
 
 game-files: game-extract game-index
+
+# The stack (compose.yaml). The account's state, the recordings and the stored metrics are outside the repository.
+CAPTURES    ?= $(HOME)/hades-captures
+STATE       ?= $(CAPTURES)/watcher-state
+METRICS     ?= $(CAPTURES)/metrics
+export ARGUS_STATE      ?= $(STATE)
+export ARGUS_RECORDINGS ?= $(RECORDINGS)
+export ARGUS_PLAN       ?= $(CAPTURES)/argus-plan
+export ARGUS_METRICS    ?= $(METRICS)
+export ARGUS_ART        ?= $(METRICS)/art
+export ARGUS_USER       ?= $(shell id -u):$(shell id -g)
+METRICS_SERVICES := victoriametrics exporter backfill grafana
+METRICS_PYTHON := docker run --rm --network none -u $(ARGUS_USER) -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR):/src:ro
+# Containers of the old project's tree that hold the account's login, the ports or the metrics store.
+OLD_SERVICE := hades-watcher-service
+OLD_METRICS := hades-metrics-vm
+
+# Fails when container $(1) is running.
+refuse_beside = @if [ -n "$$(docker ps -q --filter name=^$(1)$$)" ]; then echo "$(1) is running: stop it first"; exit 1; fi
+
+service-image:
+	rm -rf $(CACHE)/image && mkdir -p $(CACHE)/image/game $(CACHE)/image/viewer
+	cp $(GAME)/libHs.App.Android.so $(GAME)/names.tsv $(CACHE)/image/game/
+	cp $(PILOT_OUT)/argus-pilot $(CACHE)/image/
+	cp -R $(CACHE)/viewer-art/. viewer/ $(CACHE)/image/viewer/
+	docker build --platform linux/arm64 -t argus/service:local -f docker/pilot/Dockerfile $(CACHE)/image
+
+# One login per account at a time, so it never starts beside another service on the same state.
+service-up:
+	$(call refuse_beside,$(OLD_SERVICE))
+	@test -f $(STATE)/login.info || { echo "no account linked in $(STATE)"; exit 1; }
+	mkdir -p $(STATE)/csv && for t in $(GAME)/tables/csv/*.csv; do [ -f $(STATE)/csv/$${t##*/} ] || cp $$t $(STATE)/csv/; done
+	docker compose up -d service
+
+service-down:
+	docker compose stop service && docker compose rm -f service
+
+service-update: service-image
+	$(MAKE) service DO=wait-ready
+	$(MAKE) service-up
+
+LINES ?= 40
+service-logs:
+	@docker compose logs --no-log-prefix service | grep -v A64_HOOK | tail -$(LINES)
+
+# The API is on the host's own address; from a container that is host.docker.internal.
+API ?= http://host.docker.internal:7300
+DO  ?= status
+service: | $(CACHE)/go
+	@$(GO_RUN) go run ./cmd/argus service -api $(API) $(DO)
+
+metrics-up:
+	$(call refuse_beside,$(OLD_METRICS))
+	mkdir -p $(METRICS)/vm $(METRICS)/grafana $(ARGUS_ART) && chmod 700 $(METRICS)
+	@test -f $(METRICS)/grafana-admin-password || (umask 077; openssl rand -hex 16 | tr -d '\n' > $(METRICS)/grafana-admin-password)
+	docker compose up -d $(METRICS_SERVICES)
+	# They read their code only when they start.
+	docker compose restart exporter backfill
+
+metrics-down:
+	docker compose stop $(METRICS_SERVICES) && docker compose rm -f $(METRICS_SERVICES)
+
+metrics-test:
+	$(METRICS_PYTHON) python:3.12-slim sh -c 'cp -r /src/metrics /src/grafana /tmp/ && python3 -I /tmp/metrics/test_metrics.py'
+
+dashboards:
+	$(METRICS_PYTHON) -v $(CURDIR)/grafana/dashboards:/src/grafana/dashboards python:3.12-slim \
+	  sh -c 'python3 -I /src/grafana/dashboard.py && python3 -I /src/grafana/qs_dashboard.py'
+
+proxy-up:
+	docker compose up -d proxy
+
+proxy-trust:
+	docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt $(CACHE)/proxy-root.crt
+	@echo "trust it for this account with:"
+	@echo "  security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db $(CACHE)/proxy-root.crt"
+
+status:
+	@docker compose ps -a
+
+# The trial: its own state and store, no account, --idle, the real recordings read-only for the metrics alone.
+TRIAL := $(CACHE)/trial
+TRIAL_COMPOSE := ARGUS_STATE=$(TRIAL)/state ARGUS_METRICS=$(TRIAL)/metrics ARGUS_IDLE=yes \
+                 ARGUS_HTTP_PORT=10080 ARGUS_HTTPS_PORT=10443 ARGUS_API_PORT=17300 ARGUS_VM_PORT=18430 ARGUS_EXPORTER_PORT=19470 \
+                 TRIAL_OUT=$(TRIAL)/captures \
+                 docker compose -p argus-trial -f compose.yaml -f compose.trial.yaml
+trial-up:
+	mkdir -p $(TRIAL)/state/csv $(TRIAL)/captures $(TRIAL)/metrics/vm $(TRIAL)/metrics/grafana
+	cp $(GAME)/tables/csv/*.csv $(TRIAL)/state/csv/
+	printf trial > $(TRIAL)/metrics/grafana-admin-password
+	$(TRIAL_COMPOSE) up -d
+
+trial-down:
+	$(TRIAL_COMPOSE) down
+	rm -rf $(TRIAL)
