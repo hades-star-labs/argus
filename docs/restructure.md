@@ -31,8 +31,9 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 3. Watcher, API, metrics moved; compose; proven by both suites and fastforward 21/21 identical.
 4. Pipeline re-derives the staged files (`/tmp/hades-dev/nativeaot/66253`, il2cpp stage) identically into the cache.
 5. Site, harness, capture, tools; the wiki build identical.
-6. Archive to ~/hades-archive: tooling/archive/*, top-level screenshots, sim-probe.zip, the stray
-   `hadestar@120.138.21.20` (163 MB), the IL2CPP-era bridge (tooling/bridge).
+6. Archive to `~/hades-archive` (its README): **done** for the IL2CPP layer, tools and stage, the C# bridge, the
+   earlier archive and the loose top-level files. Code is copied, so the old tree still runs; it is archived whole
+   after the service switch.
 7. Final scans, commit, push to hades-star-labs/argus.
 8. Switch the service to compose at a safe moment; old tree kept for rollback.
 9. Common scripts, `make` targets and `.claude/skills/` for recurring workflows; the analysis behind them stays
@@ -41,7 +42,7 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 ## IL2CPP retires
 The engine has one runtime, NativeAOT. To `~/hades-archive` (outside the repo, nothing deleted): the IL2CPP layer and
 program, `tooling/dev/il2cpp` (crashinfo.c, keycheck.py), Ghidra's IL2CPP scripts, the C# bridge (`tooling/bridge`),
-the 6.625 IL2CPP stage. Archived before phase 3, so nothing moves twice. Until the service has run cleanly on NativeAOT
+the 6.625 IL2CPP stage. Archived ahead of phase 3, so nothing moves twice. Until the service has run cleanly on NativeAOT
 for a while, the IL2CPP build stays usable in the old tree (~/Downloads/hades) as the reference and fallback.
 
 ## Languages: C++ only where the game is
