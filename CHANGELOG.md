@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Make targets for building, testing, linting and vulnerability checks, all run in Docker.
 - Go dev tools pinned in their own module.
 - Changelog and contributor guidance for Claude.
+- The pilot (`argus-pilot`): the C++ engine in modules with a checked layering (`make pilot-layers`).
+- Pilot build, test, fast-forward, key fingerprint and repository key scan targets.
+- Android userland image for building and running the pilot.
+- Project README with diagrams of the system, hooks, a visit, the layers and the game-file pipeline.
 
 ### Changed
 - Cache and generated data live inside the project, outside version control.

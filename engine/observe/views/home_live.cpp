@@ -1,0 +1,233 @@
+#include "home_live.hpp"
+
+#include "fast_forward.hpp"
+#include "game_names.hpp"
+#include "home_view.hpp"
+#include "log.hpp"
+#include "replay.hpp"
+#include "utc.hpp"
+
+#include <cstdio>
+#include <deque>
+#include <filesystem>
+#include <fstream>
+#include <cstring>
+#include <cerrno>
+#include <unistd.h>
+#include <fcntl.h>
+#include <functional>
+#include <memory>
+#include <mutex>
+
+namespace hades::watcher::home_live {
+
+namespace {
+
+namespace fs = std::filesystem;
+using game::Object;
+
+constexpr double KeptSeconds = 60;
+constexpr size_t StatusLines = 12;
+constexpr auto WriteEvery = std::chrono::seconds(1);
+
+const game::MethodName Tick{names::LogicSolarSystem, "Tick", 0};
+const game::FieldName SolarSystemId{names::LogicSolarSystem, "SolarSystemID"};
+const game::MethodName CurrentSubtick{names::LogicSolarSystem, "get_CurrentSubtick", 0};
+const game::FieldName PlayerName{names::LogicPlayer, "Name"};
+
+std::mutex statusLock;
+std::deque<std::string> status;
+// The rest is used on the thread running the client's update and the watcher's loop.
+std::recursive_mutex lock;
+game::Handle app;
+std::string file;
+std::string source;
+game::Handle system;
+std::unique_ptr<replay::Recorder> recorder;
+// The player as last written, so the document keeps the HUD after the connection ends.
+game::Handle player;
+utc::Time lastWrite{};
+bool failed = false;
+// The connection's session folder, for the document as the login ended; none for none.
+std::optional<std::string> sessionFolder;
+std::optional<std::string> planFolder;
+bool speedingUp = false;
+std::optional<scan_preview::Planned> plannedScan;
+
+using TickCode = void (*)(Object *, const game::MethodInfo *);
+TickCode originalTick;
+
+// The live view must never stop the watcher: the first failure is logged and the view stops for this run.
+void Guarded(const std::function<void()> &action) {
+    if (failed) return;
+    try {
+        action();
+    } catch (const std::exception &error) {
+        failed = true;
+        // The C# line printed the exception with Console.WriteLine, outside the log.
+        std::string at = utc::Iso(utc::Now()).substr(0, 19);
+        at[10] = ' ';
+        std::printf("%sZ the home star view stopped: %s\n", at.c_str(), error.what());
+        std::fflush(stdout);
+    }
+}
+
+// Writes `data` to path.partial and renames it over path, so a reader never sees half a file; says why when it
+// cannot (the system's reason and how far it got), and goes on through a write a signal interrupted.
+void WriteWhole(const std::string &path, const std::string &data) {
+    std::string partial = path + ".partial";
+    int fd = ::open(partial.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    if (fd < 0) throw std::runtime_error("could not open " + partial + ": " + std::strerror(errno));
+    size_t done = 0;
+    while (done < data.size()) {
+        ssize_t written = ::write(fd, data.data() + done, data.size() - done);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) {
+            int error = written < 0 ? errno : EIO;
+            ::close(fd);
+            throw std::runtime_error("could not write " + partial + ": " + std::strerror(error) + " after " +
+                                     std::to_string(done) + " of " + std::to_string(data.size()) + " bytes");
+        }
+        done += (size_t)written;
+    }
+    if (::close(fd) != 0) throw std::runtime_error("could not close " + partial + ": " + std::strerror(errno));
+    fs::rename(partial, path);
+}
+
+std::string Write(bool live) {
+    lastWrite = utc::Now();
+    recorder->KeepFramesFrom(recorder->Now() - KeptSeconds);
+    std::vector<std::string> lines;
+    {
+        ::hades::game::LockGuard guard(statusLock);
+        lines.assign(status.begin(), status.end());
+    }
+    Object *appNow = app.Get();
+    Object *localPlayer = appNow ? names::LocalPlayer.Read<Object *>(appNow) : nullptr;
+    if (localPlayer) player = game::Handle(localPlayer);
+    Object *star = system.Get();
+    std::string json = home_view::Document(live, utc::UnixMilliseconds(utc::Now()), source, lines, star, player.Get(),
+                                           *recorder, SolarSystemId.Read<int64_t>(star),
+                                           scan_preview::Next(star, player.Get(), planFolder, plannedScan),
+                                           {{"speedUp", speedingUp}});
+    fs::create_directories(fs::path(file).parent_path());
+    WriteWhole(file, json);
+    return json;
+}
+
+void TickHook(Object *ticked, const game::MethodInfo *method) {
+    originalTick(ticked, method);
+    try {
+        ::hades::game::LockGuard guard(lock);
+        Object *appNow = app.Get();
+        if (!appNow || ticked != names::CurrentSolarSystem.Read<Object *>(appNow)) return;
+        Object *localPlayer = names::LocalPlayer.Read<Object *>(appNow);
+        if (!localPlayer || SolarSystemId.Read<int64_t>(ticked) != names::HomeSolarSystemId(localPlayer)) return;
+        Guarded([&] {
+            if (ticked != system.Get()) {
+                system = game::Handle(ticked);
+                auto *name = PlayerName.Read<game::String *>(localPlayer);
+                recorder = std::make_unique<replay::Recorder>(
+                    ticked, game::Run<int>(CurrentSubtick, ticked), names::PlayerId(localPlayer),
+                    name ? std::optional(game::Text(name)) : std::nullopt);
+            }
+            recorder->Sample();
+        });
+    } catch (const std::exception &) {
+        // Reading the client's current star failed before the guard; the view goes on at the next tick.
+    }
+}
+
+}  // namespace
+
+void Install() {
+    static std::once_flag once;
+    std::call_once(once, [] { game::Hook(Tick, TickHook, originalTick); });
+}
+
+void Begin(Object *newApp, const std::string &outFolder, const std::string &newSource, std::optional<std::string> folder) {
+    ::hades::game::LockGuard guard(lock);
+    app = game::Handle(newApp);
+    file = (fs::path(outFolder) / "live" / "home.json").string();
+    source = newSource;
+    sessionFolder = folder;
+    // The time away the client fast-forwards as it arrives, written down beside the session (fast_forward.cpp).
+    auto watched = std::make_shared<game::Handle>(newApp);
+    fast_forward::ExpectLive(folder, [watched]() -> std::optional<int64_t> {
+        Object *local = watched->Get() ? names::LocalPlayer.Read<Object *>(watched->Get()) : nullptr;
+        return local ? std::optional(names::PlayerId(local)) : std::nullopt;
+    });
+    system = game::Handle();
+    recorder.reset();
+    player = game::Handle();
+    failed = false;  // a view that stopped in an earlier visit starts again with this one
+}
+
+void Note(const std::string &line) {
+    ::hades::game::LockGuard guard(statusLock);
+    status.push_back(line);
+    while (status.size() > StatusLines) status.pop_front();
+}
+
+namespace {
+// The pilot's own log lines go to the status panel from the start of the process.
+[[maybe_unused]] const bool listening = (log::SetListener(Note), true);
+}  // namespace
+
+void Flush() {
+    ::hades::game::LockGuard guard(lock);
+    if (!recorder || utc::Now() - lastWrite < WriteEvery) return;
+    Guarded([] {
+        Object *appNow = app.Get();
+        Write(appNow && names::CurrentSolarSystem.Read<Object *>(appNow) == system.Get());
+    });
+}
+
+void End() {
+    ::hades::game::LockGuard guard(lock);
+    if (recorder) {
+        Guarded([] {
+            std::string json = Write(false);
+            if (sessionFolder && fs::is_directory(*sessionFolder)) {
+                std::string path =
+                    (fs::path(*sessionFolder) / ("home-" + std::to_string(SolarSystemId.Read<int64_t>(system.Get())) + ".json")).string();
+                WriteWhole(path, json);
+            }
+        });
+    }
+    app = game::Handle();
+    sessionFolder.reset();
+    fast_forward::ExpectLive(std::nullopt, nullptr);
+}
+
+void Rewrite() {
+    ::hades::game::LockGuard guard(lock);
+    if (!app.Get() && recorder) Guarded([] { Write(false); });
+}
+
+void SetPlanFolder(std::optional<std::string> folder) {
+    ::hades::game::LockGuard guard(lock);
+    planFolder = std::move(folder);
+}
+std::optional<std::string> PlanFolder() {
+    ::hades::game::LockGuard guard(lock);
+    return planFolder;
+}
+void SetSpeedingUp(bool value) {
+    ::hades::game::LockGuard guard(lock);
+    speedingUp = value;
+}
+bool SpeedingUp() {
+    ::hades::game::LockGuard guard(lock);
+    return speedingUp;
+}
+void SetPlannedScan(std::optional<scan_preview::Planned> planned) {
+    ::hades::game::LockGuard guard(lock);
+    plannedScan = std::move(planned);
+}
+std::optional<scan_preview::Planned> PlannedScan() {
+    ::hades::game::LockGuard guard(lock);
+    return plannedScan;
+}
+
+}  // namespace hades::watcher::home_live

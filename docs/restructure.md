@@ -8,11 +8,11 @@ proven, then one switch at a safe moment. Everything builds and runs in Docker; 
 ## Layout
 | Path | What |
 |---|---|
-| `Makefile` | every command, through Docker; builds the Go module and the engine |
-| `compose.yaml` | argus-service (with the engine beside it), argus-exporter, VictoriaMetrics, Grafana |
-| `go.mod`, `cmd/`, `internal/` | Go: `cmd/argus-service` (API, scheduler, guard, viewer, starts the engine), `cmd/argus-exporter` (metrics, backfill), `cmd/argus` (CLI: pipeline, checks); `internal/{api,scheduler,engine,state,metrics}` |
-| `engine/` | C++: `core/`, `runtime/` (NativeAOT, behind `game.hpp`), `app/`, `protocol/`, `tests/` (with `bridge/` until migrated), `third_party/` (engine/README.md) |
-| `protocol/` | the Go-engine contract: JSON Schema per command and event, sample messages both sides test against |
+| `Makefile` | every command, through Docker; builds the Go module and the pilot |
+| `compose.yaml` | argus-service (with argus-pilot beside it), argus-exporter, VictoriaMetrics, Grafana |
+| `go.mod`, `cmd/`, `internal/` | Go: `cmd/argus-service` (API, scheduler, guard, viewer, starts the pilot), `cmd/argus-exporter` (metrics, backfill), `cmd/argus` (CLI: pipeline, checks); `internal/{api,scheduler,pilot,state,metrics}` |
+| `engine/` | the pilot (`argus-pilot`), C++: `core/`, `runtime/` (NativeAOT, behind `game.hpp`), `app/`, `protocol/`, `tests/` (with `bridge/` until migrated), `third_party/` (engine/README.md) |
+| `protocol/` | the service-pilot contract: JSON Schema per command and event, sample messages both sides test against |
 | `grafana/` | dashboards and provisioning |
 | `docker/` | build and tool images (`android-userland`, today's hades-il2cpp:arm64 renamed; apktool, Ghidra, ILSpy, UnityPy, Go) |
 | `pipeline/` | NativeAOT only: fetch the build, unpack the library, name index, runtime-helper checks; into `.cache/`, pinned by SHA-256 |
@@ -28,7 +28,8 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 ## Phases
 1. Inventory and scans: **done** (below).
 2. Skeleton: **done**.
-3. Watcher, API, metrics moved; compose; proven by both suites and fastforward 21/21 identical.
+3. The pilot moved into `engine/` in modules: **done**, proven by the tests (330 of 334, the same platform
+   differences as before) and fastforward identical on all 7 recordings. Metrics and compose: to do.
 4. Pipeline re-derives the staged files (`/tmp/hades-dev/nativeaot/66253`, il2cpp stage) identically into the cache.
 5. Site, harness, capture, tools; the wiki build identical.
 6. Archive to `~/hades-archive` (its README): **done** for the IL2CPP layer, tools and stage, the C# bridge, the
@@ -40,24 +41,28 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
    local and the skills carry no recording details.
 
 ## IL2CPP retires
-The engine has one runtime, NativeAOT. To `~/hades-archive` (outside the repo, nothing deleted): the IL2CPP layer and
+The pilot has one runtime, NativeAOT. To `~/hades-archive` (outside the repo, nothing deleted): the IL2CPP layer and
 program, `tooling/dev/il2cpp` (crashinfo.c, keycheck.py), Ghidra's IL2CPP scripts, the C# bridge (`tooling/bridge`),
 the 6.625 IL2CPP stage. Archived ahead of phase 3, so nothing moves twice. Until the service has run cleanly on NativeAOT
 for a while, the IL2CPP build stays usable in the old tree (~/Downloads/hades) as the reference and fallback.
 
+## Names
+The system is Argus: `argus-service` (Go control plane), `argus-pilot` (C++, in `engine/`), `argus-exporter`,
+`argus` (CLI). "Watcher" is retired. The game account the service plays is "the home account".
+
 ## Languages: C++ only where the game is
 The watcher keeps in C++ only what has to run inside the game's process and touch its objects; everything else moves
 to Go where possible. From the current sources (17.7k lines in `watcher/`):
-- **Stays C++ (the engine):** the layers (il2cpp, nativeaot), login and crypto hooks, the game tick and fast-forward,
+- **Stays C++ (the pilot):** the layers (il2cpp, nativeaot), login and crypto hooks, the game tick and fast-forward,
   the duties and jobs (mining, shipments, research, artifacts, scans), the plans that read game objects, the views
   that read them (home_view, qs_view, session_export), rebuild and replay, the message tap. About 16k lines.
 - **Moves to Go (the control plane):** the HTTP API (`service_http`), the scheduler and pause/restart guard
   (`service`, `service_state`), the abnormal-end counter, serving the viewer, the live-view file writes, log,
   utc/pace helpers, plus the metrics exporter and backfill (Python today). These use the game only through
-  `game::LockGuard`/`Sleep` (the engine's thread model) or not at all.
-- **The seam:** the engine runs as a child of the Go service and is driven over a local socket (JSON lines):
-  visit, scan, watch QS, stop, status, and events back (progress, views, results). The engine stays single-purpose
-  and the thread model stays inside it. The view JSON is produced by the engine and written by Go.
+  `game::LockGuard`/`Sleep` (the pilot's thread model) or not at all.
+- **The seam:** the pilot runs as a child of the Go service and is driven over a local socket (JSON lines):
+  visit, scan, watch QS, stop, status, and events back (progress, views, results). The pilot stays single-purpose
+  and the thread model stays inside it. The view JSON is produced by the pilot and written by Go.
 - **Order:** after the move (phase 3) and proven identical; one piece at a time behind the same API, the C++
   version kept until its Go replacement passes the same tests. Python tools (pipeline, site generator,
   analyses) are candidates for Go later, case by case; the site generator (build_site.py, 4.5k lines) last, if ever.

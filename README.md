@@ -1,0 +1,197 @@
+# Argus
+
+Argus looks after a Hades' Star: DARK NEBULA account without a phone. It runs the game's own Android client code
+headless on a server, logs in as the home account on a schedule, does the routine work in the home star (mining,
+shipments, research, scans), watches the corporation's Quantum Star during flare-ups, records every visit, and feeds
+the results to a viewer and to Grafana.
+
+Everything builds and runs in Docker; the host needs only `docker`, `make` and `git`.
+
+## How it works
+
+The game's Android build is a .NET NativeAOT library (`libHs.App.Android.so`). Argus does not reimplement the game's
+logic or protocol: the **pilot** loads that library in an Android userland container, starts the game's own client
+(`ClientApplication`) without its front end, and drives it. The server sees the game's own client, sending the game's
+own messages.
+
+```mermaid
+flowchart LR
+  subgraph host[Docker host]
+    subgraph svc[argus-service container]
+      service[argus-service<br/>Go: scheduler, API, viewer]
+      pilot[argus-pilot<br/>C++]
+      lib[(game library<br/>libHs.App.Android.so)]
+      service -- "commands / events<br/>(protocol/)" --> pilot
+      pilot -- "loads and drives" --> lib
+    end
+    exporter[argus-exporter]
+    vm[(VictoriaMetrics)]
+    grafana[Grafana]
+    rec[(recordings<br/>~/hades-captures)]
+  end
+  server[(game server)]
+  lib <-- "the game's own<br/>encrypted protocol" --> server
+  pilot -- "decrypted messages,<br/>views" --> rec
+  exporter -- reads --> rec
+  exporter --> vm --> grafana
+  user((you)) -- "viewer, API" --> service
+  user -- dashboards --> grafana
+```
+
+| Part | Language | Where | Does |
+|---|---|---|---|
+| `argus-service` | Go | `cmd/argus-service`, `internal/` | schedules visits, pauses after failures, serves the API and viewer, starts the pilot |
+| `argus-pilot` | C++ | `engine/` | runs inside the game's process: login, jobs, recording, views ([engine/README.md](engine/README.md)) |
+| `argus-exporter` | Go | `cmd/argus-exporter` | turns recordings and views into metrics |
+| `argus` | Go | `cmd/argus` | command line for the pipeline and checks |
+| Grafana, VictoriaMetrics | | `grafana/`, `compose.yaml` | dashboards |
+
+The C++ is kept to what must touch the game's objects. The service side currently still runs inside the pilot
+(`engine/service/`) and moves to Go module by module.
+
+## Hooks: how the pilot stays in control
+
+The pilot patches a small set of the game's methods (`engine/game/hooks/`). The mechanism lives in
+`engine/runtime/` (`game::Hook`); the decisions live in `hooks/`, in one place.
+
+```mermaid
+flowchart TB
+  subgraph game[game code]
+    send[TcpConnection.SendMessage]
+    dec[LogicSymmetricalEncryption.Decrypt]
+    cb[front-end callbacks<br/>login result, connection lost]
+    enc[encryption setup]
+  end
+  subgraph hooks[engine/game/hooks]
+    tap{{tap: allow list}}
+    rx[tap: receive]
+    glue[callbacks_aot / glue]
+    crypto[crypto: OpenSSL]
+  end
+  job[jobs/: declares the command types it may send]
+  recorder[(recording/session<br/>tap::Recorder)]
+  client[client/: callbacks, outcomes]
+
+  send --> tap
+  job -. "allowed types,<br/>home star only" .-> tap
+  tap -- "allowed" --> wire[(to server)]
+  tap -- "anything else: dropped" --> drop[/dropped and logged/]
+  tap --> recorder
+  dec --> rx --> recorder
+  rx --> client
+  cb --> glue --> client
+  enc --> crypto
+```
+
+- **Sending:** every message the client sends passes the allow list. A game command passes only when the client is
+  in its own home star, its type is one the running job declared, and it passes the game's own checks. Everything
+  else is dropped, whichever code asked to send it.
+- **Receiving:** every message from the server is decrypted by the game, seen by the tap, recorded and handed to the
+  client state.
+- **Recording:** the login, the handshake and the password are never written. Recording is best effort; a lost
+  message is a gap the rebuild works around.
+
+## A visit
+
+```mermaid
+sequenceDiagram
+  participant S as argus-service
+  participant P as argus-pilot
+  participant G as game client (in-process)
+  participant X as game server
+  S->>P: visit (mine / scan / watch Quantum Star)
+  P->>G: start ClientApplication, connect
+  G->>X: login (game's own messages)
+  X-->>G: account, star state
+  G-->>P: callbacks (login result)
+  P->>P: catch up: fast-forward the star to now
+  loop the job
+    P->>G: game commands (through the allow list)
+    G->>X: commands
+    X-->>G: scheduled ticks, results
+    G-->>P: outcomes, notices
+    P-->>S: progress, home view
+  end
+  P->>G: leave
+  P-->>S: result, recording folder
+  S->>S: schedule the next visit
+```
+
+Each visit is recorded decrypted. A recording can be rebuilt offline: the game's own logic replays the server's
+messages and must reproduce every checksum the client sent, which proves the recording and the pilot's reading of it.
+
+## The engine's layers
+
+```mermaid
+flowchart BT
+  runtime[runtime<br/>NativeAOT layer, hook mechanism]
+  game[game<br/>bindings, hooks, client, star]
+  jobs[jobs<br/>mining, research, shipments, scans]
+  observe[observe<br/>views, quantum star, recording]
+  control[control<br/>visits]
+  service[service]
+  app[app]
+  common[common]
+  runtime --> game
+  game --> jobs
+  game --> observe
+  jobs --> control
+  observe --> control
+  control --> service
+  service --> app
+  common -.- game
+```
+
+A module uses only its own group, `common`, and the groups below it; `jobs` and `observe` never use each other, so
+nothing that only observes can send a command. `make pilot-layers` checks this.
+
+## The game's files
+
+The game's files are never committed. They are fetched and derived into `.cache/`, pinned by checksum:
+
+```mermaid
+flowchart LR
+  phone[phone with the game installed] -- "adb, in a container:<br/>pm path, pull" --> apks[split APKs<br/>.cache/downloads/&lt;build&gt;]
+  xapk[or an .xapk / .apks file] --> apks
+  apks -- "unzip lib/arm64-v8a" --> lib[libHs.App.Android.so]
+  apks -- "assets" --> tables[data tables]
+  lib -- "index" --> names[names.tsv]
+  lib --> game[.cache/game/&lt;build&gt;]
+  tables --> game
+  names --> game
+```
+
+The pipeline (`pipeline/`) is being built; the game files in `.cache/game/` are currently staged by hand.
+
+## Using it
+
+| Command | Does |
+|---|---|
+| `make help` | lists the targets |
+| `make userland-image` | builds the Android userland image the pilot runs in |
+| `make pilot-build`, `make pilot-test` | builds and tests the pilot |
+| `make pilot-fastforward SESSION=<folder>` | fast-forwards a recorded session offline |
+| `make lint`, `make vuln`, `make check` | Go linting, vulnerability check, both plus tests |
+
+Running the service stack with `docker compose` arrives with the move of the service to this repository.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `engine/` | the pilot (C++) |
+| `cmd/`, `internal/` | Go programs and packages |
+| `protocol/` | the contract between the service and the pilot |
+| `grafana/` | dashboards and provisioning |
+| `docker/` | build and tool images |
+| `pipeline/` | fetching and deriving the game's files |
+| `site/`, `harness/`, `capture/`, `tools/` | the wiki generator, the fight-model harness, capture tools, helpers |
+| `docs/` | design notes |
+| `.cache/`, `data/` | derived files and generated results; not in git |
+
+## Rules
+
+- No game files, decompiled game code, keys or tokens in the repository or anything published.
+- Recordings stay in `~/hades-captures`; they hold other players' details.
+- The pilot acts only in the home account's own home star, and only through the allow list.
+- One login per account at a time.
