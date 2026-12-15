@@ -1,6 +1,6 @@
-# Restructure: ~/Downloads/hades into this repo (started 15 December 2026, stopped at the skeleton)
+# Restructure: moving the project into this repository
 
-The user's decisions: everything moves here (wiki generator, harness, capture, tools, watcher stack); the remote is
+Decisions: everything moves here (wiki generator, harness, capture, tools, watcher stack); the remote is
 the private repo https://github.com/hades-star-labs/argus (exists, clean); unused code is archived **outside** the repo
 (~/hades-archive), nothing deleted; the live service keeps running from the old tree until the compose stack here is
 proven, then one switch at a safe moment. Everything builds and runs in Docker; only our code goes in git.
@@ -17,7 +17,7 @@ proven, then one switch at a safe moment. Everything builds and runs in Docker; 
 | `docker/` | build and tool images (`android-userland`, today's hades-il2cpp:arm64 renamed; apktool, Ghidra, ILSpy, UnityPy, Go) |
 | `pipeline/` | NativeAOT only: fetch the build, unpack the library, name index, runtime-helper checks; into `.cache/`, pinned by SHA-256 |
 | `site/`, `harness/`, `capture/`, `tools/` | wiki generator and front end; .NET harness; capture and viewer; helpers |
-| `.claude/skills/` | agent skills mined from past sessions (pending) |
+| `.claude/skills/` | agent skills (pending) |
 
 Inside the project, never in git (`.gitignore`): `.cache/` (re-derivable: `downloads/`, `tools/`,
 `extracted/<build>/`, `build/`; every download pinned by version and SHA-256) and `data/` (generated results kept for
@@ -27,7 +27,7 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 
 ## Phases
 1. Inventory and scans: **done** (below).
-2. Skeleton: **done** (this commit).
+2. Skeleton: **done**.
 3. Watcher, API, metrics moved; compose; proven by both suites and fastforward 21/21 identical.
 4. Pipeline re-derives the staged files (`/tmp/hades-dev/nativeaot/66253`, il2cpp stage) identically into the cache.
 5. Site, harness, capture, tools; the wiki build identical.
@@ -35,17 +35,16 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
    `hadestar@120.138.21.20` (163 MB), the IL2CPP-era bridge (tooling/bridge).
 7. Final scans, commit, push to hades-star-labs/argus.
 8. Switch the service to compose at a safe moment; old tree kept for rollback.
-9. Mine the session transcripts (~/.claude/projects/-Users-personal-Downloads-hades, 879 MB, and this project's,
-   54 MB) for recurring commands and workflows; turn them into `make` targets, scripts and `.claude/skills/`.
-   Transcripts hold recordings' details: the analysis stays local, the skills carry none of it.
+9. Common scripts, `make` targets and `.claude/skills/` for recurring workflows; the analysis behind them stays
+   local and the skills carry no recording details.
 
-## IL2CPP retires (the user, 16 December 2026)
+## IL2CPP retires
 The engine has one runtime, NativeAOT. To `~/hades-archive` (outside the repo, nothing deleted): the IL2CPP layer and
 program, `tooling/dev/il2cpp` (crashinfo.c, keycheck.py), Ghidra's IL2CPP scripts, the C# bridge (`tooling/bridge`),
 the 6.625 IL2CPP stage. Archived before phase 3, so nothing moves twice. Until the service has run cleanly on NativeAOT
 for a while, the IL2CPP build stays usable in the old tree (~/Downloads/hades) as the reference and fallback.
 
-## Languages: C++ only where the game is (the user, 16 December 2026)
+## Languages: C++ only where the game is
 The watcher keeps in C++ only what has to run inside the game's process and touch its objects; everything else moves
 to Go where possible. From the current sources (17.7k lines in `watcher/`):
 - **Stays C++ (the engine):** the layers (il2cpp, nativeaot), login and crypto hooks, the game tick and fast-forward,
@@ -62,9 +61,9 @@ to Go where possible. From the current sources (17.7k lines in `watcher/`):
   version kept until its Go replacement passes the same tests. Python tools (pipeline, site generator,
   analyses) are candidates for Go later, case by case; the site generator (build_site.py, 4.5k lines) last, if ever.
 
-## Phase 1 results (15 December 2026)
+## Phase 1 results
 - Other players' names (27 gathered locally from the recordings): none in the files bound for git; the only hits
-  were the user's own account and two ordinary words. Scanner: name_scan.py (to move to tools/).
+  were the project's own account and two ordinary words. Scanner: name_scan.py (to move to tools/).
 - Key values and key-shaped strings: none; the literals in our code are NIST test vectors. Gap: the scan held only
   1 key value; before the push it must take the full Firebase set and the startup key (read in memory, never printed;
   unchanged from 6.600 through 66253 by fingerprint, `watcher-cpp.sh aot keycheck`).
