@@ -11,7 +11,8 @@ GO_RUN      := docker run --rm -u $(shell id -u):$(shell id -g) -e HOME=/tmp \
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
 .PHONY: help go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
-        pilot-fastforward pilot-keycheck keyscan
+        pilot-fastforward pilot-keycheck keyscan \
+        phone-pair game-pull game-import game-extract game-index game-files
 help:
 	@echo "go-build  build every Go program"
 	@echo "go-test   run the Go tests"
@@ -26,6 +27,10 @@ help:
 	@echo "pilot-fastforward  fast-forward a recording (SESSION=<folder in the recordings>)"
 	@echo "pilot-keycheck     fingerprint the game's startup encryption (never prints the key)"
 	@echo "keyscan            check the repository for the game's startup key"
+	@echo "phone-pair         pair with the phone (PAIR=<ip>:<pairing port>; asks for the code)"
+	@echo "game-pull          fetch the installed game from the phone (PHONE=<ip>:<port>)"
+	@echo "game-import        take the game from a file (FILE=<.xapk, .apks or folder of APKs> [BUILD=<n>])"
+	@echo "game-files         extract a build's library and tables and index its names (BUILD=<n>)"
 
 $(CACHE)/go:
 	mkdir -p $@
@@ -50,7 +55,8 @@ tools-update: | $(CACHE)/go
 
 # The pilot: built and run in the Android userland image, with the game's files mounted read-only and no network.
 USERLAND    := argus/android-userland:local
-GAME        ?= $(CACHE)/game/66253
+BUILD       ?= 66253
+GAME        ?= $(CACHE)/game/$(BUILD)
 RECORDINGS  ?= $(HOME)/hades-captures/watcher
 GOLDEN      ?= $(HOME)/hades-captures/watcher-golden
 PILOT_OUT   := $(CACHE)/pilot
@@ -86,3 +92,42 @@ pilot-keycheck:
 keyscan:
 	$(PILOT_RUN) -v $(CURDIR):/scan:ro --tmpfs /scan/.cache --tmpfs /scan/.git $(USERLAND) \
 	  /out/argus-pilot keyscan $(PILOT_ARGS) --path /scan
+
+# The game's files: fetched into .cache/downloads/<build>, derived into .cache/game/<build>. Never in git.
+ADB_IMAGE   := argus/adb:local
+INDEX_IMAGE := argus/index:local
+ADB_RUN     := docker run --rm -v $(CACHE)/adb:/root/.android
+
+$(CACHE)/adb:
+	mkdir -p -m 700 $@
+
+phone-pair: | $(CACHE)/adb
+	docker build -q -t $(ADB_IMAGE) docker/adb
+	$(ADB_RUN) -it $(ADB_IMAGE) adb pair $(PAIR)
+
+game-pull: | $(CACHE)/adb
+	docker build -q -t $(ADB_IMAGE) docker/adb
+	rm -rf $(CACHE)/pull && mkdir -p $(CACHE)/pull
+	$(ADB_RUN) -v $(CACHE)/pull:/out -v $(CURDIR)/pipeline/pull.sh:/pull.sh:ro $(ADB_IMAGE) /pull.sh $(PHONE)
+	$(MAKE) game-import FILE=$(CACHE)/pull BUILD=$$(cat $(CACHE)/pull/build)
+	rm -rf $(CACHE)/pull
+
+# Copied into the cache first: Docker may not be allowed to read the folder the file is in (macOS's Downloads). Without
+# BUILD on the command line, the number comes from the file's own manifest.
+game-import: | $(CACHE)/go
+	rm -rf $(CACHE)/import && mkdir -p $(CACHE)/import
+	cp -R "$(FILE)" $(CACHE)/import/source
+	$(GO_RUN) go run ./cmd/argus game import $(if $(findstring command,$(origin BUILD)),-build $(BUILD)) .cache/import/source
+	rm -rf $(CACHE)/import
+
+game-extract: | $(CACHE)/go
+	$(GO_RUN) go run ./cmd/argus game extract -build $(BUILD)
+
+game-index:
+	docker build -q -t $(INDEX_IMAGE) docker/index
+	docker run --rm --network none -u $(shell id -u):$(shell id -g) -e TMPDIR=/game \
+	  -v $(CURDIR)/pipeline/index:/index:ro -v $(GAME):/game $(INDEX_IMAGE) \
+	  python3 /index/index.py /game/libHs.App.Android.so /game/names.tsv
+	rm -f $(GAME)/*.names.pickle
+
+game-files: game-extract game-index

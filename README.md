@@ -161,13 +161,15 @@ flowchart LR
   names --> game
 ```
 
-The pipeline (`pipeline/`) is being built; the game files in `.cache/game/` are currently staged by hand.
+`make game-pull` or `make game-import` fetches a build and `make game-files` derives the rest
+([pipeline/README.md](pipeline/README.md)).
 
 ## Using it
 
 | Command | Does |
 |---|---|
 | `make help` | lists the targets |
+| `make game-import FILE=<.xapk>`, `make game-files BUILD=<n>` | fetches and derives the game's files |
 | `make userland-image` | builds the Android userland image the pilot runs in |
 | `make pilot-build`, `make pilot-test` | builds and tests the pilot |
 | `make pilot-fastforward SESSION=<folder>` | fast-forwards a recorded session offline |

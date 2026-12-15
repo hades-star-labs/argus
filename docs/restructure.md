@@ -30,7 +30,8 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 2. Skeleton: **done**.
 3. The pilot moved into `engine/` in modules: **done**, proven by the tests (330 of 334, the same platform
    differences as before) and fastforward identical on all 7 recordings. Metrics and compose: to do.
-4. Pipeline re-derives the staged files (`/tmp/hades-dev/nativeaot/66253`, il2cpp stage) identically into the cache.
+4. The game-file pipeline: **done** (`pipeline/README.md`). For 66253 the library and name index come out identical
+   to the staged files. Pulling from a phone is not yet tried on a device.
 5. Site, harness, capture, tools; the wiki build identical.
 6. Archive to `~/hades-archive` (its README): **done** for the IL2CPP layer, tools and stage, the C# bridge, the
    earlier archive and the loose top-level files. Code is copied, so the old tree still runs; it is archived whole
