@@ -8,13 +8,15 @@ proven, then one switch at a safe moment. Everything builds and runs in Docker; 
 ## Layout
 | Path | What |
 |---|---|
-| `Makefile` | every command, through Docker |
-| `compose.yaml` | watcher service, VictoriaMetrics, exporter, Grafana |
-| `docker/` | build and tool images (Android userland, apktool, Ghidra, ILSpy, UnityPy, python) |
-| `watcher/` | C++ watcher: `core/`, `layers/{il2cpp,nativeaot}`, `app/` (mains), `service/` with `api/` split by area (status, pause, quantum, force, update, log, scan, viewer), `tests/`, `tests-aot/` |
-| `metrics/` | exporter, backfill, dashboards, Grafana provisioning |
-| `pipeline/` | fetch the game build, extract, index (nativeaot/index.py), dumps; into the cache, pinned by SHA-256 |
-| `site/`, `harness/`, `capture/`, `tools/` | wiki generator and front end; .NET harness; capture and viewer; dev helpers |
+| `Makefile` | every command, through Docker; builds the Go module and the engine |
+| `compose.yaml` | argus-service (with the engine beside it), argus-exporter, VictoriaMetrics, Grafana |
+| `go.mod`, `cmd/`, `internal/` | Go: `cmd/argus-service` (API, scheduler, guard, viewer, starts the engine), `cmd/argus-exporter` (metrics, backfill), `cmd/argus` (CLI: pipeline, checks); `internal/{api,scheduler,engine,state,metrics}` |
+| `engine/` | C++: `core/`, `layers/{il2cpp,nativeaot}`, `app/{il2cpp,nativeaot}`, `protocol/`, `tests/`, `tests-aot/`, `third_party/` (engine/README.md) |
+| `protocol/` | the Go-engine contract: JSON Schema per command and event, sample messages both sides test against |
+| `grafana/` | dashboards and provisioning |
+| `docker/` | build and tool images (Android userland, apktool, Ghidra, ILSpy, UnityPy, Go) |
+| `pipeline/` | fetch the game build, extract, index, dumps; into `.cache/`, pinned by SHA-256 |
+| `site/`, `harness/`, `capture/`, `tools/` | wiki generator and front end; .NET harness; capture and viewer; helpers (crashinfo.c to tools/il2cpp) |
 | `.claude/skills/` | agent skills mined from past sessions (pending) |
 
 Inside the project, never in git (`.gitignore`): `.cache/` (re-derivable: `downloads/`, `tools/`,
