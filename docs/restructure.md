@@ -11,12 +11,12 @@ proven, then one switch at a safe moment. Everything builds and runs in Docker; 
 | `Makefile` | every command, through Docker; builds the Go module and the engine |
 | `compose.yaml` | argus-service (with the engine beside it), argus-exporter, VictoriaMetrics, Grafana |
 | `go.mod`, `cmd/`, `internal/` | Go: `cmd/argus-service` (API, scheduler, guard, viewer, starts the engine), `cmd/argus-exporter` (metrics, backfill), `cmd/argus` (CLI: pipeline, checks); `internal/{api,scheduler,engine,state,metrics}` |
-| `engine/` | C++: `core/`, `layers/{il2cpp,nativeaot}`, `app/{il2cpp,nativeaot}`, `protocol/`, `tests/`, `tests-aot/`, `third_party/` (engine/README.md) |
+| `engine/` | C++: `core/`, `runtime/` (NativeAOT, behind `game.hpp`), `app/`, `protocol/`, `tests/` (with `bridge/` until migrated), `third_party/` (engine/README.md) |
 | `protocol/` | the Go-engine contract: JSON Schema per command and event, sample messages both sides test against |
 | `grafana/` | dashboards and provisioning |
-| `docker/` | build and tool images (Android userland, apktool, Ghidra, ILSpy, UnityPy, Go) |
-| `pipeline/` | fetch the game build, extract, index, dumps; into `.cache/`, pinned by SHA-256 |
-| `site/`, `harness/`, `capture/`, `tools/` | wiki generator and front end; .NET harness; capture and viewer; helpers (crashinfo.c to tools/il2cpp) |
+| `docker/` | build and tool images (`android-userland`, today's hades-il2cpp:arm64 renamed; apktool, Ghidra, ILSpy, UnityPy, Go) |
+| `pipeline/` | NativeAOT only: fetch the build, unpack the library, name index, runtime-helper checks; into `.cache/`, pinned by SHA-256 |
+| `site/`, `harness/`, `capture/`, `tools/` | wiki generator and front end; .NET harness; capture and viewer; helpers |
 | `.claude/skills/` | agent skills mined from past sessions (pending) |
 
 Inside the project, never in git (`.gitignore`): `.cache/` (re-derivable: `downloads/`, `tools/`,
@@ -38,6 +38,12 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 9. Mine the session transcripts (~/.claude/projects/-Users-personal-Downloads-hades, 879 MB, and this project's,
    54 MB) for recurring commands and workflows; turn them into `make` targets, scripts and `.claude/skills/`.
    Transcripts hold recordings' details: the analysis stays local, the skills carry none of it.
+
+## IL2CPP retires (the user, 16 December 2026)
+The engine has one runtime, NativeAOT. To `~/hades-archive` (outside the repo, nothing deleted): the IL2CPP layer and
+program, `tooling/dev/il2cpp` (crashinfo.c, keycheck.py), Ghidra's IL2CPP scripts, the C# bridge (`tooling/bridge`),
+the 6.625 IL2CPP stage. Archived before phase 3, so nothing moves twice. Until the service has run cleanly on NativeAOT
+for a while, the IL2CPP build stays usable in the old tree (~/Downloads/hades) as the reference and fallback.
 
 ## Languages: C++ only where the game is (the user, 16 December 2026)
 The watcher keeps in C++ only what has to run inside the game's process and touch its objects; everything else moves
