@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Android userland image for building and running the pilot.
 - Project README with diagrams of the system, hooks, a visit, the layers and the game-file pipeline.
 - Game-file pipeline: pull from a phone or import an `.xapk`, extract the library and tables, index the names.
+- Claude skill for fetching a game build and checking the pilot on it (`game-files`).
 
 ### Changed
 - Cache and generated data live inside the project, outside version control.

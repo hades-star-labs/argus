@@ -11,7 +11,7 @@ GO_RUN      := docker run --rm -u $(shell id -u):$(shell id -g) -e HOME=/tmp \
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
 .PHONY: help go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
-        pilot-fastforward pilot-keycheck keyscan \
+        pilot-fastforward pilot-names pilot-keycheck keyscan \
         phone-pair game-pull game-import game-extract game-index game-files
 help:
 	@echo "go-build  build every Go program"
@@ -25,6 +25,7 @@ help:
 	@echo "pilot-test         run pilot-tests (ARGS: doctest options, e.g. ARGS=--test-case='*mining*')"
 	@echo "pilot-layers       list includes that break the engine's module layers"
 	@echo "pilot-fastforward  fast-forward a recording (SESSION=<folder in the recordings>)"
+	@echo "pilot-names        list the game names the pilot uses that the build lacks"
 	@echo "pilot-keycheck     fingerprint the game's startup encryption (never prints the key)"
 	@echo "keyscan            check the repository for the game's startup key"
 	@echo "phone-pair         pair with the phone (PAIR=<ip>:<pairing port>; asks for the code)"
@@ -84,6 +85,9 @@ pilot-test:
 # Writes its result into the session folder, so the recordings are mounted writable here.
 pilot-fastforward:
 	$(PILOT_RUN) -v $(RECORDINGS):/w $(USERLAND) /out/argus-pilot fastforward $(PILOT_ARGS) --in /w/$(SESSION)
+
+pilot-names:
+	$(PILOT_RUN) $(USERLAND) /out/argus-pilot names $(PILOT_ARGS)
 
 pilot-keycheck:
 	$(PILOT_RUN) $(USERLAND) /out/argus-pilot keycheck $(PILOT_ARGS)
