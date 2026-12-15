@@ -14,3 +14,6 @@ out/
 __pycache__/
 .DS_Store
 .idea/
+/argus-service
+/argus-exporter
+/argus
