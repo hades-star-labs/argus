@@ -1,6 +1,6 @@
 # Every target runs in Docker; the host needs only docker, make and git (docs/restructure.md).
-ARGUS_CACHE ?= $(HOME)/Library/Caches/argus
-ARGUS_DATA  ?= $(HOME)/Library/Application Support/argus
+CACHE       ?= $(CURDIR)/.cache
+DATA        ?= $(CURDIR)/data
 CAPTURES    ?= $(HOME)/hades-captures
 
 .PHONY: help

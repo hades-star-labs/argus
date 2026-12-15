@@ -17,9 +17,11 @@ proven, then one switch at a safe moment. Everything builds and runs in Docker; 
 | `site/`, `harness/`, `capture/`, `tools/` | wiki generator and front end; .NET harness; capture and viewer; dev helpers |
 | `.claude/skills/` | agent skills mined from past sessions (pending) |
 
-Outside: cache `~/Library/Caches/argus/{downloads,tools,extracted/<build>,build}` (re-derivable); data
-`~/Library/Application Support/argus/` (generated results: dev/measure/data, strategies/drs/generated); recordings
-and state stay in `~/hades-captures`; archive `~/hades-archive`.
+Inside the project, never in git (`.gitignore`): `.cache/` (re-derivable: `downloads/`, `tools/`,
+`extracted/<build>/`, `build/`; every download pinned by version and SHA-256) and `data/` (generated results kept for
+use: dev/measure/data, strategies/drs/generated). Both paths are set once in the Makefile (CACHE, DATA) and mounted
+into the containers, so nothing depends on the host's OS layout. Recordings and state stay in `~/hades-captures`
+(rule 3); the archive goes to `~/hades-archive`.
 
 ## Phases
 1. Inventory and scans: **done** (below).
@@ -38,7 +40,9 @@ and state stay in `~/hades-captures`; archive `~/hades-archive`.
 ## Phase 1 results (15 December 2026)
 - Other players' names (27 gathered locally from the recordings): none in the files bound for git; the only hits
   were the user's own account and two ordinary words. Scanner: name_scan.py (to move to tools/).
-- Key values and key-shaped strings: none; the literals in our code are NIST test vectors.
+- Key values and key-shaped strings: none; the literals in our code are NIST test vectors. Gap: the scan held only
+  1 key value; before the push it must take the full Firebase set and the startup key (read in memory, never printed;
+  unchanged from 6.600 through 66253 by fingerprint, `watcher-cpp.sh aot keycheck`).
 - Copied decompiled code: none (7 of 45,225 lines matched, all calls into the game's API).
 - Kept out of git: cache (APKs, extracted, tool jars and zips, decoded build), build output (wiki/, hades-star.zip,
   hades-sim.zip), generated results (above), archive (above).
