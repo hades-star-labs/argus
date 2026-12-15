@@ -3,6 +3,8 @@
 //	argus game import [-build <n>] <folder of APKs | .xapk | .apks>
 //	argus game extract -build <n>
 //	argus service <command>
+//	argus metrics show|backfill
+//	argus scan <repository> <recordings>
 package main
 
 import (
@@ -25,8 +27,14 @@ func run(args []string) error {
 	if len(args) > 0 && args[0] == "service" {
 		return service(args[1:])
 	}
+	if len(args) > 0 && args[0] == "metrics" {
+		return metricsCommand(args[1:])
+	}
+	if len(args) > 0 && args[0] == "scan" {
+		return scanCommand(args[1:])
+	}
 	if len(args) < 2 || args[0] != "game" {
-		return errors.New("usage: argus game import|extract [-cache <folder>] [-build <n>] [<source>]\n" + serviceUsage)
+		return errors.New("usage: argus game import|extract [-cache <folder>] [-build <n>] [<source>]\n" + serviceUsage + "\n" + metricsUsage + "\n" + scanUsage)
 	}
 	flags := flag.NewFlagSet("game "+args[1], flag.ContinueOnError)
 	cache := flags.String("cache", ".cache", "the cache folder")

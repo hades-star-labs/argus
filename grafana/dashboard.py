@@ -38,7 +38,7 @@ LIMIT = "#7a8494"
 ART = "/public/img/hades/"
 
 
-# Series the backfill fills in between logins (backfill.py): the star's, as fast-forwarded, and the estimated credits and
+# Series the backfill fills in between logins (internal/metrics): the star's, as fast-forwarded, and the estimated credits and
 # hydrogen. Every query reads what was seen unless it asks for the filled points (_target), so a list or a timeline
 # never shows a series twice.
 FILLABLE = re.compile(r"\bhades_(?:home|holder|sector|asteroid|building|scan|miner|ship|planet|moon|research|player_credits\b|player_hydrogen\b)")
@@ -297,15 +297,15 @@ YES = value_map([(0, "no", NEUTRAL), (1, "yes", GOOD)])
 FULL = value_map([(0, "room", NEUTRAL), (1, "full", SERIOUS)])
 MINER = value_map([(0, "waiting for orders", LIMIT), (1, "mining", SERIES[0]), (2, "flying to a field", SERIES[2]),
                    (3, "flying to unload", SERIES[4]), (4, "other", NEUTRAL)])
-# The alerts row (exporter.py, ALERTS): calm while all is well, loud when something needs doing; a fail is red, a warning
+# The alerts row (internal/metrics, alertMetrics): calm while all is well, loud when something needs doing; a fail is red, a warning
 # orange. The same alerts shade every chart for as long as they fire (ANNOTATIONS).
 STRATEGIC = value_map([(0, "OK", NEUTRAL), (1, "MISSING", CRITICAL), (2, "AT THE RESEARCH STATION", CRITICAL)])
-# exporter.py STRATEGIC_MINER, in its order.
+# internal/metrics strategicMiner, in its order.
 SPEED_UP = value_map([(0, "READY", NEUTRAL), (1, "SPEEDING UP", SERIES[0]), (2, "FLYING TO A FIELD", NEUTRAL), (3, "UNLOADING", NEUTRAL),
                       (4, "OTHER", NEUTRAL), (5, "STORAGE FULL", SERIOUS), (6, "MISSING", CRITICAL), (7, "MINING", NEUTRAL)])
 UNREACHABLE = value_map([(0, "OK", NEUTRAL), (1, "UNREACHABLE", CRITICAL)])
 CRYSTALS = value_map([(0, "OK", NEUTRAL), (1, "SPENDING CRYSTALS", SERIOUS)])
-# The scan's room to steer (exporter.py, steering_metrics): the planned counter loud only when out of reach, the counters
+# The scan's room to steer (internal/metrics, steeringMetrics): the planned counter loud only when out of reach, the counters
 # either side calm whatever they say, since both close by themselves as the finish nears.
 # A crystal count keeps its number and takes the colour of spending: orange for the planned counter, muted either side.
 def spending(colour):

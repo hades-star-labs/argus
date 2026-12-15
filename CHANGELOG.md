@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Compose stack: the service, metrics, Grafana and a Caddy proxy serving the web pages over https.
 - `argus service`: status, pause, duties, scans and Quantum Star watches from the command line.
 - Trial stack that runs beside the live one without logging in.
+- Metrics and their backfill are part of the service, which now starts the pilot.
+- `make catch-up`: fills the metrics in for time nothing ran.
+- `make scan`: looks for keys, tokens and players' names before a push.
+- Claude skills for the pilot, the service, metrics and publishing.
 
 ### Changed
 - Cache and generated data live inside the project, outside version control.

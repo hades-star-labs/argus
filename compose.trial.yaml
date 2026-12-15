@@ -1,14 +1,15 @@
-# Over compose.yaml for `make trial-up`: the service writes to a scratch folder, never to the recordings, and nothing
-# restarts by itself.
+# Over compose.yaml for `make trial-up`: the service writes to a scratch folder and reads the real recordings for the
+# metrics alone, and nothing restarts by itself.
 services:
   service:
+    environment:
+      ARGUS_METRICS_FROM: /recordings
     volumes: !override
       - ${ARGUS_STATE:?}:/state
       - ${TRIAL_OUT:?}:/captures
+      - ${ARGUS_RECORDINGS:?}:/recordings:ro
       - ${ARGUS_PLAN:?}:/plan:ro
     restart: "no"
   victoriametrics: {restart: "no"}
-  exporter: {restart: "no"}
-  backfill: {restart: "no"}
   grafana: {restart: "no"}
   proxy: {restart: "no"}

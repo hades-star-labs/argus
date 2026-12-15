@@ -9,15 +9,15 @@ proven, then one switch at a safe moment. Everything builds and runs in Docker; 
 | Path | What |
 |---|---|
 | `Makefile` | every command, through Docker; builds the Go module and the pilot |
-| `compose.yaml` | argus-service (with argus-pilot beside it), argus-exporter, VictoriaMetrics, Grafana |
-| `go.mod`, `cmd/`, `internal/` | Go: `cmd/argus-service` (API, scheduler, guard, viewer, starts the pilot), `cmd/argus-exporter` (metrics, backfill), `cmd/argus` (CLI: pipeline, checks); `internal/{api,scheduler,pilot,state,metrics}` |
+| `compose.yaml` | argus-service (with argus-pilot inside it), VictoriaMetrics, Grafana, Caddy |
+| `go.mod`, `cmd/`, `internal/` | Go: `cmd/argus-service` (API, scheduler, guard, viewer, metrics, backfill, starts the pilot), `cmd/argus` (CLI: pipeline, checks); `internal/{api,scheduler,pilot,state,metrics}` |
 | `engine/` | the pilot (`argus-pilot`), C++: `core/`, `runtime/` (NativeAOT, behind `game.hpp`), `app/`, `protocol/`, `tests/` (with `bridge/` until migrated), `third_party/` (engine/README.md) |
 | `protocol/` | the service-pilot contract: JSON Schema per command and event, sample messages both sides test against |
 | `grafana/` | dashboards and provisioning |
 | `docker/` | build and tool images (`android-userland`, today's hades-il2cpp:arm64 renamed; apktool, Ghidra, ILSpy, UnityPy, Go) |
 | `pipeline/` | NativeAOT only: fetch the build, unpack the library, name index, runtime-helper checks; into `.cache/`, pinned by SHA-256 |
 | `site/`, `harness/`, `capture/`, `tools/` | wiki generator and front end; .NET harness; capture and viewer; helpers |
-| `.claude/skills/` | agent skills (pending) |
+| `.claude/skills/` | agent skills: game-files, pilot, service, metrics, publish |
 
 Inside the project, never in git (`.gitignore`): `.cache/` (re-derivable: `downloads/`, `tools/`,
 `extracted/<build>/`, `build/`; every download pinned by version and SHA-256) and `data/` (generated results kept for
@@ -33,7 +33,8 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
    output. The viewer's art is still taken from the old tree (`.cache/viewer-art`) until phase 5.
 4. The game-file pipeline: **done** (`pipeline/README.md`). For 66253 the library and name index come out identical
    to the staged files. Pulling from a phone is not yet tried on a device.
-5. Site, harness, capture, tools; the wiki build identical.
+5. Site, harness, capture, tools; the wiki build identical. The wiki is served by its own container of static files,
+   behind Caddy at `wiki.<domain>`.
 6. Archive to `~/hades-archive` (its README): **done** for the IL2CPP layer, tools and stage, the C# bridge, the
    earlier archive and the loose top-level files. Code is copied, so the old tree still runs; it is archived whole
    after the service switch.
@@ -49,7 +50,7 @@ the 6.625 IL2CPP stage. Archived ahead of phase 3, so nothing moves twice. Until
 for a while, the IL2CPP build stays usable in the old tree (~/Downloads/hades) as the reference and fallback.
 
 ## Names
-The system is Argus: `argus-service` (Go control plane), `argus-pilot` (C++, in `engine/`), `argus-exporter`,
+The system is Argus: `argus-service` (Go control plane), `argus-pilot` (C++, in `engine/`),
 `argus` (CLI). "Watcher" is retired. The game account the service plays is "the home account".
 
 ## Languages: C++ only where the game is
@@ -60,9 +61,9 @@ to Go where possible. From the current sources (17.7k lines in `watcher/`):
   that read them (home_view, qs_view, session_export), rebuild and replay, the message tap. About 16k lines.
 - **Moves to Go (the control plane):** the HTTP API (`service_http`), the scheduler and pause/restart guard
   (`service`, `service_state`), the abnormal-end counter, serving the viewer, the live-view file writes, log,
-  utc/pace helpers, plus the metrics exporter and backfill (Python today). These use the game only through
+  utc/pace helpers. The metrics and their backfill have moved. These use the game only through
   `game::LockGuard`/`Sleep` (the pilot's thread model) or not at all.
-- **The seam:** the pilot runs as a child of the Go service and is driven over a local socket (JSON lines):
+- **The seam:** the pilot runs as a child of the Go service and is to be driven over a local socket (JSON lines):
   visit, scan, watch QS, stop, status, and events back (progress, views, results). The pilot stays single-purpose
   and the thread model stays inside it. The view JSON is produced by the pilot and written by Go.
 - **Order:** after the move (phase 3) and proven identical; one piece at a time behind the same API, the C++

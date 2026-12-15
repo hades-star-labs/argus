@@ -3,4 +3,6 @@ scrape_configs:
   - job_name: hades-home
     scrape_interval: 5s
     static_configs:
-      - targets: ["exporter:9470"]
+      - targets: ["service:9470"]
+        # The stored history's series carry this instance, and so do the backfill's (internal/metrics/backfill.go).
+        labels: {instance: "exporter:9470"}

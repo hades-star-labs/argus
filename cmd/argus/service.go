@@ -70,7 +70,7 @@ func parse(args []string) (call, error) {
 		return call{}, usage
 	}
 	if args[0] == "scan" && len(args) > 1 && args[1] != "cancel" {
-		body, err := scan(args[1:])
+		body, err := scanRequest(args[1:])
 		return call{http.MethodPost, "/api/scan", body}, err
 	}
 	switch command := strings.Join(args, " "); command {
@@ -117,8 +117,8 @@ func minutes(text string) (int, error) {
 	return int(n) * unit, nil
 }
 
-// scan reads a scan's options into the API's body; what is not given is left to the service.
-func scan(args []string) (map[string]any, error) {
+// scanRequest reads a scan's options into the API's body; what is not given is left to the service.
+func scanRequest(args []string) (map[string]any, error) {
 	flags := flag.NewFlagSet("scan", flag.ContinueOnError)
 	flags.SetOutput(os.Stderr)
 	hex := flags.Int("hex", -1, "the hex to scan (required)")

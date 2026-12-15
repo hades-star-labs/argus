@@ -1,6 +1,5 @@
-# The stack: the service that plays the home account, the exporter and backfill that turn its recordings into metrics,
-# VictoriaMetrics that stores them, Grafana that charts them, and
-# Caddy in front of the web pages. Start it with `make service-up` and `make metrics-up`,
+# The stack: the service that plays the home account and turns its recordings into metrics, VictoriaMetrics that stores
+# them, Grafana that charts them, and Caddy in front of the web pages. Start it with `make service-up` and `make metrics-up`,
 # which set the variables and check that nothing else is logged in. Every port is bound to 127.0.0.1.
 name: argus
 
@@ -10,6 +9,9 @@ services:
     platform: linux/arm64
     # --idle yes serves the API and viewer and never logs in.
     command: ["--idle", "${ARGUS_IDLE:-no}"]
+    environment:
+      # Where the service sends the recorded history; it goes on without VictoriaMetrics and catches up later.
+      ARGUS_VM: http://victoriametrics:8428
     # A public resolver: an entry for the game's server in the host's hosts file does not reach the pilot.
     dns: [1.1.1.1]
     tmpfs: [/tmp]
@@ -39,29 +41,6 @@ services:
       - ./metrics:/config:ro
     ports:
       - 127.0.0.1:${ARGUS_VM_PORT:-8430}:8428
-    restart: unless-stopped
-
-  exporter:
-    image: python:3.12-slim
-    command: ["python3", "-I", "/config/exporter.py", "--watcher", "/captures", "--port", "9470"]
-    user: "${ARGUS_USER:?}"
-    volumes:
-      - ./metrics:/config:ro
-      - ${ARGUS_RECORDINGS:?}:/captures:ro
-    ports:
-      - 127.0.0.1:${ARGUS_EXPORTER_PORT:-9470}:9470
-    restart: unless-stopped
-
-  # Writes the star as each recorded login ended, and the log's history, every 10 minutes, so what the scrape missed
-  # fills in by itself.
-  backfill:
-    image: python:3.12-slim
-    command: ["python3", "-I", "/config/backfill.py", "--watcher", "/captures", "--vm", "http://victoriametrics:8428", "--every", "10"]
-    user: "${ARGUS_USER:?}"
-    volumes:
-      - ./metrics:/config:ro
-      - ${ARGUS_RECORDINGS:?}:/captures:ro
-    depends_on: [victoriametrics]
     restart: unless-stopped
 
   grafana:

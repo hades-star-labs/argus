@@ -14,6 +14,10 @@ linters:
       # Tests open files in their own temporary folders.
       - path: _test\.go
         linters: [gosec]
+      # A command's own arguments and the recordings' file names, in its log.
+      - path: ^cmd/
+        linters: [gosec]
+        text: "G70[36]"
 formatters:
   enable:
     - gofumpt

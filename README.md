@@ -18,13 +18,12 @@ own messages.
 flowchart LR
   subgraph host[Docker host]
     subgraph svc[argus-service container]
-      service[argus-service<br/>Go: scheduler, API, viewer]
+      service[argus-service<br/>Go: runs the pilot, metrics, backfill]
       pilot[argus-pilot<br/>C++]
       lib[(game library<br/>libHs.App.Android.so)]
       service -- "commands / events<br/>(protocol/)" --> pilot
       pilot -- "loads and drives" --> lib
     end
-    exporter[argus-exporter]
     vm[(VictoriaMetrics)]
     grafana[Grafana]
     rec[(recordings<br/>~/hades-captures)]
@@ -32,8 +31,8 @@ flowchart LR
   server[(game server)]
   lib <-- "the game's own<br/>encrypted protocol" --> server
   pilot -- "decrypted messages,<br/>views" --> rec
-  exporter -- reads --> rec
-  exporter --> vm --> grafana
+  service -- reads --> rec
+  service -- "metrics now,<br/>history filled in" --> vm --> grafana
   proxy[Caddy<br/>https]
   user((you)) --> proxy
   proxy -- viewer --> service
@@ -43,10 +42,9 @@ flowchart LR
 
 | Part | Language | Where | Does |
 |---|---|---|---|
-| `argus-service` | Go | `cmd/argus-service`, `internal/` | schedules visits, pauses after failures, serves the API and viewer, starts the pilot |
+| `argus-service` | Go | `cmd/argus-service`, `internal/` | starts and stops the pilot, serves the metrics, fills in their history; the scheduler, API and viewer move here from the pilot |
 | `argus-pilot` | C++ | `engine/` | runs inside the game's process: login, jobs, recording, views ([engine/README.md](engine/README.md)) |
-| `argus-exporter` | Go | `cmd/argus-exporter` | turns recordings and views into metrics |
-| `argus` | Go | `cmd/argus` | command line for the pipeline and checks |
+| `argus` | Go | `cmd/argus` | command line: the service's API, the game-file pipeline, metrics, checks |
 | Grafana, VictoriaMetrics | | `grafana/`, `compose.yaml` | dashboards |
 
 The C++ is kept to what must touch the game's objects. The service side currently still runs inside the pilot
@@ -176,12 +174,24 @@ flowchart LR
 | `make userland-image` | builds the Android userland image the pilot runs in |
 | `make pilot-build`, `make pilot-test` | builds and tests the pilot |
 | `make pilot-fastforward SESSION=<folder>` | fast-forwards a recorded session offline |
-| `make lint`, `make vuln`, `make check` | Go linting, vulnerability check, both plus tests |
+| `make check`, `make scan` | Go linting, vulnerabilities and tests; keys, tokens and players' names |
 | `make service-image`, `make service-up`, `make service-update` | builds, starts, and safely restarts the service |
 | `make service DO='pause 2h'` | commands to the running service; `DO=help` lists them |
-| `make metrics-up`, `make dashboards` | starts the metrics; regenerates the Grafana dashboards |
+| `make metrics-up`, `make dashboards` | starts VictoriaMetrics and Grafana; regenerates the dashboards |
+| `make catch-up` | fills the metrics in for time nothing ran, offline from the recordings |
 | `make proxy-up`, `make proxy-trust` | starts the web proxy; shows how to trust its local certificate |
 | `make trial-up`, `make trial-down` | the whole stack beside a running one, on other ports, never logging in |
+
+## Metrics while nobody is logged in
+
+The server does not tick an empty star. At each login the game's own code ticks it forward from the last logout, and
+the pilot records every step. The service stores those steps at the times they describe, so the charts show the star
+as it was while logged out. Time the service was down fills in the same way at the next login.
+
+## Claude skills
+
+`.claude/skills/`: `game-files` (fetch and check a build), `pilot` (change the C++), `service` (operate it), `metrics`
+(catch up, series, dashboards, proxy) and `publish` (check, commit, push).
 
 ## Web pages
 
@@ -203,7 +213,7 @@ can start visits and has no login, so it needs one before it is exposed.
 | `engine/` | the pilot (C++) |
 | `cmd/`, `internal/` | Go programs and packages |
 | `protocol/` | the contract between the service and the pilot |
-| `metrics/` | the exporter and backfill |
+| `metrics/` | VictoriaMetrics' scrape configuration |
 | `grafana/` | dashboards, their generators and provisioning |
 | `viewer/` | the home star viewer's pages |
 | `proxy/` | the web proxy's configuration |
