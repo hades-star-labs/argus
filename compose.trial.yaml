@@ -12,4 +12,5 @@ services:
     restart: "no"
   victoriametrics: {restart: "no"}
   grafana: {restart: "no"}
+  wiki: {restart: "no"}
   proxy: {restart: "no"}

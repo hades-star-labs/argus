@@ -1,4 +1,4 @@
-# The way in to the web pages: https://grafana.<domain> and https://viewer.<domain>, with http sent to https.
+# The way in to the web pages: https://grafana.<domain>, https://viewer.<domain> and https://wiki.<domain>, with http sent to https.
 # Certificates are automatic. A domain under localhost gets them from Caddy's own local authority (`make proxy-trust`
 # shows how to trust it); a public domain gets them from Let's Encrypt, once its names point here and ports 80 and 443
 # are reachable.
@@ -24,4 +24,8 @@ grafana.{$ARGUS_DOMAIN} {
 
 viewer.{$ARGUS_DOMAIN} {
 	reverse_proxy service:7200
+}
+
+wiki.{$ARGUS_DOMAIN} {
+	reverse_proxy wiki:8080
 }

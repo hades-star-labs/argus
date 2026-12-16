@@ -176,11 +176,13 @@ flowchart LR
 | `make lint-cpp`, `make format-cpp` | clang-tidy and clang-format over the pilot |
 | `make pilot-fastforward SESSION=<folder>` | fast-forwards a recorded session offline |
 | `make check`, `make scan` | Go linting, vulnerabilities and tests; keys, tokens and players' names |
+| `make viewer-art` | exports the game art the viewer draws with, needed once by `service-image` |
 | `make service-image`, `make service-up`, `make service-update` | builds, starts, and safely restarts the service |
 | `make service DO='pause 2h'` | commands to the running service; `DO=help` lists them |
 | `make metrics-up`, `make dashboards` | starts VictoriaMetrics and Grafana; regenerates the dashboards |
 | `make catch-up` | fills the metrics in for time nothing ran, offline from the recordings |
 | `make proxy-up`, `make proxy-trust` | starts the web proxy; shows how to trust its local certificate |
+| `make wiki-build`, `make wiki-up` | builds the wiki; serves it behind the proxy ([site/README.md](site/README.md)) |
 | `make trial-up`, `make trial-down` | the whole stack beside a running one, on other ports, never logging in |
 
 ## Metrics while nobody is logged in
@@ -192,7 +194,7 @@ as it was while logged out. Time the service was down fills in the same way at t
 ## Claude skills
 
 `.claude/skills/`: `game-files` (fetch and check a build), `pilot` (change the C++), `service` (operate it), `metrics`
-(catch up, series, dashboards, proxy) and `publish` (check, commit, push).
+(catch up, series, dashboards, proxy), `wiki` (build and check it) and `publish` (check, commit, push).
 
 ## Web pages
 
@@ -202,6 +204,7 @@ Caddy (`proxy/Caddyfile`) serves the pages over https and sends http there:
 |---|---|
 | `https://grafana.argus.localhost` | dashboards |
 | `https://viewer.argus.localhost` | the home star as the pilot sees it |
+| `https://wiki.argus.localhost` | the wiki, once built |
 
 Certificates come from Caddy's own local authority until `ARGUS_DOMAIN` names a public domain, then from Let's
 Encrypt. Everything is bound to this machine. The control API stays on `127.0.0.1:7300`, outside the proxy. The viewer
@@ -222,7 +225,7 @@ can start visits and has no login, so it needs one before it is exposed.
 | `pipeline/` | fetching and deriving the game's files |
 | `site/`, `harness/`, `capture/`, `tools/` | the wiki generator, the fight-model harness, capture tools, helpers |
 | `docs/` | design notes |
-| `.cache/`, `data/` | derived files and generated results; not in git |
+| `.cache/`, `data/`, `build/` | derived files, generated results and build output; not in git |
 
 ## Rules
 

@@ -5,6 +5,7 @@
 //	argus service <command>
 //	argus metrics show|backfill
 //	argus scan <repository> <recordings>
+//	argus viewer-art <extracted game data> <folder>
 package main
 
 import (
@@ -33,8 +34,11 @@ func run(args []string) error {
 	if len(args) > 0 && args[0] == "scan" {
 		return scanCommand(args[1:])
 	}
+	if len(args) > 0 && args[0] == "viewer-art" {
+		return viewerArt(args[1:])
+	}
 	if len(args) < 2 || args[0] != "game" {
-		return errors.New("usage: argus game import|extract [-cache <folder>] [-build <n>] [<source>]\n" + serviceUsage + "\n" + metricsUsage + "\n" + scanUsage)
+		return errors.New("usage: argus game import|extract [-cache <folder>] [-build <n>] [<source>]\n" + serviceUsage + "\n" + metricsUsage + "\n" + scanUsage + "\n" + viewerArtUsage)
 	}
 	flags := flag.NewFlagSet("game "+args[1], flag.ContinueOnError)
 	cache := flags.String("cache", ".cache", "the cache folder")

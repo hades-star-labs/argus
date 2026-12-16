@@ -12,7 +12,7 @@ GO_RUN      := $(GO_DOCKER) $(GO_IMAGE)
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
 .PHONY: help go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
-        pilot-fastforward pilot-names pilot-keycheck keyscan scan lint-cpp format-cpp \
+        pilot-fastforward pilot-names pilot-keycheck keyscan scan viewer-art wiki-build wiki-parity wiki-scan wiki-up wiki-down lint-cpp format-cpp \
         service-image service-up service-down service-update service-logs service catch-up metrics-up metrics-down dashboards-test \
         dashboards proxy-up proxy-trust status trial-up trial-down phone-pair game-pull game-import game-extract game-index game-files
 help:
@@ -49,6 +49,12 @@ help:
 	@echo "status             the stack's containers"
 	@echo "trial-up           the whole stack beside the live one, on other ports, never logging in"
 	@echo "trial-down         remove the trial"
+	@echo "viewer-art         export the game art the viewer draws with, for service-image"
+	@echo "wiki-build         build the wiki into build/wiki (REPLAY=<folder>: with that replay, unlinked)"
+	@echo "wiki-parity        check the browser's fight model against the generator's"
+	@echo "wiki-scan          search the built wiki for the game's startup key"
+	@echo "wiki-up            serve the wiki at wiki.<domain>, behind the proxy"
+	@echo "wiki-down          stop serving it"
 	@echo "phone-pair         pair with the phone (PAIR=<ip>:<pairing port>; asks for the code)"
 	@echo "game-pull          fetch the installed game from the phone (PHONE=<ip>:<port>)"
 	@echo "game-import        take the game from a file (FILE=<.xapk, .apks or folder of APKs> [BUILD=<n>])"
@@ -126,6 +132,38 @@ keyscan:
 	$(PILOT_RUN) -v $(CURDIR):/scan:ro --tmpfs /scan/.cache --tmpfs /scan/.git $(USERLAND) \
 	  /out/argus-pilot keyscan $(PILOT_ARGS) --path /scan
 
+# The wiki: built from data/site (site/README.md) into build/wiki. REPLAY names a folder of $(RECORDINGS)/site to publish
+# with it, unlinked.
+SITE_DATA   := $(CURDIR)/data/site
+WIKI        := $(CURDIR)/build/wiki
+PYTHON      := python:3.12-slim
+SITE_RUN    := docker run --rm --network none -u $(shell id -u):$(shell id -g) -v $(CURDIR)/site:/site:ro -v $(SITE_DATA):/in:ro
+SITE_INPUTS := /in/textassets /in/sprites-web /in/fonts/RobotoCondensed-Regular.ttf /in/dark_nebula_splash.jpg
+SITE_GAME   := /in/decoded/com.ParallelSpace.Cerberus2 /in/il2cpp
+
+wiki-build:
+	mkdir -p $(WIKI)
+	$(SITE_RUN) -v $(WIKI):/out $(if $(REPLAY),-v $(RECORDINGS)/site/$(REPLAY):/replay/$(REPLAY):ro) $(PYTHON) \
+	  python3 -I /site/scripts/build_site.py $(SITE_INPUTS) /out $(SITE_GAME) $(if $(REPLAY),/replay/$(REPLAY))
+
+# The browser's fight model against the generator's: every sampled fight and search must agree.
+wiki-parity:
+	rm -rf $(CACHE)/parity && mkdir -p $(CACHE)/parity/site
+	$(SITE_RUN) -v $(CACHE)/parity:/work $(PYTHON) \
+	  python3 -I /site/scripts/sim_parity.py $(SITE_INPUTS) /work/site $(SITE_GAME) /work
+	$(SITE_RUN) -v $(CACHE)/parity:/work:ro node:24-slim node /site/scripts/sim_parity.js /work
+
+# The built wiki, archives included, holds neither the startup key nor the IV.
+wiki-scan:
+	$(PILOT_RUN) -v $(WIKI):/scan:ro $(USERLAND) /out/argus-pilot keyscan $(PILOT_ARGS) --path /scan
+
+wiki-up:
+	@test -f $(WIKI)/index.html || { echo "no wiki yet: make wiki-build"; exit 1; }
+	docker compose up -d wiki
+
+wiki-down:
+	docker compose rm -sf wiki
+
 # Everything to check before a push. The names come from the recordings and are never printed.
 scan: keyscan | $(CACHE)/go
 	$(GO_DOCKER) -v $(RECORDINGS):/recordings:ro $(GO_IMAGE) go run ./cmd/argus scan . /recordings/qs /recordings/live /recordings/candidates
@@ -187,6 +225,11 @@ OLD_METRICS := hades-metrics-vm
 
 # Fails when container $(1) is running.
 refuse_beside = @if [ -n "$$(docker ps -q --filter name=^$(1)$$)" ]; then echo "$(1) is running: stop it first"; exit 1; fi
+
+# The game's art for the viewer, from data/site (site/README.md) into .cache/viewer-art.
+viewer-art: | $(CACHE)/go
+	rm -rf $(CACHE)/viewer-art
+	$(GO_RUN) go run ./cmd/argus viewer-art data/site .cache/viewer-art
 
 service-image: | $(CACHE)/go
 	rm -rf $(CACHE)/image && mkdir -p $(CACHE)/image/game $(CACHE)/image/viewer

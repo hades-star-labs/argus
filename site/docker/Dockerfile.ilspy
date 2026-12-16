@@ -1,0 +1,5 @@
+# ILSpy's command-line decompiler, run offline against the game's .NET assemblies.
+# The build context holds tools/net10.0/any from bin/ilspycmd.11.1.0.9782.nupkg (SHA-512 checked against nuget.org).
+FROM mcr.microsoft.com/dotnet/runtime:10.0.13-noble
+COPY ilspycmd/ /opt/ilspycmd/
+ENTRYPOINT ["dotnet", "/opt/ilspycmd/ilspycmd.dll"]

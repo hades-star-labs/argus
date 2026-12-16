@@ -30,11 +30,11 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 2. Skeleton: **done**.
 3. The pilot (`engine/`), metrics, viewer, proxy and compose stack: **done**. The pilot is proven by its tests and by
    fastforward on 7 recordings; the stack by a trial beside the live one, with identical viewer files and exporter
-   output. The viewer's art is still taken from the old tree (`.cache/viewer-art`) until phase 5.
+   output. `make viewer-art` writes the viewer's art from `data/site`.
 4. The game-file pipeline: **done** (`pipeline/README.md`). For 66253 the library and name index come out identical
    to the staged files. Pulling from a phone is not yet tried on a device.
-5. Site, harness, capture, tools; the wiki build identical. The wiki is served by its own container of static files,
-   behind Caddy at `wiki.<domain>`.
+5. Harness, capture, tools. The site is **done**: the same pages as the old tree's generator, served by its own
+   container behind Caddy at `wiki.<domain>`. Its extraction steps still need `make` targets.
 6. Archive to `~/hades-archive` (its README): **done** for the IL2CPP layer, tools and stage, the C# bridge, the
    earlier archive and the loose top-level files. Code is copied, so the old tree still runs; it is archived whole
    after the service switch.
