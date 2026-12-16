@@ -1,0 +1,70 @@
+{
+ "description": "The Solitude and Regenerating Shield play with Laser Turret in place of Decoy Drone, as one of the other players fitted it in the recorded Dark Red Star 11. The turret goes out for a wave or a heavy ship and, as a turret, is not held back by Hydras. At the player's levels the turret is level 1.",
+ "loadout": {
+  "modules": "MassBattery:14,PassiveShield:14,EMP:14,Suspend:13,Solitude:14,Teleport:14,RepairDrone:13,LaserTurret:1",
+  "requires": [
+   "PassiveShield",
+   "Solitude",
+   "LaserTurret"
+  ]
+ },
+ "fleet": {
+  "bombers": "all"
+ },
+ "movement": {
+  "approach": "edge",
+  "chaseAfterSeconds": 15,
+  "departNowSeconds": 1,
+  "teleport": "chase",
+  "keepTeleportForDestroyers": true
+ },
+ "recover": {
+  "shieldShare": 0.8,
+  "maxSeconds": 60,
+  "quietDistance": 3000
+ },
+ "destroyers": {
+  "tactic": "avoid",
+  "teleportFinish": true
+ },
+ "hurt": 0.65,
+ "threat": {
+  "crowd": 3,
+  "hullBelow": 0.5,
+  "ships": [
+   "Colossus",
+   "Phoenix",
+   "Hydra",
+   "Destroyer",
+   "Interceptor"
+  ]
+ },
+ "modules": {
+  "EMP": {
+   "when": "threat"
+  },
+  "Suspend": {
+   "when": "threat"
+  },
+  "LaserTurret": {
+   "when": "threat"
+  },
+  "RepairDrone": {
+   "when": "enemy",
+   "hullBelow": 0.65
+  },
+  "PassiveShield": {
+   "when": "never"
+  },
+  "*": {
+   "when": "contact"
+  }
+ },
+ "rules": {
+  "staggerControl": true,
+  "hydraExempt": [
+   "DecoyDrone"
+  ],
+  "hydraExemptTurrets": true
+ }
+}

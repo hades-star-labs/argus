@@ -1,0 +1,66 @@
+{
+ "description": "Regenerating Shield with Fortify instead of Suspend and Decoy, as one of the other players fitted it in the recorded Dark Red Star 11. Fortify taunts the enemies near the ship onto it, so it goes out for a wave or a heavy ship.",
+ "loadout": {
+  "modules": "MassBattery:14,PassiveShield:14,Solitude:14,RepairDrone:13,EMP:14,Fortify:11,Teleport:14",
+  "requires": [
+   "PassiveShield",
+   "Fortify"
+  ]
+ },
+ "fleet": {
+  "bombers": "all"
+ },
+ "movement": {
+  "approach": "edge",
+  "chaseAfterSeconds": 15,
+  "departNowSeconds": 1,
+  "teleport": "chase",
+  "keepTeleportForDestroyers": true
+ },
+ "recover": {
+  "shieldShare": 0.8,
+  "maxSeconds": 60,
+  "quietDistance": 3000
+ },
+ "destroyers": {
+  "tactic": "avoid",
+  "teleportFinish": true
+ },
+ "hurt": 0.65,
+ "threat": {
+  "crowd": 3,
+  "hullBelow": 0.5,
+  "ships": [
+   "Colossus",
+   "Phoenix",
+   "Hydra",
+   "Destroyer",
+   "Interceptor"
+  ]
+ },
+ "modules": {
+  "EMP": {
+   "when": "threat"
+  },
+  "Fortify": {
+   "when": "threat"
+  },
+  "RepairDrone": {
+   "when": "enemy",
+   "hullBelow": 0.65
+  },
+  "PassiveShield": {
+   "when": "never"
+  },
+  "*": {
+   "when": "contact"
+  }
+ },
+ "rules": {
+  "staggerControl": true,
+  "hydraExempt": [
+   "DecoyDrone"
+  ],
+  "hydraExemptTurrets": true
+ }
+}

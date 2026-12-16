@@ -1,0 +1,67 @@
+{
+ "description": "Alpha Shield with Vengeance, as both other players fitted it in the recorded Dark Red Star 11. Vengeance arms itself when hull drops below 2,000 and the game then fires Alpha Shield (LogicModule.OnVengeanceActivated), so Alpha Shield is never fired by hand. Damage Amplifier goes out at about 25% hull in a crowd, as both players did; Repair Drone only below 20%, after Vengeance has had its chance.",
+ "loadout": {
+  "modules": "MassBattery:14,AlphaShield:13,Vengeance:13,RepairDrone:13,DamageAmplifier:11,Solitude:14,Teleport:14",
+  "requires": [
+   "AlphaShield",
+   "Vengeance"
+  ]
+ },
+ "fleet": {
+  "bombers": "all"
+ },
+ "movement": {
+  "approach": "edge",
+  "chaseAfterSeconds": 15,
+  "departNowSeconds": 1,
+  "teleport": "chase",
+  "keepTeleportForDestroyers": true
+ },
+ "recover": {
+  "maxSeconds": 60,
+  "quietDistance": 3000
+ },
+ "destroyers": {
+  "tactic": "avoid",
+  "teleportFinish": true
+ },
+ "hurt": 0.2,
+ "threat": {
+  "crowd": 3,
+  "hullBelow": 0.3,
+  "ships": [
+   "Colossus",
+   "Phoenix",
+   "Hydra",
+   "Destroyer",
+   "Interceptor"
+  ]
+ },
+ "modules": {
+  "AlphaShield": {
+   "when": "never"
+  },
+  "Vengeance": {
+   "when": "never"
+  },
+  "DamageAmplifier": {
+   "when": "threat",
+   "hullBelow": 0.3,
+   "crowdAtLeast": 3
+  },
+  "RepairDrone": {
+   "when": "enemy",
+   "hullBelow": 0.2
+  },
+  "*": {
+   "when": "contact"
+  }
+ },
+ "rules": {
+  "staggerControl": true,
+  "hydraExempt": [
+   "DecoyDrone"
+  ],
+  "hydraExemptTurrets": true
+ }
+}

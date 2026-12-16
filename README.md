@@ -183,6 +183,7 @@ flowchart LR
 | `make catch-up` | fills the metrics in for time nothing ran, offline from the recordings |
 | `make proxy-up`, `make proxy-trust` | starts the web proxy; shows how to trust its local certificate |
 | `make wiki-build`, `make wiki-up` | builds the wiki; serves it behind the proxy ([site/README.md](site/README.md)) |
+| `make lab`, `make replay`, `make simulator` | simulated stars on the game's own logic ([harness/README.md](harness/README.md), [capture/README.md](capture/README.md)) |
 | `make trial-up`, `make trial-down` | the whole stack beside a running one, on other ports, never logging in |
 
 ## Metrics while nobody is logged in

@@ -1,0 +1,100 @@
+{
+ "description": "The player's own Red Star play: the Bombers covering each planet just before taking it, keeping EMP and Suspend for the planet; reach each planet before its Phoenix wave, teleport onto the wave as it spawns and fire Suspend as it lands; keep EMP and Suspend otherwise for fights that would cost real hull; shoot incoming rockets down and move off the dock only when they cannot be; use hull before retreating; Repair Drone only by drone rush below 60% hull: teleport out of reach, launch the drone at the Hydra or the strongest attacker and follow it in; no other drone while a Hydra or Hydraling is in the sector, and never at a quiet dock; refill the shield at a quiet dock between fights; keep Teleport for Destroyers and stay out of their blast; at a planet with a Destroyer and a crowd of guards, teleport to the next sector, send the Decoy to the far side to draw the guards, then go back for the Destroyer; kill a planet's Destroyer by flying asteroid to asteroid past it inside weapon range and outside its blast, holding in range by Teleport. From the recorded Dark Red Star 11 of 2026-11-03 and the player's account. Then clear the whole star. Once the mining sector and the lower planets are clear and no Destroyer is left, 10 Transports and 2 Miners jump in: the lower planets' artifacts go into the Red Star Extender, the Miners mine and boost, and each Transport brings one top artifact home through the stargate.",
+ "loadout": {
+  "modules": "MassBattery:14,PassiveShield:14,EMP:14,Suspend:13,Solitude:14,Teleport:14,RepairDrone:13,DecoyDrone:9",
+  "requires": [
+   "PassiveShield",
+   "Solitude"
+  ]
+ },
+ "fleet": {
+  "bombers": "first",
+  "bomberCover": true,
+  "clear": "star",
+  "transports": 10,
+  "miners": 2,
+  "supportLevel": 6,
+  "transportModules": "TransportCapacity:13,Stealth:13,Rush:14,RedStarExtender:13",
+  "minerModules": "ArtifactBoost:14,MassMining:13,MiningBoost:14,Enrich:15,Genesis:15"
+ },
+ "movement": {
+  "approach": "edge",
+  "chaseAfterSeconds": 15,
+  "departNowSeconds": 1,
+  "teleport": "chase",
+  "keepTeleportForDestroyers": true,
+  "meetWaves": true,
+  "dodgeRockets": true,
+  "repairDive": true,
+  "repairDiveBelow": 0.6,
+  "drawBomberFire": true,
+  "ghostEscape": true
+ },
+ "recover": {
+  "shieldShare": 0.8,
+  "maxSeconds": 60,
+  "quietDistance": 3000,
+  "repairDrone": false
+ },
+ "destroyers": {
+  "tactic": "avoid",
+  "teleportFinish": true,
+  "decoyPull": true,
+  "pass": true
+ },
+ "hurt": 0.65,
+ "threat": {
+  "crowd": 3,
+  "hullBelow": 0.5,
+  "ships": [
+   "Colossus",
+   "Phoenix",
+   "Hydra",
+   "Destroyer",
+   "Interceptor"
+  ]
+ },
+ "modules": {
+  "EMP": {
+   "when": "threat",
+   "lossAbove": 0.5,
+   "alsoOnBurst": true
+  },
+  "Suspend": {
+   "when": "threat",
+   "lossAbove": 0.25,
+   "alsoOnBurst": true
+  },
+  "RepairDrone": {
+   "when": "never"
+  },
+  "DecoyDrone": {
+   "when": "deflect",
+   "place": "far",
+   "lossAbove": 0.25
+  },
+  "PassiveShield": {
+   "when": "never"
+  },
+  "*": {
+   "when": "contact"
+  }
+ },
+ "rules": {
+  "staggerControl": true,
+  "hydraExempt": [
+   "DecoyDrone"
+  ],
+  "hydraExemptTurrets": true,
+  "hydraHoldSector": true,
+  "reserveInHunts": true
+ },
+ "retreat": {
+  "secondsLeft": 8,
+  "stepOut": true
+ },
+ "planets": {
+  "defendHullAbove": 0.7,
+  "empDestroyer": true
+ }
+}

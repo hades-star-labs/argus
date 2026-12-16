@@ -1,0 +1,49 @@
+{
+ "description": "A baseline to compare against, for any fit: dock on the planet, chase after 5 s, fire every module as soon as an enemy is in range, never stop to recover, Teleport for every chase, and fight Destroyers where you are. It keeps the player's Hydra and module rules. It plays the player's Solitude and Regenerating Shield fit unless --modules gives another.",
+ "loadout": {
+  "modules": "MassBattery:14,PassiveShield:14,EMP:14,Suspend:13,Solitude:14,Teleport:14,RepairDrone:13,DecoyDrone:9",
+  "requires": []
+ },
+ "fleet": {
+  "bombers": "all"
+ },
+ "movement": {
+  "approach": "planet",
+  "chaseAfterSeconds": 5,
+  "departNowSeconds": 1,
+  "teleport": "chase",
+  "keepTeleportForDestroyers": false
+ },
+ "destroyers": {
+  "tactic": "stay",
+  "teleportFinish": false
+ },
+ "hurt": 0.5,
+ "modules": {
+  "RepairDrone": {
+   "when": "enemy",
+   "hullBelow": 0.5
+  },
+  "DecoyDrone": {
+   "when": "enemy",
+   "hullBelow": 0.5,
+   "alsoWithHydra": true
+  },
+  "PassiveShield": {
+   "when": "never"
+  },
+  "Vengeance": {
+   "when": "never"
+  },
+  "*": {
+   "when": "contact"
+  }
+ },
+ "rules": {
+  "staggerControl": true,
+  "hydraExempt": [
+   "DecoyDrone"
+  ],
+  "hydraExemptTurrets": true
+ }
+}

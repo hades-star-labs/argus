@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Metrics and their backfill are part of the service, which now starts the pilot.
 - `make catch-up`: fills the metrics in for time nothing ran.
 - `make scan`: looks for keys, tokens and players' names before a push.
+- The harness that runs the game's own logic, the capture tool, the replay viewer and the simulator.
 - The wiki: its generator, simulators and parity check, served behind the proxy at `wiki.<domain>`.
 - `make lint-cpp` and `make format-cpp`: clang-tidy and clang-format over the pilot.
 - Claude skills for the pilot, the service, metrics and publishing.

@@ -1,0 +1,207 @@
+{
+ "description": "Candidate firing rules for the player's support modules in Dark Red Star 11, for tools/module_matrix.py. From the module analysis of the game data and logic (Bond and Impulse cannot be used in Red Stars and are left out). The core every trial shares is the weapon, shield, Solitude and drones: without Solitude no fit wins a Dark Red Star 11 planet sector in a trial, so the other modules are measured with it.",
+ "core": {
+  "modules": "MassBattery:14,PassiveShield:14,Solitude:14,RepairDrone:13,DecoyDrone:9",
+  "rules": {
+   "RepairDrone": {
+    "when": "enemy",
+    "hullBelow": 0.65
+   },
+   "DecoyDrone": {
+    "when": "enemy",
+    "hullBelow": 0.5,
+    "alsoWithHydra": true
+   }
+  }
+ },
+ "strategy": {
+  "fleet": {
+   "bombers": "all"
+  },
+  "movement": {
+   "approach": "edge",
+   "chaseAfterSeconds": 15,
+   "departNowSeconds": 1,
+   "teleport": "chase",
+   "keepTeleportForDestroyers": true
+  },
+  "recover": {
+   "shieldShare": 0.8,
+   "maxSeconds": 60,
+   "quietDistance": 3000
+  },
+  "destroyers": {
+   "tactic": "avoid",
+   "teleportFinish": true
+  },
+  "hurt": 0.65,
+  "threat": {
+   "crowd": 3,
+   "hullBelow": 0.5,
+   "ships": [
+    "Colossus",
+    "Phoenix",
+    "Hydra",
+    "Destroyer",
+    "Interceptor"
+   ]
+  },
+  "rules": {
+   "staggerControl": true,
+   "hydraExempt": [
+    "DecoyDrone"
+   ],
+   "hydraExemptTurrets": true
+  },
+  "retreat": {
+   "secondsLeft": 8
+  },
+  "planets": {
+   "defendHullAbove": 0.7
+  },
+  "modules": {
+   "PassiveShield": {
+    "when": "never"
+   },
+   "*": {
+    "when": "contact"
+   }
+  }
+ },
+ "modules": {
+  "EMP": {
+   "level": 14,
+   "rules": {
+    "threat": {
+     "when": "threat"
+    },
+    "fight": {
+     "when": "threat",
+     "notHeld": true,
+     "heavy": [
+      "Colossus",
+      "Phoenix",
+      "Interceptor",
+      "Bomber",
+      "Destroyer"
+     ]
+    },
+    "regen": {
+     "when": "contact",
+     "shieldBelow": 0.5,
+     "quietBeyond": 1200
+    },
+    "contact": {
+     "when": "contact"
+    }
+   }
+  },
+  "Suspend": {
+   "level": 13,
+   "rules": {
+    "threat": {
+     "when": "threat"
+    },
+    "hydra": {
+     "when": "threat",
+     "crowdRadius": "module",
+     "heavy": [
+      "Hydra"
+     ],
+     "heavyNear": true
+    },
+    "crowd": {
+     "when": "contact",
+     "crowdRadius": "module",
+     "crowdAtLeast": 5
+    },
+    "planet": {
+     "when": "threat",
+     "planetOnly": true
+    }
+   }
+  },
+  "Destiny": {
+   "level": 13,
+   "rules": {
+    "escape": {
+     "when": "enemy",
+     "hullBelow": 0.3
+    },
+    "cluster": {
+     "when": "contact",
+     "crowdRadius": "module",
+     "crowdAtLeast": 4
+    },
+    "destroyer": {
+     "when": "contact",
+     "crowdRadius": "module",
+     "heavy": [
+      "Destroyer"
+     ],
+     "heavyNear": true
+    }
+   }
+  },
+  "Barrier": {
+   "level": 11,
+   "rules": {
+    "threat": {
+     "when": "threat"
+    },
+    "bomber": {
+     "when": "contact",
+     "crowdRadius": "module",
+     "heavy": [
+      "Bomber"
+     ],
+     "heavyNear": true
+    }
+   }
+  },
+  "DamageAmplifier": {
+   "level": 11,
+   "rules": {
+    "crowd": {
+     "when": "threat",
+     "crowdAtLeast": 3
+    },
+    "underEMP": {
+     "when": "contact",
+     "heldAtLeast": 2,
+     "freeAtMost": 0,
+     "crowdRadius": "module"
+    }
+   }
+  },
+  "Fortify": {
+   "level": 11,
+   "rules": {
+    "threat": {
+     "when": "threat"
+    },
+    "settled": {
+     "when": "contact",
+     "lockedAll": true,
+     "crowdAtLeast": 2
+    }
+   }
+  },
+  "Vengeance": {
+   "level": 13,
+   "rules": {
+    "passive": {
+     "when": "never"
+    }
+   }
+  },
+  "Teleport": {
+   "level": 14,
+   "rules": {
+    "movement": {
+     "when": "never"
+    }
+   }
+  }
+ }
+}

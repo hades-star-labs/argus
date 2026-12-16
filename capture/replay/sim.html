@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Simulator</title>
+<link rel="icon" href="art/star_blue.png">
+<link rel="stylesheet" href="viewer.css">
+<link rel="stylesheet" href="sim.css">
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <canvas id="map"></canvas>
+    <div id="veil" hidden><span id="veil-text"></span></div>
+    <div id="title"><span id="star-name">Red Star Simulator</span><span id="star-sub"></span></div>
+    <div id="tip" hidden></div>
+    <div id="loading">Starting the simulator</div>
+    <div id="command" hidden>
+      <div class="head"><span id="command-ship"></span><span id="command-pilot"></span><button id="command-fold" type="button" aria-expanded="true" title="Hide or show this ship's orders">&#9662;</button></div>
+      <div id="command-health"></div>
+      <div id="command-modules" class="modules"></div>
+      <div class="actions">
+        <button id="command-depart" title="Leave now: skip the wait before departing on the route (DEPART NOW)">Depart now</button>
+        <button id="command-cancel" title="Order the ship to cancel its route">Cancel route</button>
+        <button id="command-refresh" title="At your own gate: full hull and every module ready again (Quantum Star)" hidden>Refresh at gate</button>
+        <button id="command-loadout" title="Change this ship's modules from the takeover; only before it has fired or been hit" hidden>Change loadout</button>
+        <button id="command-takeover"></button>
+      </div>
+      <div id="command-hint"></div>
+    </div>
+  </main>
+  <aside id="side" data-tab="sim-status">
+    <nav id="sheet-tabs" aria-label="Panels">
+      <button type="button" data-tab="sim-status">Simulator</button>
+      <button type="button" data-tab="sim-ships">Ships</button>
+      <button type="button" data-tab="sim-orders">Orders</button>
+      <button type="button" data-tab="sim-setup">Setup</button>
+      <button type="button" data-tab="log-section">Events</button>
+    </nav>
+    <div id="sim-panels">
+    <section id="sim-status">
+      <h2>Simulator</h2>
+      <div id="run-state"></div>
+    </section>
+    <section id="sim-ships">
+      <h2>Ships</h2>
+      <ul id="ship-list"></ul>
+    </section>
+    <section id="sim-orders">
+      <h2>Orders <span class="count" id="order-count"></span></h2>
+      <ol id="order-list"></ol>
+    </section>
+    <section id="sim-setup">
+      <h2>Setup <button id="setup-toggle" class="small">Edit</button></h2>
+      <div id="setup-summary"></div>
+      <form id="setup" hidden>
+        <label>Star <select id="setup-star"></select></label>
+        <label class="setup-fleet-fields">Seed <input id="setup-seed" type="number" min="1" list="seed-list"><datalist id="seed-list"></datalist></label>
+        <label class="drs-only">Maps <select id="setup-maps"></select></label>
+        <label class="quantum-only">Base level <select id="setup-base-level"></select></label>
+        <div class="quantum-only base-weapons"><span>Base weapons</span><div id="setup-base-weapons"></div></div>
+        <div class="flare-only flare-bases" id="setup-loadout-section"><span id="setup-loadout-title"></span><div id="setup-loadout"></div></div>
+        <div class="flare-only flare-bases"><span>Base weapons from the takeover</span><div id="setup-bases"></div></div>
+        <label class="flare-only check"><input type="checkbox" id="setup-others"> Other players' ships follow their recorded orders after the takeover, to the end of that visit's recording</label>
+        <label class="setup-fleet-fields">Battleship level <select id="setup-bs"></select></label>
+        <div id="setup-fleet" class="setup-fleet-fields"></div>
+        <label class="wide drs-only">Lab player switches <textarea id="setup-fixes" rows="3" spellcheck="false"></textarea></label>
+        <div class="actions">
+          <button type="submit" class="primary">Run with this setup</button>
+          <button type="button" id="setup-reset">Your fleet</button>
+        </div>
+      </form>
+    </section>
+    </div>
+    <section id="players-section">
+      <h2>Players</h2>
+      <ul id="players"></ul>
+    </section>
+    <section id="log-section">
+      <h2>Events <label class="toggle"><input type="checkbox" id="show-moves"> moves</label></h2>
+      <ol id="log"></ol>
+      <details id="run-log"><summary>Run log</summary><pre id="run-lines"></pre></details>
+    </section>
+  </aside>
+  <footer id="bar">
+    <div class="buttons">
+      <button id="to-start" title="Back to the start (Home)"><img src="art/Restart.png" alt="Start"></button>
+      <button id="back-5" title="Back 5 seconds (Shift+Left)">-5s</button>
+      <button id="back-frame" title="Back one step (Left)" class="glyph">&#9664;</button>
+      <button id="play" title="Play or pause (Space)" class="primary"><img id="play-icon" src="art/play.png" alt="Play"></button>
+      <button id="forward-frame" title="Forward one step (Right)" class="glyph">&#9654;</button>
+      <button id="forward-5" title="Forward 5 seconds (Shift+Right)">+5s</button>
+    </div>
+    <div id="time"><span id="now">0:00.0</span><span class="of">/</span><span id="total">0:00.0</span></div>
+    <span id="trust" hidden></span>
+    <div id="scrub-wrap">
+      <canvas id="marks"></canvas>
+      <input id="scrub" type="range" min="0" max="1" step="0.05" value="0" aria-label="Simulation position">
+    </div>
+    <div class="buttons">
+      <select id="speed" title="Playback speed (+ and -)">
+        <option value="0.25">0.25x</option>
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="2">2x</option>
+        <option value="4">4x</option>
+        <option value="8">8x</option>
+        <option value="10">10x</option>
+        <option value="15">15x</option>
+        <option value="20">20x</option>
+        <option value="30">30x</option>
+        <option value="60">60x</option>
+        <option value="120">120x</option>
+      </select>
+      <button id="follow" title="Follow the selected ship, or your Battleship (B)">Follow</button>
+      <button id="fit" title="Show the whole star (F)">Fit</button>
+    </div>
+  </footer>
+</div>
+<script>window.SIM_VIEWER = true;</script>
+<script src="viewer.js"></script>
+<script src="sim.js"></script>
+</body>
+</html>

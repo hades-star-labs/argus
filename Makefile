@@ -12,7 +12,7 @@ GO_RUN      := $(GO_DOCKER) $(GO_IMAGE)
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
 .PHONY: help go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
-        pilot-fastforward pilot-names pilot-keycheck keyscan scan viewer-art wiki-build wiki-parity wiki-scan wiki-up wiki-down lint-cpp format-cpp \
+        pilot-fastforward pilot-names pilot-keycheck keyscan scan harness-image game-data harness-build harness lab capture-build capture capture-test capture-record replay simulator viewer-art wiki-build wiki-parity wiki-scan wiki-up wiki-down lint-cpp format-cpp \
         service-image service-up service-down service-update service-logs service catch-up metrics-up metrics-down dashboards-test \
         dashboards proxy-up proxy-trust status trial-up trial-down phone-pair game-pull game-import game-extract game-index game-files
 help:
@@ -49,6 +49,13 @@ help:
 	@echo "status             the stack's containers"
 	@echo "trial-up           the whole stack beside the live one, on other ports, never logging in"
 	@echo "trial-down         remove the trial"
+	@echo "harness-build      build the harness that runs the game's own logic (MODE, ARGS: make harness)"
+	@echo "lab                play a simulated star with it (STAR, LEVEL, SEED, FLEET)"
+	@echo "capture-build      build the capture tool; capture-test checks it"
+	@echo "capture            run it on recordings (MODE=rebuild|decode|show ARGS=...)"
+	@echo "capture-record     record a game client on this machine (INTO=<folder>)"
+	@echo "replay             watch a replay (FILE=..., or SESSION=... REPLAY_STAR=...)"
+	@echo "simulator          the simulator, on port 7100"
 	@echo "viewer-art         export the game art the viewer draws with, for service-image"
 	@echo "wiki-build         build the wiki into build/wiki (REPLAY=<folder>: with that replay, unlinked)"
 	@echo "wiki-parity        check the browser's fight model against the generator's"
@@ -163,6 +170,82 @@ wiki-up:
 
 wiki-down:
 	docker compose rm -sf wiki
+
+# The game's own logic, offline: the last build with .NET assemblies (data/managed) on its data tables (data/site).
+DOTNET_SDK    := mcr.microsoft.com/dotnet/sdk:10.0.402-noble
+HARNESS_IMAGE := argus/harness:local
+DOTNET_OUT    := $(CACHE)/dotnet
+GAME_DATA     := $(CACHE)/gamedata
+LAB           ?= $(HOME)/hades-lab
+CAPTURES      ?= $(HOME)/hades-captures
+DOTNET_BUILD  = docker run --rm --network none -u $(ARGUS_USER) -e HOME=/home -e NUGET_PACKAGES=/home/nuget \
+                -v $(CURDIR):/src:ro -v $(CURDIR)/data/managed:/managed:ro -v $(DOTNET_OUT):/build -v $(DOTNET_OUT)/home:/home \
+                $(DOTNET_SDK) dotnet build /src/$(1) -c Release -p:GameManaged=/managed -p:BaseIntermediateOutputPath=/build/obj/$(2)/ -o /build/$(2)
+DOTNET_RUN    = docker run --rm --network none -u $(ARGUS_USER) -e HOME=/tmp -v $(DOTNET_OUT):/build:ro -v $(GAME_DATA):/data:ro
+
+harness-image:
+	docker build -q -t $(HARNESS_IMAGE) docker/harness
+
+# The folder the harness and the capture tool read: the tables as the game names them, strategies and spawn plans.
+game-data:
+	mkdir -p $(GAME_DATA)/csv $(GAME_DATA)/strategies $(GAME_DATA)/spawn-plans
+	for table in $(SITE_DATA)/textassets/*.txt; do cp $$table $(GAME_DATA)/csv/$$(basename $$table .txt).csv; done
+	for from in harness/strategies data/strategies; do [ ! -d $$from ] || cp -R $$from/. $(GAME_DATA)/strategies/; done
+	[ ! -d data/spawn-plans ] || cp -R data/spawn-plans/. $(GAME_DATA)/spawn-plans/
+
+harness-build: harness-image game-data
+	mkdir -p $(DOTNET_OUT)/home
+	$(call DOTNET_BUILD,harness/Harness.csproj,harness)
+
+capture-build: harness-image game-data
+	mkdir -p $(DOTNET_OUT)/home
+	$(call DOTNET_BUILD,capture/Capture.csproj,capture)
+
+# MODE and ARGS as harness/README.md lists them, such as MODE=duel ARGS='11 1 12345 --guards DarkHydra'.
+harness:
+	mkdir -p $(LAB)
+	$(DOTNET_RUN) -v $(LAB):/lab $(HARNESS_IMAGE) /build/harness/Harness $(MODE) /data $(ARGS)
+
+# One simulated star, played by strategies and written to $(LAB) for `make replay`.
+STAR  ?= drs
+LEVEL ?= 11
+SEED  ?= 12345
+FLEET ?= solitude-regen
+comma := ,
+LAB_RUN = $(STAR)$(LEVEL)-$(SEED)-$(subst /,-,$(subst $(comma),+,$(FLEET)))
+LAB_STRATEGIES = $(subst $(comma),$(comma)/data/strategies/$(STAR)/,/data/strategies/$(STAR)/$(subst $(comma),.json$(comma),$(FLEET))).json
+LAB_SPAWNS = $(if $(wildcard data/spawn-plans/$(STAR)$(LEVEL).json),--spawns /data/spawn-plans/$(STAR)$(LEVEL).json)
+lab:
+	@$(MAKE) -s harness MODE=run ARGS="$(LEVEL) $(if $(filter drs,$(STAR)),1,0) $(SEED) --ships 3 --strategies $(LAB_STRATEGIES) $(LAB_SPAWNS) --replay /lab/$(LAB_RUN).json $(ARGS)"
+	@echo "watch it: make replay FILE=$(LAB)/$(LAB_RUN).json"
+
+# The capture tool on recordings (/captures): MODE=rebuild ARGS='--in /captures/<session> --star <id>', or decode, show.
+capture:
+	$(DOTNET_RUN) -v $(CAPTURES):/captures $(HARNESS_IMAGE) /build/capture/Capture $(MODE) --data /data $(ARGS)
+
+capture-test:
+	mkdir -p $(CACHE)/capture-test
+	$(DOTNET_RUN) -v $(CACHE)/capture-test:/test $(HARNESS_IMAGE) /build/capture/Capture selftest --data /data --out /test
+
+# Between a game client on this machine and the server, looked up past the hosts file (capture/README.md).
+capture-record:
+	mkdir -p $(CAPTURES)/$(INTO)
+	docker run --rm --init --name argus-capture -u $(ARGUS_USER) -e HOME=/tmp -v $(DOTNET_OUT):/build:ro -v $(GAME_DATA):/data:ro \
+	  -v $(CURDIR)/data/managed:/managed:ro -v $(CAPTURES):/captures -p 127.0.0.1:13990:13990 -p 127.0.0.1:25565:25565 $(HARNESS_IMAGE) \
+	  /build/capture/Capture proxy --data /data --out /captures/$(INTO) --server "$$(dig +short prod.hadesstar.com A @1.1.1.1 | head -1)" --client-lib /managed/client_lib.dll
+
+# The viewers, on this machine only. FILE: a replay from `make lab`. SESSION and REPLAY_STAR: a rebuilt recording.
+REPLAY_PORT ?= 6943
+SIM_PORT    ?= 7100
+VIEWER_RUN   = docker run --rm --init -u $(ARGUS_USER) -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR):/src:ro
+replay:
+	$(VIEWER_RUN) --name argus-replay -p 127.0.0.1:$(REPLAY_PORT):6943 -v $(if $(FILE),$(dir $(abspath $(FILE))),$(CAPTURES)):/replays:ro $(HARNESS_IMAGE) \
+	  python3 -I /src/capture/replay/serve.py --host 0.0.0.0 $(if $(REPLAY_STAR),--star $(REPLAY_STAR)) /replays/$(if $(FILE),$(notdir $(FILE)),$(SESSION))
+
+simulator:
+	mkdir -p $(LAB)/sim
+	$(VIEWER_RUN) --name argus-simulator -p 127.0.0.1:$(SIM_PORT):7100 -v $(DOTNET_OUT):/build:ro -v $(GAME_DATA):/data:ro -v $(LAB)/sim:/lab -v $(CAPTURES):/captures $(HARNESS_IMAGE) \
+	  python3 -I /src/capture/replay/sim_serve.py --host 0.0.0.0 --lab /lab --captures /captures --harness /build/harness/Harness --data /data
 
 # Everything to check before a push. The names come from the recordings and are never printed.
 scan: keyscan | $(CACHE)/go

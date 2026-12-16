@@ -1,0 +1,713 @@
+/* The simulator viewer (sim.html): the replay viewer's styles (viewer.css) plus its own panels. */
+
+:root {
+  --side-width: 360px;
+  --ran: #7fe0a0;
+  --refused: #ff8a7f;
+  --pending: #ffc35c;
+}
+
+/* The simulator's panels scroll as one block above the event log, so the side panel never grows past the window. */
+#side {
+  overflow: hidden;
+}
+
+#sim-panels {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 72%;
+  overflow-y: auto;
+}
+
+/* The event log takes what height is left and scrolls inside itself, so the panels above it stay in view. */
+#log-section {
+  flex: 1 1 0;
+  min-height: 140px;
+}
+
+
+#players-section {
+  display: none;
+}
+
+#side h2 .count {
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+button.small {
+  height: 24px;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+#loading {
+  pointer-events: none;
+  text-shadow: 0 1px 4px #000;
+}
+
+#loading[hidden] {
+  display: none;
+}
+
+/* Over the map in the recorded flare-up, as the loading message is shown: "No data" where nothing was recorded and
+   "Simulating" past what the run has computed. The map stays faintly visible behind it. */
+#veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 8, 13, 0.62);
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+
+#veil[hidden] {
+  display: none;
+}
+
+#setup:not(.flare) .flare-only {
+  display: none;
+}
+
+/* A ship's modules change only through its Change loadout button, which opens the setup with them; the lab's fleet
+   reset has nothing to reset in the recorded flare-up. */
+#setup:not(.loadout-open) #setup-loadout-section,
+#setup.flare #setup-reset {
+  display: none;
+}
+
+#setup .flare-bases {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+/* A loadout slot: its module, then the module's level beside it. */
+#setup-loadout .loadout-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+
+#setup-loadout .loadout-row > span {
+  grid-column: 1 / -1;
+}
+
+#setup-bases .base-row {
+  display: grid;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+
+#run-state {
+  font-size: 14px;
+}
+
+#run-state .state {
+  color: var(--accent);
+}
+
+#run-state .warn {
+  color: var(--refused);
+}
+
+#run-state .muted,
+.muted {
+  color: var(--muted);
+}
+
+#run-log summary {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#run-lines {
+  max-height: 220px;
+  overflow: auto;
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  color: var(--muted);
+}
+
+#ship-list,
+#order-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#ship-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+#ship-list .name {
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#ship-list .pilot {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+#ship-list .pilot.you {
+  color: var(--text);
+}
+
+#ship-list .lost {
+  color: var(--refused);
+}
+
+#order-list {
+  max-height: 24vh;
+  overflow-y: auto;
+}
+
+/* The second column names the ship: BS1, or another player's ship by kind and level (Battleship 6). */
+#order-list li {
+  display: grid;
+  grid-template-columns: 50px minmax(34px, max-content) 1fr auto;
+  align-items: start;
+  gap: 4px;
+  padding: 3px 4px;
+  border-radius: 2px;
+  font-size: 14px;
+}
+
+#order-list li > span:nth-child(2) {
+  white-space: nowrap;
+}
+
+#order-list li.current {
+  background: rgba(92, 200, 255, 0.16);
+}
+
+#order-list .at {
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+#order-list .at:hover {
+  color: var(--accent);
+}
+
+#order-list .what .outcome {
+  display: block;
+  font-size: 12px;
+}
+
+#order-list .outcome.ran {
+  color: var(--ran);
+}
+
+#order-list .outcome.refused {
+  color: var(--refused);
+}
+
+#order-list .outcome.pending {
+  color: var(--pending);
+}
+
+#order-list .outcome.ahead {
+  color: var(--muted);
+}
+
+#order-list button {
+  height: 22px;
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+#order-list li.none {
+  display: block;
+}
+
+#order-list .empty {
+  display: block;
+  color: var(--muted);
+}
+
+#setup-summary {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+#setup {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#setup[hidden] {
+  display: none;
+}
+
+#setup label {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+#setup label.wide {
+  grid-template-columns: 1fr;
+}
+
+#setup label.check {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+}
+
+#setup label.check input {
+  width: auto;
+  height: auto;
+  margin: 3px 0 0;
+}
+
+#setup input,
+#setup textarea,
+#setup select {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  background: rgba(10, 20, 40, 0.9);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+#setup textarea {
+  height: auto;
+  padding: 4px 6px;
+  font-size: 12px;
+  resize: vertical;
+}
+
+#setup .ship {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+#setup .ship-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+#setup .fit {
+  display: grid;
+  grid-template-columns: 1fr 58px 26px;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+#setup .fit button {
+  height: 30px;
+  min-width: 0;
+  padding: 0;
+}
+
+#setup .actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* The command bar for the selected Battleship, over the bottom of the map. */
+#command {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 3;
+  transform: translateX(-50%);
+  min-width: 360px;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+}
+
+#command .head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 16px;
+}
+
+#command-pilot {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* The narrow layout hides the ship card while the command bar is open, so the bar carries the hull and shield. */
+#command-health {
+  display: none;
+}
+
+#command-health .health {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+#command-health .label {
+  color: var(--muted);
+}
+
+#command-health .track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+#command-health .track span {
+  display: block;
+  height: 100%;
+}
+
+#command .modules {
+  --icon: 40px;
+  gap: 6px;
+}
+
+#command .modules .module {
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+#command .modules .module.ready {
+  cursor: pointer;
+  border-color: var(--line-strong);
+  background: rgba(40, 80, 140, 0.35);
+}
+
+#command .modules .module.ready:hover {
+  background: rgba(60, 120, 200, 0.45);
+}
+
+#command .modules .module.passive {
+  opacity: 0.55;
+}
+
+#command .modules .module.picking {
+  border-color: var(--pending);
+  background: rgba(255, 195, 92, 0.25);
+}
+
+#command .actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+#command .actions button {
+  height: 30px;
+  font-size: 14px;
+}
+
+#command-fold {
+  display: none;
+}
+
+#command-hint {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#command-hint.picking {
+  color: var(--pending);
+}
+
+#command-hint.refused {
+  color: var(--refused);
+}
+
+/* The setup shows the Dark Red Star fields or the Quantum Base arena's, by the star picked; the recorded flare-up
+   plays the recorded fleet and takes no fields. */
+#setup.quantum .drs-only,
+#setup:not(.quantum) .quantum-only,
+#setup.flare .drs-only,
+#setup.flare .setup-fleet-fields,
+#setup.flare #setup-reset {
+  display: none;
+}
+
+#setup .base-weapons {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 8px;
+  font-size: 14px;
+}
+
+#setup-base-weapons {
+  display: grid;
+  gap: 4px;
+}
+
+#run-state .base {
+  margin-top: 4px;
+}
+
+/* A Quantum Star takes one Battleship a player, so only BS1's fit shows. */
+#setup.quantum .ship:not([data-index="0"]) {
+  display: none;
+}
+
+
+/* On a narrow screen the map takes the window. The side panel becomes a sheet docked above the time bar: its tab strip
+   shows one section at a time, and opening a tab raises the sheet to half the window; the open tab closes it again.
+   Buttons grow to touch size and the time bar takes two rows. Wider than the breakpoint (viewer.css's), the side panel
+   shows every section at once and the tabs are hidden. */
+#sheet-tabs {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --tabs-height: 46px;
+    --sheet-height: 52vh;
+  }
+
+  #app {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+
+  #stage {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  #side {
+    display: flex;
+    grid-row: 2;
+    grid-column: 1;
+    max-height: var(--tabs-height);
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    transition: max-height 0.2s ease;
+  }
+
+  #side.open {
+    max-height: var(--sheet-height);
+  }
+
+  #sheet-tabs {
+    display: flex;
+    flex: none;
+    height: var(--tabs-height);
+    border-bottom: 1px solid var(--line);
+  }
+
+  #sheet-tabs button {
+    flex: 1;
+    height: 100%;
+    min-width: 0;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  #side.open #sheet-tabs button.active {
+    color: var(--text);
+    background: rgba(40, 80, 140, 0.35);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  #sim-panels {
+    flex: 1 1 auto;
+    max-height: none;
+  }
+
+  #sim-panels > section,
+  #log-section {
+    display: none;
+  }
+
+  #side[data-tab="sim-status"] #sim-status,
+  #side[data-tab="sim-ships"] #sim-ships,
+  #side[data-tab="sim-orders"] #sim-orders,
+  #side[data-tab="sim-setup"] #sim-setup {
+    display: block;
+    border-bottom: 0;
+  }
+
+  #side[data-tab="log-section"] #sim-panels {
+    display: none;
+  }
+
+  #side[data-tab="log-section"] #log-section {
+    display: flex;
+    flex: 1 1 auto;
+  }
+
+  #bar {
+    grid-row: 3;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 8px 10px;
+  }
+
+  #bar .buttons {
+    flex-wrap: wrap;
+  }
+
+  #scrub-wrap {
+    order: 5;
+    flex-basis: 100%;
+  }
+
+  button,
+  select {
+    height: 44px;
+    min-width: 44px;
+  }
+
+  button.small {
+    height: 36px;
+  }
+
+  #title {
+    top: 8px;
+    left: 10px;
+  }
+
+  #star-name {
+    font-size: 17px;
+  }
+
+  /* A compact strip over the foot of the map: one scrolling row of modules, one of actions, a one-line hint, and a
+     fold button that leaves only the title row. */
+  #command {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    transform: none;
+    min-width: 0;
+    max-width: none;
+    padding: 4px 8px 6px;
+    background: rgba(7, 13, 26, 0.72);
+  }
+
+  #command .head {
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+  }
+
+  #command-pilot {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 13px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  #command-fold {
+    display: block;
+    flex: none;
+    width: 36px;
+    min-width: 36px;
+    height: 32px;
+    padding: 0;
+  }
+
+  /* Eight tiles (a Battleship's most) fit across the bar: each is its icon and 6px, with 6px between, in a bar 30px
+     narrower than the screen, and the last tile's level badge reaches 2px past it. Past eight the row scrolls. */
+  #command .modules {
+    --icon: clamp(24px, calc((100vw - 122px) / 8), 32px);
+    flex-wrap: nowrap;
+    margin-top: 2px;
+    overflow-x: auto;
+  }
+
+  #command .modules .module {
+    flex: none;
+  }
+
+  #command .actions {
+    flex-wrap: nowrap;
+    margin-top: 4px;
+    overflow-x: auto;
+  }
+
+  #command .actions button {
+    flex: none;
+    height: 36px;
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  #command-hint {
+    margin-top: 4px;
+    overflow: hidden;
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* A refusal's reason is the point of it, so it wraps. */
+  #command-hint.refused {
+    white-space: normal;
+  }
+
+  #command.folded .modules,
+  #command.folded .actions,
+  #command.folded #command-hint {
+    display: none;
+  }
+
+  #setup label,
+  #setup .base-row select,
+  #setup .loadout-row select {
+    font-size: 16px;
+  }
+
+  /* The ship tip would sit over the command bar, which names the ship and carries its hull and shield. */
+  #stage:has(#command:not([hidden])) #tip {
+    display: none;
+  }
+
+  #command-health {
+    display: grid;
+    gap: 2px;
+    margin-top: 4px;
+  }
+}

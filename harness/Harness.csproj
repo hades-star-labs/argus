@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A local harness that runs the game's own logic (Logic.dll from the macOS Steam build) to measure fights.
+       GameManaged is the folder holding the game's managed assemblies; they are referenced, never copied into the repo. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Logic">
+      <HintPath>$(GameManaged)/Logic.dll</HintPath>
+    </Reference>
+    <Reference Include="ICSharpCode.SharpZipLib">
+      <HintPath>$(GameManaged)/ICSharpCode.SharpZipLib.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <!-- The replay recorder is shared with the capture tool. A build stage that copies Replay.cs beside this file
+       compiles that copy instead. -->
+  <ItemGroup Condition="!Exists('Replay.cs')">
+    <Compile Include="../capture/Replay.cs" Link="Replay.cs" />
+    <Compile Include="../capture/HomeStar.cs" Link="HomeStar.cs" />
+  </ItemGroup>
+</Project>
