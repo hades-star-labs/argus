@@ -22,7 +22,8 @@ struct LaneStar {
 };
 // The mining visit's star with the lane between hexes 1 (the centre) and 2.
 LaneStar Lane();
-// The lane's activation run out, as the server's catch-up runs it for each hub (LogicWarpLaneComponent.FastForwardTime).
+// The lane's activation run out, as the server's catch-up runs it for each hub
+// (LogicWarpLaneComponent.FastForwardTime).
 void Lapse(game::Object *system, game::Object *hub, game::Object *other);
 // A new LogicCommandLinkWarpGateHubs between the two hubs.
 game::Object *NewLink(game::Object *hub, game::Object *other);

@@ -53,4 +53,18 @@ $(OUT)/%.o: %.cpp Makefile
 layers:
 	sh check-layers.sh
 
-.PHONY: all layers
+# clang-format (.clang-format) and clang-tidy (.clang-tidy) over our own files; exits 1 on any finding.
+OUR_SOURCES := $(filter-out app/% tests/%,$(patsubst $(OUT)/%.o,%.cpp,$(CORE))) $(wildcard runtime/*.cpp app/*.cpp)
+TEST_SOURCES := $(wildcard tests/*.cpp tests/bridge/*.cpp)
+OUR_HEADERS := $(wildcard $(addsuffix /*.hpp,$(patsubst %/,%,$(MODULES)))) $(wildcard tests/*.hpp tests/bridge/*.hpp)
+
+format-check:
+	clang-format --dry-run -Werror $(OUR_SOURCES) $(TEST_SOURCES) $(OUR_HEADERS)
+
+format:
+	clang-format -i $(OUR_SOURCES) $(TEST_SOURCES) $(OUR_HEADERS)
+
+tidy:
+	printf '%s\n' $(OUR_SOURCES) | xargs -P "$$(nproc)" -I{} clang-tidy --quiet {} -- $(CXXFLAGS) $(OURS) 2>/dev/null
+
+.PHONY: all layers format-check format tidy

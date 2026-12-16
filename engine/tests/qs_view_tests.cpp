@@ -35,12 +35,17 @@ TEST_CASE("AHomeStarIsNoQuantumStar") {
 
 TEST_CASE("TheFlareUpsLogIsKeptWholePastTheGamesCap") {
     auto entry = [](int time, int object) {
-        return Json{{"type", "QS_CerbBaseDestroyed"}, {"time", time}, {"player", {{"id", 7}, {"name", "a"}}},
-                    {"player2", nullptr}, {"object", object}, {"data", 0}};
+        return Json{{"type", "QS_CerbBaseDestroyed"},
+                    {"time", time},
+                    {"player", {{"id", 7}, {"name", "a"}}},
+                    {"player2", nullptr},
+                    {"object", object},
+                    {"data", 0}};
     };
     Json first = Json::array({entry(1, 10), entry(2, 11)});
     // The game dropped entry 1 and added 3; the copy keeps all three, in order.
-    Json kept = pilot::qs_watch::MergeLog(pilot::qs_watch::MergeLog(Json::array(), first), Json::array({entry(2, 11), entry(3, 12)}));
+    Json kept = pilot::qs_watch::MergeLog(pilot::qs_watch::MergeLog(Json::array(), first),
+                                          Json::array({entry(2, 11), entry(3, 12)}));
     REQUIRE(kept.size() == 3);
     CHECK(kept[0].at("time") == 1);
     CHECK(kept[2].at("time") == 3);
@@ -109,16 +114,17 @@ TEST_CASE("TheCorporationsMembersGiveTheirRedStarLevels") {
 }
 
 TEST_CASE("ThePlayerRegisterKeepsEveryPlayerAndTheirLastKnownLevel") {
-    Json first = pilot::qs_watch::MergePlayers(Json(), Json::array({{{"id", 7}, {"name", "Ann"}, {"rsLevel", 0}},
-                                                                     {{"id", 8}, {"name", "Bo"}, {"rsLevel", 11}}}),
-                                                 100);
+    Json first = pilot::qs_watch::MergePlayers(
+        Json(),
+        Json::array({{{"id", 7}, {"name", "Ann"}, {"rsLevel", 0}}, {{"id", 8}, {"name", "Bo"}, {"rsLevel", 11}}}), 100);
     CHECK(first.at("7").at("name") == "Ann");
     CHECK_FALSE(first.at("7").contains("rsLevel"));
     CHECK(first.at("8").at("rsLevel") == 11);
     // Ann renamed and her level learnt; Bo's level unknown this time keeps 11; Bo not seen keeps lastSeen.
-    Json second = pilot::qs_watch::MergePlayers(first, Json::array({{{"id", 7}, {"name", "Anna"}, {"rsLevel", 10}},
-                                                                      {{"id", 8}, {"name", "Bo"}, {"rsLevel", 0}}}),
-                                                  200);
+    Json second = pilot::qs_watch::MergePlayers(
+        first,
+        Json::array({{{"id", 7}, {"name", "Anna"}, {"rsLevel", 10}}, {{"id", 8}, {"name", "Bo"}, {"rsLevel", 0}}}),
+        200);
     CHECK(second.at("7").at("name") == "Anna");
     CHECK(second.at("7").at("names") == Json::array({"Ann", "Anna"}));
     CHECK(second.at("7").at("rsLevel") == 10);

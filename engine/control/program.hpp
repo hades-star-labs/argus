@@ -25,7 +25,6 @@ namespace hades::pilot::program {
 // onServerConnectionLost's reason for a failed social login; the game's own codes are listed in Describe.
 inline constexpr int SocialLoginFailed = -3;
 
-
 // ClientApplication.ConnectToGameServer, with this program's code in place of the game's two callbacks, which the
 // client calls on its connection thread. One connection at a time: EndConnection drops them.
 void ConnectToGameServer(hades::game::Object *app, std::function<void()> onSocialLoginFailed,

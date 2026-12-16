@@ -35,9 +35,9 @@ void Check(const std::string &fixture) {
         std::ifstream in(bin, std::ios::binary);
         std::vector<uint8_t> plain((std::istreambuf_iterator<char>(in)), {});
         int type = pilot::messages::TypeOf(plain);
-        std::string kind = type == pilot::messages::SolarSystemData.Type()   ? "system"
+        std::string kind = type == pilot::messages::SolarSystemData.Type()    ? "system"
                            : type == pilot::messages::FullPlayerUpdate.Type() ? "player"
-                                                                                : "";
+                                                                              : "";
         if (kind.empty()) continue;
         std::string name = bin.stem().string();
         CAPTURE(name);
@@ -64,8 +64,8 @@ void Check(const std::string &fixture) {
 }  // namespace
 
 TEST_CASE("TheExportsWriteWhatCapturesCSharpExportsDid") {
-    for (const char *fixture : {test::MineVisit, test::InBlueStar, test::LanesActive, test::Scan12DryRun, test::HoldersFull,
-                                test::StrategicAboard}) {
+    for (const char *fixture : {test::MineVisit, test::InBlueStar, test::LanesActive, test::Scan12DryRun,
+                                test::HoldersFull, test::StrategicAboard}) {
         Check(fixture);
     }
 }

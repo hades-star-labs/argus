@@ -26,8 +26,9 @@ int AtFinish(const test::Login &login, int ticks, const std::optional<artifact_b
            (int)std::count_if(rolls.begin(), rolls.end(), [&](int roll) { return roll < ticks; });
 }
 
-std::vector<scan::LeverOption> Room(const test::Login &login, int ticks, const std::optional<artifact_brake::Plan> &brake,
-                                    bool mining, int span, utc::Time now) {
+std::vector<scan::LeverOption> Room(const test::Login &login, int ticks,
+                                    const std::optional<artifact_brake::Plan> &brake, bool mining, int span,
+                                    utc::Time now) {
     return scan::SteerRoom(login.system, login.player, ticks, pilot::home_star::Counter(login.system), brake, mining,
                            false, span, now);
 }

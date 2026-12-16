@@ -17,7 +17,8 @@ using game::Object;
 
 const game::ClassName StringClass{"mscorlib", "System", "String"};
 const game::MethodName Trim{StringClass, "Trim", {}};
-const game::MethodName StringEquals{StringClass, "Equals", {"System.String", "System.String", "System.StringComparison"}};
+const game::MethodName StringEquals{
+    StringClass, "Equals", {"System.String", "System.String", "System.StringComparison"}};
 const game::ClassName StringComparison{"mscorlib", "System", "StringComparison"};
 const game::FieldName OrdinalIgnoreCase{StringComparison, "OrdinalIgnoreCase"};
 
@@ -176,8 +177,8 @@ bool IsLinkable(Object *system, int64_t playerId, Object *hub, Object *other) {
     bool pair = IsLapsedPair(playerId, hub, other);
     if (!pair) {
         auto first = FirstPair(system, playerId);
-        pair = first && ((hub == first->first && other == first->second) ||
-                         (hub == first->second && other == first->first));
+        pair = first &&
+               ((hub == first->first && other == first->second) || (hub == first->second && other == first->first));
     }
     return pair && GameLinks(system, playerId, hub, other);
 }
@@ -284,7 +285,8 @@ Choice BeforeWork(Object *player, Object *miner, bool owed) {
     }
     if (Wears(miner, mining)) return {Step::None, nullptr, std::string("the Miner wears the ") + Mining + " loadout"};
     if (Wears(miner, redStar)) return {Step::Wear, mining, std::string("the Miner wears the ") + RedStar + " loadout"};
-    return {owed ? Step::Forget : Step::None, nullptr, "the Miner's fit is neither saved loadout, so it is left as it is"};
+    return {owed ? Step::Forget : Step::None, nullptr,
+            "the Miner's fit is neither saved loadout, so it is left as it is"};
 }
 
 Choice AfterWork(Object *player, Object *miner, bool owed) {
@@ -292,14 +294,16 @@ Choice AfterWork(Object *player, Object *miner, bool owed) {
     Object *mining = Saved(player, miner, Mining);
     Object *redStar = Saved(player, miner, RedStar);
     if (!redStar) {
-        return {Step::Forget, nullptr, std::string("no saved loadout called \"") + RedStar + "\" to put back on the Miner"};
+        return {Step::Forget, nullptr,
+                std::string("no saved loadout called \"") + RedStar + "\" to put back on the Miner"};
     }
     if (Wears(miner, redStar)) {
         return {Step::Forget, nullptr, std::string("the Miner already wears the ") + RedStar + " loadout"};
     }
     if (Wears(miner, mining)) return {Step::Restore, redStar, "the Miner's work is over"};
-    return {Step::Forget, nullptr,
-            std::string("the Miner's fit changed since it was put in the ") + Mining + " loadout, so it is left as it is"};
+    return {
+        Step::Forget, nullptr,
+        std::string("the Miner's fit changed since it was put in the ") + Mining + " loadout, so it is left as it is"};
 }
 
 std::set<int> Owed(const std::string &state) {
@@ -410,8 +414,7 @@ std::optional<Move> For(Object *ship, Object *destination) {
     // refuses. A flagship's move is a different command, which the pilot never sends.
     bool validate = CValidateRouteES.Read<bool>(globals);
     if (!path && validate) {
-        Vector2 origin = last ? FinalPosition(*last)
-                              : game::CallVirtual<Vector2>(ship, GetDockedRootPosition);
+        Vector2 origin = last ? FinalPosition(*last) : game::CallVirtual<Vector2>(ship, GetDockedRootPosition);
         Vector2 dock = game::Run<Vector2>(GetDockPosition, destination, (uint8_t)0);
         if (game::RunStatic<bool>(PassesEmptySector, system, origin, dock)) return std::nullopt;
     }
@@ -446,7 +449,8 @@ int64_t Distance(Vector2 from, const game::Refs &path) {
     if (path.empty()) throw std::out_of_range("a path with no stops has no distance");
     int64_t total = game::RunStatic<int>(VectorDistance, from, Dock(path[0]));
     for (size_t i = 1; i < path.size(); i++) {
-        if (!Jumps(path[i - 1], path[i])) total += game::RunStatic<int>(VectorDistance, Dock(path[i - 1]), Dock(path[i]));
+        if (!Jumps(path[i - 1], path[i]))
+            total += game::RunStatic<int>(VectorDistance, Dock(path[i - 1]), Dock(path[i]));
     }
     return total;
 }

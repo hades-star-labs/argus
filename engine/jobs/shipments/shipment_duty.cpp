@@ -139,8 +139,11 @@ void LogRoutes(Object *system, const shipment_plan::Result &plan) {
 }  // namespace
 
 ShipmentDuty::ShipmentDuty(Send send, bool dryRun, bool untilNoneReady, bool artifactsFromHolders, bool drones)
-    : send_(std::move(send)), dryRun_(dryRun), untilNoneReady_(untilNoneReady),
-      artifactsFromHolders_(artifactsFromHolders), drones_(drones) {}
+    : send_(std::move(send)),
+      dryRun_(dryRun),
+      untilNoneReady_(untilNoneReady),
+      artifactsFromHolders_(artifactsFromHolders),
+      drones_(drones) {}
 
 ShipmentDuty::~ShipmentDuty() = default;
 
@@ -157,9 +160,7 @@ void ShipmentDuty::DropPlan() {
 
 bool ShipmentDuty::Flying() const { return (run_ && !run_->Done()) || launchSentAt_ || links_; }
 
-bool ShipmentDuty::Busy() const {
-    return (!done_ && lastNow_ >= actAt_) || Flying() || planning_ || loadoutSent_;
-}
+bool ShipmentDuty::Busy() const { return (!done_ && lastNow_ >= actAt_) || Flying() || planning_ || loadoutSent_; }
 
 int ShipmentDuty::CreditsOnTheWay() const { return (run_ && !run_->Done() ? runCredits_ : 0) + dronePayout_; }
 
@@ -195,8 +196,8 @@ void ShipmentDuty::Finish() {
 }
 
 void ShipmentDuty::StartRun(shipment_plan::Result plan, utc::Ticks now) {
-    run_ = std::make_unique<ShipmentRun>(std::move(plan), send_, [] { return Pause(); },
-                                         [](const std::string &line) { log::Line(line); }, now);
+    run_ = std::make_unique<ShipmentRun>(
+        std::move(plan), send_, [] { return Pause(); }, [](const std::string &line) { log::Line(line); }, now);
 }
 
 void ShipmentDuty::Fly(shipment_plan::Result plan, utc::Ticks now) {
@@ -241,8 +242,9 @@ void ShipmentDuty::Step(Object *system, Object *player, utc::Ticks now, int cred
             done_ = false;
             trips_ = 0;
             if (!StartTrip(system, player, now, false)) {
-                log::Line("no artifact trip now: nothing aboard or waiting can reach a free research slot, or too little "
-                          "hydrogen");
+                log::Line(
+                    "no artifact trip now: nothing aboard or waiting can reach a free research slot, or too little "
+                    "hydrogen");
                 done_ = wasDone;
             }
             return;
@@ -371,8 +373,9 @@ void ShipmentDuty::Step(Object *system, Object *player, utc::Ticks now, int cred
                   std::to_string(plan.Delivered) + " delivered for " + std::to_string(plan.Credits) + " credits, " +
                   std::to_string(plan.Staged) + " left nearer their destination" +
                   (plan.DroneStaged > 0 ? ", " + std::to_string(plan.DroneStaged) + " staged for the drone" : "") +
-                  (plan.DroneRegrouped > 0 ? ", " + std::to_string(plan.DroneRegrouped) + " moved into the drone's groups"
-                                           : "") +
+                  (plan.DroneRegrouped > 0
+                       ? ", " + std::to_string(plan.DroneRegrouped) + " moved into the drone's groups"
+                       : "") +
                   "; " + std::to_string(fuel) + " hydrogen, " + std::to_string(plan.Routes.size()) + " transport" +
                   S((int)plan.Routes.size()) +
                   (plan.LeftForLater > 0 ? "; " + std::to_string(plan.LeftForLater) + " wait for the next run" : ""));
@@ -438,7 +441,7 @@ void ShipmentDuty::Step(Object *system, Object *player, utc::Ticks now, int cred
 // Shipments plan is chosen only when it earns more credits per hydrogen ("only use cbe when there's enough shipments to
 // warrant its use, otherwise just run 2"), and the task's Refit then says which transport to refit before it flies.
 std::shared_ptr<plan_background::Task> ShipmentDuty::PlanRun(Object *system, Object *player,
-                                                            const std::optional<shipment_plan::DroneStaging> &drone) {
+                                                             const std::optional<shipment_plan::DroneStaging> &drone) {
     runFit_.reset();
     if (planCancel_) planCancel_->store(1);
     planCancel_ = std::make_shared<std::atomic<int>>(0);
@@ -474,8 +477,8 @@ std::shared_ptr<plan_background::Task> ShipmentDuty::PlanRun(Object *system, Obj
                 plan_background::PlanWithRetries(refitted->Get(), playerId, staging, cancel.get());
             double fittedRate = PerHydrogen(asFitted), shipmentsRate = PerHydrogen(shipments);
             bool refit = !shipments.Routes.empty() && shipmentsRate > fittedRate;
-            log::Line(std::string("the run in the ") + shipment_drone::ShipmentsLoadout + " loadout: " +
-                      std::to_string(shipments.Shipments.size()) + " shipments, " +
+            log::Line(std::string("the run in the ") + shipment_drone::ShipmentsLoadout +
+                      " loadout: " + std::to_string(shipments.Shipments.size()) + " shipments, " +
                       std::to_string(shipments.Credits) + " credits for " + std::to_string(Hydrogen(shipments)) +
                       " hydrogen (" + dotnet::Format(shipmentsRate, 2, false) + " a hydrogen), as fitted " +
                       std::to_string(asFitted.Shipments.size()) + " shipments, " + std::to_string(asFitted.Credits) +
@@ -614,8 +617,9 @@ bool ShipmentDuty::FreeForArtifacts(Object *system, Object *player) {
                       " at " + where + " to free it for an artifact (dry run)");
             return false;
         }
-        log::Line("an artifact waits and transport " + std::to_string(ObjectId(ship)) + " carries shipments: unloading " +
-                  Joined(listed, ", ") + " at " + where + " for a later run, to free it for the trip");
+        log::Line("an artifact waits and transport " + std::to_string(ObjectId(ship)) +
+                  " carries shipments: unloading " + Joined(listed, ", ") + " at " + where +
+                  " for a later run, to free it for the trip");
         game::Handle command(UnloadJob.Get().CreateNewInstance());
         game::Run<void>(NewUnloadJob, command.Get(), ship, dock);
         UnloadUids.Write<Object *>(command.Get(), NewIntList(uids));
@@ -740,12 +744,11 @@ bool ShipmentDuty::StartDrone(Object *system, Object *player, utc::Ticks now) {
         shipment_plan::Result move = drone::MoveTo(system, playerId, carrier, target);
         int moveFuel = Hydrogen(move);
         if (move.Routes.empty() || StoredHydrogen(player) - linkFuel - moveFuel - HydrogenReserve < cost) {
-            log::Line(move.Routes.empty()
-                          ? "not launching: transport " + std::to_string(ObjectId(carrier)) + " has " + move.Note +
-                                " to " + ShipmentRun::Describe(system, target)
-                          : "not launching: moving transport " + std::to_string(ObjectId(carrier)) +
-                                " into the drone's reach takes " + std::to_string(moveFuel) +
-                                " hydrogen, which would leave too little for the launch" + linking);
+            log::Line(move.Routes.empty() ? "not launching: transport " + std::to_string(ObjectId(carrier)) + " has " +
+                                                move.Note + " to " + ShipmentRun::Describe(system, target)
+                                          : "not launching: moving transport " + std::to_string(ObjectId(carrier)) +
+                                                " into the drone's reach takes " + std::to_string(moveFuel) +
+                                                " hydrogen, which would leave too little for the launch" + linking);
             return false;
         }
     }
@@ -774,12 +777,11 @@ bool ShipmentDuty::MoveOrLaunch(Object *system, Object *player, utc::Ticks now) 
     shipment_plan::Result move = drone::MoveTo(system, playerId, carrier, target);
     int moveFuel = Hydrogen(move);
     if (move.Routes.empty() || StoredHydrogen(player) - moveFuel - HydrogenReserve < cost) {
-        log::Line(move.Routes.empty()
-                      ? "not launching: transport " + std::to_string(ObjectId(carrier)) + " has " + move.Note + " to " +
-                            ShipmentRun::Describe(system, target)
-                      : "not launching: moving transport " + std::to_string(ObjectId(carrier)) +
-                            " into the drone's reach takes " + std::to_string(moveFuel) +
-                            " hydrogen, which would leave too little for the launch");
+        log::Line(move.Routes.empty() ? "not launching: transport " + std::to_string(ObjectId(carrier)) + " has " +
+                                            move.Note + " to " + ShipmentRun::Describe(system, target)
+                                      : "not launching: moving transport " + std::to_string(ObjectId(carrier)) +
+                                            " into the drone's reach takes " + std::to_string(moveFuel) +
+                                            " hydrogen, which would leave too little for the launch");
         return false;
     }
     log::Line("moving transport " + std::to_string(ObjectId(carrier)) + " into the drone's reach first, for " +
@@ -830,8 +832,8 @@ void ShipmentDuty::StepLinks(Object *system, Object *player, utc::Ticks now) {
     if (!again && !warp_lanes::IsLinkable(system, playerId, hub, other)) {
         refused = "its hubs are neither a lapsed lane still linked to each other nor the only two never linked";
     } else if (stored - HydrogenReserve < cost) {
-        refused = "it takes " + std::to_string(cost) + " hydrogen, and " + std::to_string(stored) +
-                  " is stored with " + std::to_string(HydrogenReserve) + " kept back";
+        refused = "it takes " + std::to_string(cost) + " hydrogen, and " + std::to_string(stored) + " is stored with " +
+                  std::to_string(HydrogenReserve) + " kept back";
     }
     if (refused) {
         log::Line("not linking " + lane + ": " + *refused + "; not launching the shipment drone");

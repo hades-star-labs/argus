@@ -66,8 +66,8 @@ bool SendCommand(game::Object *app, game::Object *command);
 // The mine mode (mine_job.cpp).
 inline constexpr int DefaultMineEveryMinutes = 60;
 inline constexpr int DefaultMineJitterMinutes = 10;
-int Mine(const std::string &state, const std::string &outFolder, int everyMinutes, int jitterMinutes, bool once, bool dryRun,
-         bool mining, bool shipments, int firstInMinutes, Callbacks &callbacks);
+int Mine(const std::string &state, const std::string &outFolder, int everyMinutes, int jitterMinutes, bool once,
+         bool dryRun, bool mining, bool shipments, int firstInMinutes, Callbacks &callbacks);
 // Room for a shipment plan of up to its time limit and the runs after it.
 inline const utc::Ticks MineVisitLimit = utc::Minutes(120);
 // A --once visit flies runs until none is ready, so it is bounded only by the server, which ends every login after six
@@ -79,7 +79,8 @@ inline const utc::Ticks OnceVisitLimit = utc::Minutes(330);
 std::optional<int> MineVisitOnce(const std::string &state, const std::string &outFolder, int number, bool dryRun,
                                  bool mining, bool shipments, Callbacks &callbacks);
 // The home mode (home_watch.cpp): watch-only logins to the account's home star, one per window of UTC times.
-int WatchHome(const std::string &state, const std::string &outFolder, const std::string &windowsText, Callbacks &callbacks);
+int WatchHome(const std::string &state, const std::string &outFolder, const std::string &windowsText,
+              Callbacks &callbacks);
 extern const game::FieldName CurrentAccountProvider;
 extern const game::MethodName Update;
 

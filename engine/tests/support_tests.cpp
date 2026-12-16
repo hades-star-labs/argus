@@ -48,14 +48,18 @@ TEST_CASE("PlanLinesMarkTheChosenFinishAndSayHowItFinishes") {
     scan::LogPlan(plan, std::string("the middle of hexes 3, 4, 5"));
     auto lines = log.Lines();
     CHECK(std::any_of(lines.begin(), lines.end(), [](const std::string &line) {
-        return std::regex_search(line, std::regex(R"(Z plan from counter 481764729: \d+ rolls ahead, the first at \d\d:\d\d:\d\dZ$)"));
+        return std::regex_search(
+            line, std::regex(R"(Z plan from counter 481764729: \d+ rolls ahead, the first at \d\d:\d\d:\d\dZ$)"));
     }));
     std::vector<std::string> chosen;
     for (const auto &line : lines) {
         if (std::regex_search(line, std::regex(R"(^\S+ \S+ +\* finish)"))) chosen.push_back(line);
     }
     REQUIRE(chosen.size() == 1);
-    CHECK(std::regex_search(chosen[0], std::regex(R"(after 32 rolls: start \d\d:\d\d:\d\dZ, finishes by itself, 425 from the middle of hexes 3, 4, 5: SL0_4, no planet, Blue Star anomaly; Blue Star anomaly 2725 at 88 degrees)")));
+    CHECK(std::regex_search(
+        chosen[0],
+        std::regex(
+            R"(after 32 rolls: start \d\d:\d\d:\d\dZ, finishes by itself, 425 from the middle of hexes 3, 4, 5: SL0_4, no planet, Blue Star anomaly; Blue Star anomaly 2725 at 88 degrees)")));
 }
 
 TEST_CASE("BackgroundPlanGivesTheSamePlanAsPlanningDirectly") {
@@ -63,7 +67,8 @@ TEST_CASE("BackgroundPlanGivesTheSamePlanAsPlanningDirectly") {
     test::CapturedLog log;
     game::Handle directCopy(home_star::Copy(login.system));
     auto direct = pilot::shipment_plan::Plan(directCopy.Get(), test::PlayerId(login.player));
-    auto background = pilot::plan_background::PlanInBackground(home_star::Copy(login.system), test::PlayerId(login.player));
+    auto background =
+        pilot::plan_background::PlanInBackground(home_star::Copy(login.system), test::PlayerId(login.player));
     auto started = std::chrono::steady_clock::now();
     while (!background->Completed() && std::chrono::steady_clock::now() - started < std::chrono::minutes(2)) {
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
@@ -81,7 +86,7 @@ TEST_CASE("AStoppedBackgroundPlanEndsCancelledWithoutPlanningFewer") {
     test::CapturedLog log;
     auto cancel = std::make_shared<std::atomic<int>>(1);
     auto background = pilot::plan_background::PlanInBackground(home_star::Copy(login.system),
-                                                                  test::PlayerId(login.player), std::nullopt, cancel);
+                                                               test::PlayerId(login.player), std::nullopt, cancel);
     auto started = std::chrono::steady_clock::now();
     while (!background->Completed() && std::chrono::steady_clock::now() - started < std::chrono::minutes(1)) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));

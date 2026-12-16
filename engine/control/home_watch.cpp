@@ -64,7 +64,8 @@ const game::ClassName LogicTime{"Logic", "Logic", "LogicTime"};
 const game::FieldName TicksPerSecond{LogicTime, "TicksPerSecond"};
 
 std::string Format(utc::Time time, const char *format) {
-    std::time_t seconds = std::chrono::system_clock::to_time_t(std::chrono::time_point_cast<std::chrono::system_clock::duration>(time));
+    std::time_t seconds =
+        std::chrono::system_clock::to_time_t(std::chrono::time_point_cast<std::chrono::system_clock::duration>(time));
     std::tm parts{};
     gmtime_r(&seconds, &parts);
     char text[64];
@@ -86,7 +87,9 @@ game::Refs ShipmentHolders(Object *system) {
     return holders;
 }
 
-int TicksToShipment(Object *holder) { return NextShipmentTicks.Read<int>(Component(holder, LogicShipmentGenerationComponent)); }
+int TicksToShipment(Object *holder) {
+    return NextShipmentTicks.Read<int>(Component(holder, LogicShipmentGenerationComponent));
+}
 
 std::map<int, int> ShipmentTimers(Object *system) {
     std::map<int, int> timers;
@@ -100,7 +103,8 @@ std::string HolderFill(Object *system, Object *holder) {
     game::Refs sources{holder};
     if (game::IsA(holder, LogicPlanet)) {
         for (Object *item : StaticObjects(system)) {
-            if (game::IsA(item, LogicMoon) && OrbitingPlanetId.Read<int>(item) == ObjectId(holder)) sources.push_back(item);
+            if (game::IsA(item, LogicMoon) && OrbitingPlanetId.Read<int>(item) == ObjectId(holder))
+                sources.push_back(item);
         }
     }
     bool allFull = std::all_of(sources.begin(), sources.end(), [](Object *source) {
@@ -108,7 +112,8 @@ std::string HolderFill(Object *system, Object *holder) {
     });
     std::string moons;
     for (size_t i = 1; i < sources.size(); i++) {
-        moons += ", moon " + std::to_string(ShipmentSlotsUsed(sources[i])) + "/" + std::to_string(MaxShipments(sources[i]));
+        moons +=
+            ", moon " + std::to_string(ShipmentSlotsUsed(sources[i])) + "/" + std::to_string(MaxShipments(sources[i]));
     }
     return ShipmentRun::Describe(system, holder) + " " + std::to_string(ShipmentSlotsUsed(holder)) + "/" +
            std::to_string(MaxShipments(holder)) + moons + (allFull ? " (all full)" : "");
@@ -124,14 +129,16 @@ std::vector<std::string> DescribeShipmentTimers(Object *system) {
     std::stable_sort(entries.begin(), entries.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
     std::vector<std::string> lines;
     for (const auto &[at, holder] : entries) {
-        lines.push_back("shipment timer of " + HolderFill(system, holder) + " fires next at " + Format(at, "%H:%M:%S") + "Z");
+        lines.push_back("shipment timer of " + HolderFill(system, holder) + " fires next at " + Format(at, "%H:%M:%S") +
+                        "Z");
     }
     return lines;
 }
 
 game::Refs Sectors(Object *system) {
     game::Refs sectors;
-    for (Object *sector : ListItems(GridSectors.Read<game::List<Object *> *>(HexGrid.Read<Object *>(system)), "sectors")) {
+    for (Object *sector :
+         ListItems(GridSectors.Read<game::List<Object *> *>(HexGrid.Read<Object *>(system)), "sectors")) {
         if (sector) sectors.push_back(sector);
     }
     return sectors;
@@ -151,13 +158,15 @@ std::optional<int> HomeWatchVisit(const std::string &state, const std::string &o
         return 1;
     }
     std::string tables = KeepTables(state, outFolder);
-    Session session((fs::path(outFolder) / ("session-" + UtcNow("%Y%m%d-%H%M%S") + "-home-" + std::to_string(number))).string());
+    Session session(
+        (fs::path(outFolder) / ("session-" + UtcNow("%Y%m%d-%H%M%S") + "-home-" + std::to_string(number))).string());
     session.Note("watcher watch-only home star login " + std::to_string(number) + ", until " + Format(end, "%H:%M:%S") +
                  "Z; data tables in " + tables);
     tap::Begin(&session, Password(accounts.Get()));
-    home_live::Begin(app.Get(), outFolder,
-                     "watch-only login " + std::to_string(number) + "; " + fs::path(session.Folder()).filename().string(),
-                     session.Folder());
+    home_live::Begin(
+        app.Get(), outFolder,
+        "watch-only login " + std::to_string(number) + "; " + fs::path(session.Folder()).filename().string(),
+        session.Folder());
     log::Line("connecting; recording to " + session.Folder());
     ConnectAndLogIn(app.Get(), accounts.Get(), callbacks);
 
@@ -181,8 +190,8 @@ std::optional<int> HomeWatchVisit(const std::string &state, const std::string &o
         ::hades::game::Sleep(5ms);
         if (auto reason = callbacks.LostReason()) {
             lostReason = reason;
-            log::Line(std::string(*reason == 104 ? "PROBLEM: " : "") + "the server ended the login: " + Describe(reason) +
-                      (counter ? "; counter " + std::to_string(*counter) + " at the time" : ""));
+            log::Line(std::string(*reason == 104 ? "PROBLEM: " : "") + "the server ended the login: " +
+                      Describe(reason) + (counter ? "; counter " + std::to_string(*counter) + " at the time" : ""));
             break;
         }
         if (callbacks.ReloadRequested()) break;
@@ -215,8 +224,9 @@ std::optional<int> HomeWatchVisit(const std::string &state, const std::string &o
             for (Object *sector : Sectors(system)) {
                 auto was = fields->find(sector);
                 if (was != fields->end() && FieldCount(sector) > was->second) {
-                    causes.push_back("asteroid grown in hex " +
-                                     std::to_string(home_star::Number(SectorQ.Read<int>(sector), SectorR.Read<int>(sector))));
+                    causes.push_back(
+                        "asteroid grown in hex " +
+                        std::to_string(home_star::Number(SectorQ.Read<int>(sector), SectorR.Read<int>(sector))));
                 }
             }
         }
@@ -227,7 +237,8 @@ std::optional<int> HomeWatchVisit(const std::string &state, const std::string &o
         counter = now;
     }
     if (!lostReason) {
-        log::Line(std::string("leaving") + (counter ? ": counter " + std::to_string(*counter) : " before the home star loaded"));
+        log::Line(std::string("leaving") +
+                  (counter ? ": counter " + std::to_string(*counter) : " before the home star loaded"));
         Leave(app.Get());
     } else {
         ShutDown(app.Get());
@@ -246,7 +257,8 @@ std::optional<utc::Time> ParseWindowEnd(std::string text) {
 
 }  // namespace
 
-int WatchHome(const std::string &state, const std::string &outFolder, const std::string &windowsText, Callbacks &callbacks) {
+int WatchHome(const std::string &state, const std::string &outFolder, const std::string &windowsText,
+              Callbacks &callbacks) {
     std::string loginInfo = (fs::path(state) / "login.info").string();
     if (!fs::exists(loginInfo)) {
         log::Line(loginInfo + " is missing: link an account first");
@@ -264,7 +276,10 @@ int WatchHome(const std::string &state, const std::string &outFolder, const std:
             end = ParseWindowEnd(window.substr(slash + 1));
         }
         if (!start || !end || *end <= *start) {
-            log::Line("--windows takes <start>/<end> pairs of UTC times, such as 2026-11-14T00:55:00Z/2026-11-14T01:15:00Z; not " + window);
+            log::Line(
+                "--windows takes <start>/<end> pairs of UTC times, such as 2026-11-14T00:55:00Z/2026-11-14T01:15:00Z; "
+                "not " +
+                window);
             return 2;
         }
         windows.emplace_back(*start, *end);
@@ -274,7 +289,8 @@ int WatchHome(const std::string &state, const std::string &outFolder, const std:
     std::sort(windows.begin(), windows.end());
     std::string listed;
     for (const auto &[start, end] : windows) {
-        listed += (listed.empty() ? "" : ", ") + Format(start, "%m-%d %H:%M:%S") + " to " + Format(end, "%H:%M:%S") + "Z";
+        listed +=
+            (listed.empty() ? "" : ", ") + Format(start, "%m-%d %H:%M:%S") + " to " + Format(end, "%H:%M:%S") + "Z";
     }
     log::Line("watch-only logins: " + listed);
     for (int number = 1; number <= (int)windows.size() && !stopping; number++) {
@@ -290,7 +306,8 @@ int WatchHome(const std::string &state, const std::string &outFolder, const std:
             if (stopping) break;
         } else {
             double late = std::chrono::duration<double>(utc::Now() - start).count();
-            log::Line("LOCAL: window " + std::to_string(number) + " begins " + std::to_string((int64_t)std::round(late)) + " s late");
+            log::Line("LOCAL: window " + std::to_string(number) + " begins " +
+                      std::to_string((int64_t)std::round(late)) + " s late");
         }
         std::optional<int> reason = HomeWatchVisit(state, outFolder, number, end, callbacks);
         if (!reason && callbacks.ReloadRequested() && utc::Now() < end) {

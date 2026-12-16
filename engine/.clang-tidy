@@ -1,0 +1,35 @@
+# Bugs and waste, not style: clang-format has the layout. Run with `make lint-cpp`.
+# Left out: checks that object to how the pilot reads the game's memory (addresses as numbers, raw pointers, sizes), and
+# those whose findings here were all sound code: optionals the caller has checked, catches that mean "leave it out",
+# threads that end the process on an exception by design, similar neighbouring parameters, short lists grown in a loop.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-empty-catch,
+  -bugprone-exception-escape,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-integer-division,
+  -bugprone-multi-level-implicit-pointer-conversion,
+  -bugprone-narrowing-conversions,
+  -bugprone-optional-value-conversion,
+  -bugprone-sizeof-expression,
+  -bugprone-switch-missing-default-case,
+  -bugprone-unchecked-optional-access,
+  clang-analyzer-*,
+  -clang-analyzer-optin.performance.Padding,
+  performance-*,
+  -performance-avoid-endl,
+  -performance-enum-size,
+  -performance-inefficient-string-concatenation,
+  -performance-inefficient-vector-operation,
+  -performance-no-int-to-ptr,
+  -performance-unnecessary-value-param,
+  misc-unused-*,
+  misc-redundant-expression,
+  modernize-use-override,
+  readability-container-size-empty,
+  readability-redundant-*,
+  -readability-redundant-member-init
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(runtime|common|game|jobs|observe|control|service|app)/.*'

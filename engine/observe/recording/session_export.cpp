@@ -175,7 +175,8 @@ std::vector<int> Ints(Object *list) {
 }
 
 // A Dictionary<K, V>'s live entries in their order, read as .NET lays them out (objects::DictionaryGet).
-template <typename K, typename V> std::vector<std::pair<game::Stored<K>, game::Stored<V>>> Entries(Object *dictionary) {
+template <typename K, typename V>
+std::vector<std::pair<game::Stored<K>, game::Stored<V>>> Entries(Object *dictionary) {
     return game::DictionaryEntries<K, V>(dictionary);
 }
 
@@ -223,9 +224,10 @@ int PlanetLevel(Object *sector) {
 Json Sector(Object *sector) {
     Json planets = Json::array(), buildings = Json::array(), ships = Json::array(), bases = Json::array();
     for (Object *body : objects::SortedValues(SectorPlanets.Read<Object *>(sector))) {
-        planets.push_back({{"name", Name(objects::NameOfData(objects::Data(body)))},
-                           {"level", game::IsA(body, LogicPlanet) ? Json(game::Run<int>(PlanetUpgradeLevel, body) + 1) : Json()},
-                           {"owner", objects::Owner(body)}});
+        planets.push_back(
+            {{"name", Name(objects::NameOfData(objects::Data(body)))},
+             {"level", game::IsA(body, LogicPlanet) ? Json(game::Run<int>(PlanetUpgradeLevel, body) + 1) : Json()},
+             {"owner", objects::Owner(body)}});
     }
     for (Object *building : objects::SortedValues(SectorBuildings.Read<Object *>(sector))) {
         buildings.push_back({{"name", Name(objects::NameOfData(objects::Data(building)))},
@@ -291,7 +293,8 @@ Json Sector(Object *sector) {
                 {"storms", storms}};
     }
     Json scheduled = Spawns(ScheduledSpawns.Read<Object *>(sector));
-    if (ships.empty() && bases.empty() && wave.is_null() && planets.empty() && buildings.empty() && scheduled.is_null()) {
+    if (ships.empty() && bases.empty() && wave.is_null() && planets.empty() && buildings.empty() &&
+        scheduled.is_null()) {
         return nullptr;
     }
     return {{"q", SectorQ.Read<int>(sector)},
@@ -326,7 +329,8 @@ Json DescribeSystem(int64_t systemId, const std::vector<uint8_t> &saved) {
         Json destroyers;
         if (auto *ticks = DestroyerSpawnTicks.Read<game::Array<int> *>(stats)) {
             destroyers = Json::array();
-            for (int i = 0; i < (int)ticks->capacity; i++) destroyers.push_back(ticks->m_Items[i] / TicksPerSecondConstant());
+            for (int i = 0; i < (int)ticks->capacity; i++)
+                destroyers.push_back(ticks->m_Items[i] / TicksPerSecondConstant());
         }
         redStar = {{"destroyerSeconds", destroyers},
                    {"destroyersSpawned", DestroyersSpawned.Read<int>(stats)},
@@ -337,7 +341,8 @@ Json DescribeSystem(int64_t systemId, const std::vector<uint8_t> &saved) {
         Json gates;
         if (Object *cached = QuantumGates.Read<Object *>(star)) {
             gates = Json::array();
-            for (const auto &[owner, gate] : Entries<int64_t, Object *>(cached)) gates.push_back(Player(GateMember.Read<Object *>(gate)));
+            for (const auto &[owner, gate] : Entries<int64_t, Object *>(cached))
+                gates.push_back(Player(GateMember.Read<Object *>(gate)));
         }
         quantum = {{"starLevel", QuantumStarLevel.Read<int>(star)},
                    {"allianceId", QuantumAlliance.Read<int64_t>(star)},
@@ -372,8 +377,9 @@ Json DescribePlayer(Object *player) {
     auto *moduleData = ModuleDataList.Read<game::List<Object *> *>(tables);
     auto *shipData = ShipDataList.Read<game::List<Object *> *>(tables);
     auto moduleName = [&](int index) {
-        return index >= 0 && index < moduleData->size ? objects::NameOfData(moduleData->items->m_Items[index]).value_or("")
-                                                      : "module " + std::to_string(index);
+        return index >= 0 && index < moduleData->size
+                   ? objects::NameOfData(moduleData->items->m_Items[index]).value_or("")
+                   : "module " + std::to_string(index);
     };
     auto shipName = [&](int index) {
         return index >= 0 && index < shipData->size ? objects::NameOfData(shipData->items->m_Items[index]).value_or("")

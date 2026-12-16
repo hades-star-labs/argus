@@ -3,6 +3,7 @@
 #include <cstdarg>
 #include <cstdio>
 
+// NOLINTBEGIN(bugprone-reserved-identifier): the names are Android's.
 extern "C" {
 int __android_log_write(int priority, const char *tag, const char *text) {
     return std::fprintf(stderr, "[game log %d %s] %s\n", priority, tag ? tag : "", text ? text : "");
@@ -20,5 +21,8 @@ int __android_log_print(int priority, const char *tag, const char *format, ...) 
     va_end(arguments);
     return written;
 }
-void android_set_abort_message(const char *message) { std::fprintf(stderr, "[game abort] %s\n", message ? message : ""); }
+void android_set_abort_message(const char *message) {
+    std::fprintf(stderr, "[game abort] %s\n", message ? message : "");
 }
+}
+// NOLINTEND(bugprone-reserved-identifier)

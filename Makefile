@@ -12,7 +12,7 @@ GO_RUN      := $(GO_DOCKER) $(GO_IMAGE)
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
 .PHONY: help go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
-        pilot-fastforward pilot-names pilot-keycheck keyscan scan \
+        pilot-fastforward pilot-names pilot-keycheck keyscan scan lint-cpp format-cpp \
         service-image service-up service-down service-update service-logs service catch-up metrics-up metrics-down dashboards-test \
         dashboards proxy-up proxy-trust status trial-up trial-down phone-pair game-pull game-import game-extract game-index game-files
 help:
@@ -26,6 +26,8 @@ help:
 	@echo "pilot-build        build argus-pilot and pilot-tests"
 	@echo "pilot-test         run pilot-tests (ARGS: doctest options, e.g. ARGS=--test-case='*mining*')"
 	@echo "pilot-layers       list includes that break the engine's module layers"
+	@echo "lint-cpp           clang-format check and clang-tidy over the engine"
+	@echo "format-cpp         lay the engine's code out (clang-format)"
 	@echo "pilot-fastforward  fast-forward a recording (SESSION=<folder in the recordings>)"
 	@echo "pilot-names        list the game names the pilot uses that the build lacks"
 	@echo "pilot-keycheck     fingerprint the game's startup encryption (never prints the key)"
@@ -91,6 +93,14 @@ pilot-build:
 	mkdir -p $(PILOT_OUT)/log
 	docker run --rm --platform linux/arm64 --network none -v $(CURDIR)/engine:/src:ro -v $(PILOT_OUT):/out \
 	  -w /src $(USERLAND) sh -c 'make -j"$$(nproc)" OUT=/out all'
+
+CPP_TOOLS := docker run --rm --platform linux/arm64 --network none -w /src
+
+lint-cpp:
+	$(CPP_TOOLS) -v $(CURDIR)/engine:/src:ro $(USERLAND) make -s OUT=/tmp/none -k format-check tidy
+
+format-cpp:
+	$(CPP_TOOLS) -v $(CURDIR)/engine:/src $(USERLAND) make -s OUT=/tmp/none format
 
 pilot-layers:
 	sh engine/check-layers.sh

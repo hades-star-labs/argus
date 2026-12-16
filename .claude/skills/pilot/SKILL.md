@@ -10,6 +10,7 @@ Read `engine/README.md` first: the modules, what each layer may use, the threads
 ```
 make pilot-build       # argus-pilot and pilot-tests
 make pilot-layers      # includes that break the layering: expect no new ones
+make format-cpp lint-cpp   # lay it out, then clang-format and clang-tidy: expect no findings
 make pilot-names       # game names used that the build lacks: expect 0
 make pilot-test        # ARGS=--test-case='*mining*' for some
 make pilot-fastforward SESSION=<folder>   # rebuild a recorded login; the game's checksums must match

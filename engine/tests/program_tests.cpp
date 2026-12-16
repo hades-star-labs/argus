@@ -59,7 +59,8 @@ TEST_CASE("PausesAreTheQuickerOnesAskedFor") {
 TEST_CASE("AShipmentPlanMayTakeHalfAnHourAndAVisitHasRoomForIt") {
     namespace parts = hades::pilot::program::parts;
     CHECK(hades::pilot::plan_background::PlanTime == std::chrono::minutes(30));
-    CHECK(parts::MineVisitLimit > std::chrono::duration_cast<hades::pilot::utc::Ticks>(hades::pilot::plan_background::PlanTime));
+    CHECK(parts::MineVisitLimit >
+          std::chrono::duration_cast<hades::pilot::utc::Ticks>(hades::pilot::plan_background::PlanTime));
     CHECK(hades::pilot::shipment_plan::MemoryLimit == (3LL << 30));
 }
 

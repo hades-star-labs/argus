@@ -42,9 +42,7 @@ using NotifyCode = void (*)(game::Object *, int64_t, int, game::String *, game::
                             const game::MethodInfo *);
 NotifyCode originalNotify;
 
-int CommandType(game::Object *command) {
-    return game::CallVirtual<int>(command, GetCommandType);
-}
+int CommandType(game::Object *command) { return game::CallVirtual<int>(command, GetCommandType); }
 
 // The star and player the pilot is in, or nulls.
 std::pair<game::Ref, game::Ref> Current() {

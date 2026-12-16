@@ -42,7 +42,8 @@ using namespace parts;
 namespace {
 
 const char *const Usage =
-    "usage: argus-pilot link|run|scan|mine|home|serve|fastforward --state <folder> [--code <link code>] [--out <folder>] "
+    "usage: argus-pilot link|run|scan|mine|home|serve|fastforward --state <folder> [--code <link code>] [--out "
+    "<folder>] "
     "[--star <star id>] [--hex <n>] [--want <planet type>|empty] [--toward <n>[,<n>]|<planet type>] [--wait <minutes>] "
     "[--max-crystals <n>] [--counter <n>] [--face yes|smile] [--shipments yes|no] [--mining yes|no] [--reserve <n>] "
     "[--every <minutes>] [--jitter <minutes>] [--once yes] [--dry-run yes] [--windows <start>/<end>,...] "
@@ -110,7 +111,8 @@ int Main(const std::vector<std::string> &args) {
         return 2;
     }
     if (args[0] == "fastforward" && option("--in")) {
-        return FastForwardSession(*option("--in"), option("--star") ? std::optional(std::stoll(*option("--star"))) : std::nullopt);
+        return FastForwardSession(*option("--in"),
+                                  option("--star") ? std::optional(std::stoll(*option("--star"))) : std::nullopt);
     }
     // The client's own LogicCallbacks.Instance, set before any client is made: its constructor calls OnStartup.
     static Callbacks callbacks(*state + "/csv");
@@ -149,12 +151,13 @@ int Main(const std::vector<std::string> &args) {
             }
         }
         std::string face = option("--face").value_or("no");
-        int result = scan::ScanSector(*state, *option("--out"), std::stoi(*option("--hex")), option("--want"), toward,
-                                      option("--wait") ? std::stoi(*option("--wait")) : 0,
-                                      option("--max-crystals") ? std::stoi(*option("--max-crystals")) : 0, dryRun, shipments,
-                                      option("--counter") ? std::optional(std::stoi(*option("--counter"))) : std::nullopt,
-                                      face == "yes" || face == "smile", option("--allow-planet-artifacts").value_or("no") == "yes",
-                                      callbacks, nullptr, mining, std::nullopt, face == "smile");
+        int result = scan::ScanSector(
+            *state, *option("--out"), std::stoi(*option("--hex")), option("--want"), toward,
+            option("--wait") ? std::stoi(*option("--wait")) : 0,
+            option("--max-crystals") ? std::stoi(*option("--max-crystals")) : 0, dryRun, shipments,
+            option("--counter") ? std::optional(std::stoi(*option("--counter"))) : std::nullopt,
+            face == "yes" || face == "smile", option("--allow-planet-artifacts").value_or("no") == "yes", callbacks,
+            nullptr, mining, std::nullopt, face == "smile");
         home_live::SetPlannedScan(std::nullopt);
         return result;
     }
@@ -166,9 +169,11 @@ int Main(const std::vector<std::string> &args) {
         outcomes::Install();
         log::SetFolder(*option("--out"));
         mining::reserve = option("--reserve") ? std::stoi(*option("--reserve")) : mining::DefaultReserve;
-        return Mine(*state, *option("--out"), option("--every") ? std::stoi(*option("--every")) : DefaultMineEveryMinutes,
-                    option("--jitter") ? std::stoi(*option("--jitter")) : DefaultMineJitterMinutes, option("--once").has_value(), dryRun,
-                    option("--mining").value_or("yes") != "no", option("--shipments").value_or("yes") != "no",
+        return Mine(*state, *option("--out"),
+                    option("--every") ? std::stoi(*option("--every")) : DefaultMineEveryMinutes,
+                    option("--jitter") ? std::stoi(*option("--jitter")) : DefaultMineJitterMinutes,
+                    option("--once").has_value(), dryRun, option("--mining").value_or("yes") != "no",
+                    option("--shipments").value_or("yes") != "no",
                     option("--first-in") ? std::stoi(*option("--first-in")) : 0, callbacks);
     }
     if (args[0] == "serve" && option("--out")) {

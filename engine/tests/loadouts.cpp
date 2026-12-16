@@ -33,7 +33,8 @@ const game::MethodName NewReplaceModules{ReplaceModules, ".ctor", 2};
 const game::ClassName LogicMiningComponent{"Logic", "Logic", "LogicMiningComponent"};
 
 game::List<game::Object *> *Designs(game::Object *player) {
-    return CustomShipDesigns.Read<game::List<game::Object *> *>(game::Run<game::Object *>(GetShipDesignLibrary, player));
+    return CustomShipDesigns.Read<game::List<game::Object *> *>(
+        game::Run<game::Object *>(GetShipDesignLibrary, player));
 }
 
 BNM::Class DesignList() { return GenericList.Get().GetGeneric({ShipDesign.Get()}); }
@@ -98,7 +99,8 @@ SavedLoadouts Saved() {
     game::Object *redStar = Design(miner, miner_loadout::RedStar, {"MiningBoost", "ArtifactBoost"});
     AddDesign(login.player, mining);
     AddDesign(login.player, redStar);
-    REQUIRE_MESSAGE(miner_loadout::Wears(miner, mining), "the recorded Miner wears Mining Boost and Hydrogen Replicator");
+    REQUIRE_MESSAGE(miner_loadout::Wears(miner, mining),
+                    "the recorded Miner wears Mining Boost and Hydrogen Replicator");
     return {login, miner, mining, redStar};
 }
 

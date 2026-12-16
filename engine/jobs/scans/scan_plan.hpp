@@ -172,9 +172,9 @@ std::pair<int, int> ScanTimeAndCost(Object *system, Object *sector, Object *bein
 
 // Whether the scan of `beside` may start now beside this job's scan of `target`, with which scanner, or why not.
 std::pair<game::Ref, std::optional<std::string>> AlongsideStart(Object *system, Object *player, Hex beside, Hex target,
-                                                               const std::optional<std::string> &ownResult,
-                                                               std::optional<int> ownFinishTicks, bool ownStarted,
-                                                               int ownCost);
+                                                                const std::optional<std::string> &ownResult,
+                                                                std::optional<int> ownFinishTicks, bool ownStarted,
+                                                                int ownCost);
 // The account's scanner next to the hex that is scanning another hex, or null.
 Object *BusyScannerNextTo(Object *system, int64_t playerId, Object *sector);
 // The account's scanner next to the hex that is still being built or upgraded, with the seconds it has left.
@@ -236,7 +236,8 @@ struct ScanProgress {
     };
     std::vector<Window> Windows(int span) const;
     // Each entry: none for no, or the value (0 free, crystals, or one of the negative constants above).
-    std::optional<std::vector<std::optional<int>>> ReachAround(utc::Time now, const std::function<int(int)> &crystalsFor,
+    std::optional<std::vector<std::optional<int>>> ReachAround(utc::Time now,
+                                                               const std::function<int(int)> &crystalsFor,
                                                                int span) const;
     std::optional<std::vector<std::optional<int>>> ReachWithLevers(utc::Time now,
                                                                    const std::function<int(int)> &crystalsFor,

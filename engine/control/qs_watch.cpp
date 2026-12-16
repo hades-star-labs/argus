@@ -70,8 +70,9 @@ Json ReadJson(const fs::path &path) {
 int64_t PlayerIdOf(const Json &player) { return player.is_object() ? player.at("id").get<int64_t>() : 0; }
 
 auto Identity(const Json &entry) {
-    return std::make_tuple(entry.at("type").get<std::string>(), entry.at("time").get<int>(), PlayerIdOf(entry.at("player")),
-                           PlayerIdOf(entry.at("player2")), entry.at("object").get<int>(), entry.at("data").get<int>());
+    return std::make_tuple(entry.at("type").get<std::string>(), entry.at("time").get<int>(),
+                           PlayerIdOf(entry.at("player")), PlayerIdOf(entry.at("player2")),
+                           entry.at("object").get<int>(), entry.at("data").get<int>());
 }
 
 // Writes the document and adds the log, and the kills and losses seen since the last write, to the flare-up's
@@ -79,15 +80,15 @@ auto Identity(const Json &entry) {
 bool Record(game::Object *system, const std::string &outFolder, const std::string &sessionFolder, Json &kills,
             Ended &ended) {
     Json state = qs_view::State(system);
-    ended.timers = std::pair(state.at("timers").at("ticksToReveal").get<int>(), state.at("timers").at("ticksToConceal").get<int>());
+    ended.timers = std::pair(state.at("timers").at("ticksToReveal").get<int>(),
+                             state.at("timers").at("ticksToConceal").get<int>());
     ended.timersAt = utc::Now();
     utc::Time now = utc::Now();
     std::optional<std::string> flare = FlareKey(state, now);
-    WriteJson(fs::path(outFolder) / "live" / "qs.json",
-              {{"updated", utc::UnixMilliseconds(now)},
-               {"session", fs::path(sessionFolder).filename().string()},
-               {"flare", flare ? Json(*flare) : Json()},
-               {"state", state}});
+    WriteJson(fs::path(outFolder) / "live" / "qs.json", {{"updated", utc::UnixMilliseconds(now)},
+                                                         {"session", fs::path(sessionFolder).filename().string()},
+                                                         {"flare", flare ? Json(*flare) : Json()},
+                                                         {"state", state}});
     // Every player seen, kept for good: older recordings name players without ids or Red Star levels.
     fs::path registerPath = fs::path(outFolder) / "qs" / "players.json";
     Json players = MergePlayers(ReadJson(registerPath), state.at("players"), utc::UnixSeconds(now));
@@ -115,14 +116,15 @@ bool Record(game::Object *system, const std::string &outFolder, const std::strin
     }
     // The flare-up's end as the timer gives it, when this watch first saw it, its log, the kills, losses, jumps and
     // refreshes seen, the damage per player, and the last document.
-    WriteJson(kept, {{"flare", *flare},
-                     {"updated", utc::UnixMilliseconds(now)},
-                     {"end", utc::UnixSeconds(now) + state.at("timers").at("ticksToConceal").get<int>() / TicksPerSecond},
-                     {"first", had ? before.at("first") : Json(utc::UnixSeconds(now))},
-                     {"log", entries},
-                     {"events", events},
-                     {"damage", totals},
-                     {"last", state}});
+    WriteJson(kept,
+              {{"flare", *flare},
+               {"updated", utc::UnixMilliseconds(now)},
+               {"end", utc::UnixSeconds(now) + state.at("timers").at("ticksToConceal").get<int>() / TicksPerSecond},
+               {"first", had ? before.at("first") : Json(utc::UnixSeconds(now))},
+               {"log", entries},
+               {"events", events},
+               {"damage", totals},
+               {"last", state}});
     return true;
 }
 
@@ -186,9 +188,12 @@ Ended Watch(const std::string &state, const std::string &outFolder, int number, 
         return {1, false, false, std::nullopt, std::nullopt};
     }
     std::string tables = KeepTables(state, outFolder);
-    Session session((fs::path(outFolder) / ("session-" + UtcNow("%Y%m%d-%H%M%S") + (peek ? "-qspeek-" : "-qs-") + std::to_string(number))).string());
-    session.Note(std::string(peek ? "watcher Quantum Star peek" : "watcher Quantum Star watch until " + utc::Iso(until)) +
-                 "; data tables in " + tables);
+    Session session((fs::path(outFolder) /
+                     ("session-" + UtcNow("%Y%m%d-%H%M%S") + (peek ? "-qspeek-" : "-qs-") + std::to_string(number)))
+                        .string());
+    session.Note(
+        std::string(peek ? "watcher Quantum Star peek" : "watcher Quantum Star watch until " + utc::Iso(until)) +
+        "; data tables in " + tables);
     // Watch only: no command to the home star or any other.
     tap::SetHomeStarCommandTypes({});
     tap::Begin(&session, Password(accounts.Get()));
@@ -220,7 +225,8 @@ Ended Watch(const std::string &state, const std::string &outFolder, int number, 
     qs_view::KillTracker tracker;
     Json kills = Json::array();
     std::optional<Seconds> lastTrack;
-    while (!stopping && !callbacks.LostReason() && !callbacks.ReloadRequested() && utc::Now() < until && !flareOver && !peeked) {
+    while (!stopping && !callbacks.LostReason() && !callbacks.ReloadRequested() && utc::Now() < until && !flareOver &&
+           !peeked) {
         ticker.Step();
         Seconds now = ticker.Elapsed();
         if (callbacks.LoggedIn() && !loggedInAt) loggedInAt = now;
@@ -243,7 +249,8 @@ Ended Watch(const std::string &state, const std::string &outFolder, int number, 
             log::Line("the Quantum Star did not open within " + std::to_string((int)VisitTimeout.count()) + " s");
         }
         bool needStatus = !callbacks.StatusReceived() || target == 0;
-        if (needStatus && loggedInAt && now - *loggedInAt > StatusWait && (!lastAsk || now - *lastAsk > StatusAskEvery)) {
+        if (needStatus && loggedInAt && now - *loggedInAt > StatusWait &&
+            (!lastAsk || now - *lastAsk > StatusAskEvery)) {
             lastAsk = now;
             Send(app.Get(), NewMessage(messages::AskForWhiteStarStatus));
         }
@@ -285,7 +292,8 @@ Ended Watch(const std::string &state, const std::string &outFolder, int number, 
                 sawFlare = sawFlare || flare;
                 writeFailures = 0;
             } catch (const std::exception &error) {
-                if (++writeFailures <= 5) log::Line(std::string("LOCAL: the Quantum Star document was not written: ") + error.what());
+                if (++writeFailures <= 5)
+                    log::Line(std::string("LOCAL: the Quantum Star document was not written: ") + error.what());
             }
         }
         ::hades::game::Sleep(5ms);
@@ -294,9 +302,9 @@ Ended Watch(const std::string &state, const std::string &outFolder, int number, 
     qs_view::Count(false);
     std::optional<int> reason = callbacks.LostReason();
     bool reload = !reason && callbacks.ReloadRequested();
-    session.Note(stopping ? "watch stopped"
-                 : reason ? "connection lost: " + program::Describe(reason)
-                 : reload ? "client restarting for new data tables"
+    session.Note(stopping    ? "watch stopped"
+                 : reason    ? "connection lost: " + program::Describe(reason)
+                 : reload    ? "client restarting for new data tables"
                  : flareOver ? "the flare-up ended"
                  : peeked    ? "the timers were read"
                              : "the watch's time is up");

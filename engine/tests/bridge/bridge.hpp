@@ -36,10 +36,12 @@ struct CustomClass {
 // An override, by its method's name: the code bridge.cpp calls with the object as `this`.
 void Register(const char *name, void *code);
 
-template <auto M> struct CustomMethod;
+template <auto M>
+struct CustomMethod;
 
 // An instance method: kept by name, called through a function taking the object first.
-template <typename C, typename R, typename... A, R (C::*M)(A...)> struct CustomMethod<M> {
+template <typename C, typename R, typename... A, R (C::*M)(A...)>
+struct CustomMethod<M> {
     static R Call(game::Object *self, A... arguments) { return (static_cast<C *>(self)->*M)(arguments...); }
     explicit CustomMethod(const char *name) : myInfo(reinterpret_cast<const game::MethodInfo *>(&Call)) {
         Register(name, reinterpret_cast<void *>(&Call));
@@ -48,7 +50,8 @@ template <typename C, typename R, typename... A, R (C::*M)(A...)> struct CustomM
 };
 
 // A static method: its own code (a delegate's target is passed first and not read).
-template <typename R, typename... A, R (*F)(A...)> struct CustomMethod<F> {
+template <typename R, typename... A, R (*F)(A...)>
+struct CustomMethod<F> {
     explicit CustomMethod(const char *) : myInfo(reinterpret_cast<const game::MethodInfo *>(F)) {}
     const game::MethodInfo *myInfo;
 };
@@ -64,26 +67,53 @@ using Class = hades::game::Class;
 using MethodBase = hades::game::MethodBase;
 
 struct CompileTimeClassBuilder {
-    CompileTimeClassBuilder(const char *space, const char *name, const char *assembly) : description{space, name, assembly} {}
+    CompileTimeClassBuilder(const char *space, const char *name, const char *assembly)
+        : description{space, name, assembly} {}
     hades::bnm_bridge::ClassDescription Build() const { return description; }
     hades::bnm_bridge::ClassDescription description;
 };
 
 namespace Defaults {
 namespace detail {
-template <typename T> const char *Name();
-template <> inline const char *Name<void>() { return "Void"; }
-template <> inline const char *Name<bool>() { return "Boolean"; }
-template <> inline const char *Name<uint8_t>() { return "Byte"; }
-template <> inline const char *Name<int16_t>() { return "Int16"; }
-template <> inline const char *Name<int>() { return "Int32"; }
-template <> inline const char *Name<int64_t>() { return "Int64"; }
-template <> inline const char *Name<float>() { return "Single"; }
-template <> inline const char *Name<double>() { return "Double"; }
+template <typename T>
+const char *Name();
+template <>
+inline const char *Name<void>() {
+    return "Void";
+}
+template <>
+inline const char *Name<bool>() {
+    return "Boolean";
+}
+template <>
+inline const char *Name<uint8_t>() {
+    return "Byte";
+}
+template <>
+inline const char *Name<int16_t>() {
+    return "Int16";
+}
+template <>
+inline const char *Name<int>() {
+    return "Int32";
+}
+template <>
+inline const char *Name<int64_t>() {
+    return "Int64";
+}
+template <>
+inline const char *Name<float>() {
+    return "Single";
+}
+template <>
+inline const char *Name<double>() {
+    return "Double";
+}
 }  // namespace detail
 
 // The System type for a C++ one, as BNM::Defaults::Get<T>().
-template <typename T> Class Get() {
+template <typename T>
+Class Get() {
     static const hades::game::ClassName name{"mscorlib", "System", detail::Name<T>()};
     return name.Get();
 }
@@ -91,10 +121,12 @@ template <typename T> Class Get() {
 
 }  // namespace BNM
 
-#define BNM_CustomClass(_class_, _own_, _base_, ...)                                                                   \
-    using BnmBridgeSelf = _class_;                                                                                     \
+#define BNM_CustomClass(_class_, _own_, _base_, ...) \
+    using BnmBridgeSelf = _class_;                   \
     static inline const ::hades::bnm_bridge::CustomClass BNMCustomClass { _own_, _base_ }
-#define BNM_CustomMethod(_method_, _static_, _returns_, _name_, ...)                                                   \
-    static inline const ::hades::bnm_bridge::CustomMethod<&BnmBridgeSelf::_method_> BNMCustomMethod_##_method_ { _name_ }
+#define BNM_CustomMethod(_method_, _static_, _returns_, _name_, ...)                                             \
+    static inline const ::hades::bnm_bridge::CustomMethod<&BnmBridgeSelf::_method_> BNMCustomMethod_##_method_ { \
+        _name_                                                                                                   \
+    }
 // On IL2CPP, a check that an override found its game method; here the overrides are called by name (bridge.cpp).
 #define HADES_OVERRIDE(_class_, _method_) static_assert(true)

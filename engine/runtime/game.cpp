@@ -40,15 +40,15 @@ struct FieldEntry {
 };
 
 struct Index {
-    std::unordered_map<std::string, uintptr_t> types;      // full name -> MethodTable (virtual address)
-    std::unordered_map<uintptr_t, std::string> typeNames;  // MethodTable (virtual address) -> full name
+    std::unordered_map<std::string, uintptr_t> types;                   // full name -> MethodTable (virtual address)
+    std::unordered_map<uintptr_t, std::string> typeNames;               // MethodTable (virtual address) -> full name
     std::unordered_map<std::string, std::vector<MethodEntry>> methods;  // by declaring type
     std::map<std::pair<std::string, std::string>, FieldEntry> fields;
     std::map<std::pair<std::string, std::string>, int64_t> constants;
     std::map<std::pair<std::string, int64_t>, std::string> enumNames;
     std::unordered_map<std::string, uintptr_t> helpers;
     std::unordered_map<std::string, std::pair<uintptr_t, uintptr_t>> generics;  // instantiation -> (MT, empty items)
-    std::vector<std::pair<uintptr_t, std::string>> code;  // sorted by address, for NameOfCode
+    std::vector<std::pair<uintptr_t, std::string>> code;                        // sorted by address, for NameOfCode
     // by declaring type: each declared method's name and parameter types, compiled or not (D lines)
     std::unordered_map<std::string, std::vector<std::pair<std::string, std::vector<std::string>>>> declared;
     std::unordered_map<std::string, uintptr_t> staticsBases;  // by type: its non-GC statics base (S lines)
@@ -102,7 +102,8 @@ void LoadIndex(const std::string &path) {
                 break;
             }
             case 'M': {
-                MethodEntry entry{std::stoull(c[1], nullptr, 16), c[2] == "1", c[4], Parameters(c[5]), c.size() > 6 ? c[6] : ""};
+                MethodEntry entry{std::stoull(c[1], nullptr, 16), c[2] == "1", c[4], Parameters(c[5]),
+                                  c.size() > 6 ? c[6] : ""};
                 index.code.emplace_back(entry.address, c[3] + "." + c[4]);
                 index.methods[c[3]].push_back(std::move(entry));
                 break;
@@ -129,7 +130,8 @@ void LoadIndex(const std::string &path) {
                 break;
             }
             case 'G':
-                index.generics.emplace(c[1], std::make_pair(std::stoull(c[2], nullptr, 16), std::stoull(c[3], nullptr, 16)));
+                index.generics.emplace(c[1],
+                                       std::make_pair(std::stoull(c[2], nullptr, 16), std::stoull(c[3], nullptr, 16)));
                 index.typeNames.emplace(std::stoull(c[2], nullptr, 16), c[1]);
                 break;
             case 'S':
@@ -153,7 +155,10 @@ uintptr_t Helper(const char *name) {
     return found->second;
 }
 
-template <typename T> T At(uintptr_t address) { return reinterpret_cast<T>(base + address); }
+template <typename T>
+T At(uintptr_t address) {
+    return reinterpret_cast<T>(base + address);
+}
 
 // ---- MethodTables ---------------------------------------------------------------------------------------------------
 
@@ -189,7 +194,6 @@ ClassInfo *TypeInfo(const std::string &name) {
 // ---- Calls into the runtime -----------------------------------------------------------------------------------------
 
 thread_local int depth = 0;
-
 
 // The runtime's Thread for this thread (its TLS block), and whether it is attached and in managed mode: attached is
 // flag bit 0 at 64, managed mode has no transition frame at 72 (RhpReversePInvoke, 66253 0xcfad08).
@@ -227,8 +231,9 @@ void Report(int signal, siginfo_t *, void *context) {
     uintptr_t fp = uc->uc_mcontext.regs[29];
     std::string text = "game runtime stopped the process (signal " + std::to_string(signal) + "); stack:\n";
     char registers[160];
-    std::snprintf(registers, sizeof registers, "  x0 %#llx x1 %#llx x2 %#llx lr %s\n", (unsigned long long)uc->uc_mcontext.regs[0],
-                  (unsigned long long)uc->uc_mcontext.regs[1], (unsigned long long)uc->uc_mcontext.regs[2], NameOfCode(uc->uc_mcontext.regs[30]).c_str());
+    std::snprintf(registers, sizeof registers, "  x0 %#llx x1 %#llx x2 %#llx lr %s\n",
+                  (unsigned long long)uc->uc_mcontext.regs[0], (unsigned long long)uc->uc_mcontext.regs[1],
+                  (unsigned long long)uc->uc_mcontext.regs[2], NameOfCode(uc->uc_mcontext.regs[30]).c_str());
     text += registers;
     text += "  " + NameOfCode(uc->uc_mcontext.pc) + "\n";
     for (int i = 0; i < 64 && fp; i++) {
@@ -248,10 +253,22 @@ void Report(int signal, siginfo_t *, void *context) {
 void ReportUnhandledExceptions();
 
 struct Names {
-    static std::vector<ClassName *> &Classes() { static std::vector<ClassName *> list; return list; }
-    static std::vector<MethodName *> &Methods() { static std::vector<MethodName *> list; return list; }
-    static std::vector<FieldName *> &Fields() { static std::vector<FieldName *> list; return list; }
-    static std::recursive_mutex &Lock() { static std::recursive_mutex lock; return lock; }
+    static std::vector<ClassName *> &Classes() {
+        static std::vector<ClassName *> list;
+        return list;
+    }
+    static std::vector<MethodName *> &Methods() {
+        static std::vector<MethodName *> list;
+        return list;
+    }
+    static std::vector<FieldName *> &Fields() {
+        static std::vector<FieldName *> list;
+        return list;
+    }
+    static std::recursive_mutex &Lock() {
+        static std::recursive_mutex lock;
+        return lock;
+    }
 
     static bool Resolve(const ClassName &name) {
         LockGuard guard(Lock());
@@ -290,7 +307,8 @@ struct Names {
                 } else if ((int)entry.parameters.size() != name.parameters_) {
                     continue;
                 }
-                if (std::none_of(matches.begin(), matches.end(), [&](const MethodEntry *m) { return m->address == entry.address; })) {
+                if (std::none_of(matches.begin(), matches.end(),
+                                 [&](const MethodEntry *m) { return m->address == entry.address; })) {
                     matches.push_back(&entry);
                 }
             }
@@ -316,9 +334,12 @@ struct Names {
         }
         if (matches.size() == 1 && declared <= 1) return matches[0];
         if (why) {
-            if (matches.size() > 1 || declared > 1) *why = "it is ambiguous";
-            else if (declared == 1) *why = "the build has no compiled code for it under that name";
-            else *why = "not found";
+            if (matches.size() > 1 || declared > 1)
+                *why = "it is ambiguous";
+            else if (declared == 1)
+                *why = "the build has no compiled code for it under that name";
+            else
+                *why = "not found";
         }
         return nullptr;
     }
@@ -340,7 +361,8 @@ struct Names {
         auto only = [&](const char *parameter) {
             return name.parameterTypes_.size() == 1 && Normal(name.parameterTypes_[0]) == Normal(parameter);
         };
-        if (type == "System.Threading.Thread" && none && method == "Join") return reinterpret_cast<void *>(&JoinForever);
+        if (type == "System.Threading.Thread" && none && method == "Join")
+            return reinterpret_cast<void *>(&JoinForever);
         if (type == "System.Threading.Thread" && none && method == "Start") {
             for (const MethodEntry &entry : index.methods[type]) {
                 if (entry.name == "StartCore" && entry.parameters.empty()) return At<void *>(entry.address);
@@ -412,11 +434,13 @@ struct Names {
 
 std::vector<std::string> missing;
 
-ClassName::ClassName(const char *assembly, const char *space, const char *name) : assembly_(assembly), space_(space), name_(name) {
+ClassName::ClassName(const char *assembly, const char *space, const char *name)
+    : assembly_(assembly), space_(space), name_(name) {
     LockGuard guard(Names::Lock());
     Names::Classes().push_back(this);
 }
-ClassName::ClassName(const ClassName &outer, const char *name) : outer_(&outer), assembly_(""), space_(""), name_(name) {
+ClassName::ClassName(const ClassName &outer, const char *name)
+    : outer_(&outer), assembly_(""), space_(""), name_(name) {
     LockGuard guard(Names::Lock());
     Names::Classes().push_back(this);
 }
@@ -579,7 +603,8 @@ Class Class::Instantiate(const std::vector<Class> &arguments) const {
     LockGuard guard(foundLock);
     auto known = index.generics.find(name);
     if (known != index.generics.end()) return Class(At<ClassInfo *>(known->second.first));
-    if (arguments.size() != 1) throw LayerError("the index has no " + name + " (only one-argument ones are searched for)");
+    if (arguments.size() != 1)
+        throw LayerError("the index has no " + name + " (only one-argument ones are searched for)");
     uintptr_t wanted = reinterpret_cast<uintptr_t>(arguments[0].info_);
     for (const auto &[templateName, entry] : index.generics) {
         if (templateName.compare(0, definition_.size() + 1, definition_ + "<") != 0) continue;
@@ -598,8 +623,9 @@ Class Class::Instantiate(const std::vector<Class> &arguments) const {
         Segment segment = SegmentOf(entry.first + reinterpret_cast<uintptr_t>(base));
         for (uintptr_t c = segment.start; c + 0x200 < segment.end; c += 8) {
             auto *candidate = reinterpret_cast<const MethodTableView *>(c);
-            if (candidate->flags != p->flags || candidate->baseSize != p->baseSize || candidate->related != p->related ||
-                candidate->vtableSlots != p->vtableSlots || candidate->interfaces != p->interfaces) {
+            if (candidate->flags != p->flags || candidate->baseSize != p->baseSize ||
+                candidate->related != p->related || candidate->vtableSlots != p->vtableSlots ||
+                candidate->interfaces != p->interfaces) {
                 continue;
             }
             uintptr_t optional = OptionalFields(reinterpret_cast<const ClassInfo *>(c));
@@ -738,7 +764,8 @@ MethodBase MethodBase::GetGeneric(const std::vector<Class> &) const {
                      ": NativeAOT compiled generic methods ahead of time only; none is instantiated at run time");
 }
 
-MethodName::MethodName(const ClassName &owner, const char *name, int parameters) : owner_(owner), name_(name), parameters_(parameters) {
+MethodName::MethodName(const ClassName &owner, const char *name, int parameters)
+    : owner_(owner), name_(name), parameters_(parameters) {
     LockGuard guard(Names::Lock());
     Names::Methods().push_back(this);
 }
@@ -802,9 +829,9 @@ void FieldName::CheckWidth(size_t size, bool pointer) const {
     auto primitive = primitives.find(type_);
     if (primitive != primitives.end()) {
         expected = primitive->second;
-    } else if (type_ == "System.String" || type_ == "System.Object" || type_.back() == ']' ||
-               [&] {
-                   for (const char *collection : {"List`1<", "Dictionary`2<", "HashSet`1<", "SortedList`2<", "Queue`1<", "Stack`1<"}) {
+    } else if (type_ == "System.String" || type_ == "System.Object" || type_.back() == ']' || [&] {
+                   for (const char *collection :
+                        {"List`1<", "Dictionary`2<", "HashSet`1<", "SortedList`2<", "Queue`1<", "Stack`1<"}) {
                        if (type_.rfind(std::string("System.Collections.Generic.") + collection, 0) == 0) return true;
                    }
                    return false;
@@ -909,11 +936,14 @@ void Start(const std::string &library, const std::string &indexPath) {
     std::set<const ClassName *> reached;
     for (MethodName *name : Names::Methods()) {
         std::string why = Names::Resolve(*name);
-        if (!why.empty()) missing.push_back("method " + name->Describe() + ": " + why);
-        else reached.insert(&name->Owner());
+        if (!why.empty())
+            missing.push_back("method " + name->Describe() + ": " + why);
+        else
+            reached.insert(&name->Owner());
     }
     for (ClassName *name : Names::Classes()) {
-        if (!Names::Resolve(*name) && !reached.count(name)) missing.insert(missing.begin(), "class " + name->FullName());
+        if (!Names::Resolve(*name) && !reached.count(name))
+            missing.insert(missing.begin(), "class " + name->FullName());
     }
     for (FieldName *name : Names::Fields()) {
         std::string why = Names::Resolve(*name);
@@ -924,7 +954,6 @@ void Start(const std::string &library, const std::string &indexPath) {
 }
 
 std::vector<std::string> MissingNames() { return missing; }
-
 
 // A game exception that reaches this program's frames stops the process here (EH.UnhandledExceptionFailFastViaClasslib,
 // on its way to the abort Report names the stack of): the exception's class and message are written first. Reading
@@ -960,7 +989,8 @@ void FailFastHook(int32_t reason, Object *exception, void *address, void *info) 
 void *originalViaClasslib = nullptr, *originalRuntimeFailFast = nullptr;
 void ViaClasslibHook(int32_t reason, Object *exception, void *address) {
     WriteUnhandled(reason, exception);
-    [[clang::musttail]] return reinterpret_cast<void (*)(int32_t, Object *, void *)>(originalViaClasslib)(reason, exception, address);
+    [[clang::musttail]] return reinterpret_cast<void (*)(int32_t, Object *, void *)>(originalViaClasslib)(
+        reason, exception, address);
 }
 void RuntimeFailFastHook(int32_t reason, Object *exception, void *address, void *context) {
     WriteUnhandled(reason, exception);
@@ -978,7 +1008,8 @@ void WriteClientLog(String *line) {
 }
 void AddLogHook(Object *app, String *line, const MethodInfo *method) {
     WriteClientLog(line);
-    [[clang::musttail]] return reinterpret_cast<void (*)(Object *, String *, const MethodInfo *)>(originalAddLog)(app, line, method);
+    [[clang::musttail]] return reinterpret_cast<void (*)(Object *, String *, const MethodInfo *)>(originalAddLog)(
+        app, line, method);
 }
 
 void ReportUnhandledExceptions() {
@@ -1052,7 +1083,9 @@ Handle &Handle::operator=(Handle &&other) noexcept {
     }
     return *this;
 }
-Handle::~Handle() { if (handle_) FreeHandle(handle_); }
+Handle::~Handle() {
+    if (handle_) FreeHandle(handle_);
+}
 Object *Handle::Get() const { return Target(handle_); }
 
 WeakHandle::WeakHandle(Object *object) : handle_(object ? NewHandle(object, Weak) : 0) {}
@@ -1063,7 +1096,9 @@ WeakHandle &WeakHandle::operator=(WeakHandle &&other) noexcept {
     }
     return *this;
 }
-WeakHandle::~WeakHandle() { if (handle_) FreeHandle(handle_); }
+WeakHandle::~WeakHandle() {
+    if (handle_) FreeHandle(handle_);
+}
 Object *WeakHandle::Get() const {
     Entered inside;
     return Target(handle_);
@@ -1175,7 +1210,8 @@ String *NewString(std::string_view text) {
     }
     Entered inside;
     // RhNewString, not RhpNewArray: a string's size is not an array's (index.py).
-    auto *made = At<String *(*)(ClassInfo *, intptr_t)>(Helper("RhNewString"))(StringClass.Info(), (intptr_t)wide.size());
+    auto *made =
+        At<String *(*)(ClassInfo *, intptr_t)>(Helper("RhNewString"))(StringClass.Info(), (intptr_t)wide.size());
     if (!made) throw LayerError("could not make a string");
     std::memcpy(made->chars, wide.data(), wide.size() * sizeof(char16_t));
     return made;
@@ -1214,7 +1250,8 @@ std::string Text(String *text) {
 
 ByteArray *NewBytes(const void *data, size_t size) {
     Entered inside;
-    auto *array = At<ByteArray *(*)(ClassInfo *, intptr_t)>(Helper("RhpNewArray"))(At<ClassInfo *>(Helper("ByteArrayType")), (intptr_t)size);
+    auto *array = At<ByteArray *(*)(ClassInfo *, intptr_t)>(Helper("RhpNewArray"))(
+        At<ClassInfo *>(Helper("ByteArrayType")), (intptr_t)size);
     if (!array) throw LayerError("could not make a byte array");
     if (size) std::memcpy(array->m_Items, data, size);
     return array;
@@ -1316,9 +1353,11 @@ namespace {
 const ClassName MemoryStream{"mscorlib", "System.IO", "MemoryStream"};
 // The trimmer kept only the constructors the game calls itself: (buffer, index, count, writable, publiclyVisible),
 // (stream, encoding, leaveOpen).
-const MethodName StreamOverBytes{MemoryStream, ".ctor", {"System.Byte[]", "System.Int32", "System.Int32", "System.Boolean", "System.Boolean"}};
+const MethodName StreamOverBytes{
+    MemoryStream, ".ctor", {"System.Byte[]", "System.Int32", "System.Int32", "System.Boolean", "System.Boolean"}};
 const ClassName BinaryReader{"mscorlib", "System.IO", "BinaryReader"};
-const MethodName ReaderOverStream{BinaryReader, ".ctor", {"System.IO.Stream", "System.Text.Encoding", "System.Boolean"}};
+const MethodName ReaderOverStream{
+    BinaryReader, ".ctor", {"System.IO.Stream", "System.Text.Encoding", "System.Boolean"}};
 
 // The encoding the game's own readers get (LogicCarrierAIHandler.LoadFromFB's): a static, after its class's static
 // constructor has run.
@@ -1392,8 +1431,8 @@ Object *NewIntList(const std::vector<int> &values) {
     }
     Entered inside;
     auto *made = At<List<Object *> *(*)(ClassInfo *)>(Helper("RhpNewFast"))(At<ClassInfo *>(list->second.first));
-    auto *items = At<Array<int32_t> *(*)(ClassInfo *, intptr_t)>(Helper("RhpNewArray"))(At<ClassInfo *>(array->second.first),
-                                                                                         (intptr_t)values.size());
+    auto *items = At<Array<int32_t> *(*)(ClassInfo *, intptr_t)>(Helper("RhpNewArray"))(
+        At<ClassInfo *>(array->second.first), (intptr_t)values.size());
     if (!made || !items) throw LayerError("could not make a list of ints");
     if (!values.empty()) std::memcpy(items->m_Items, values.data(), values.size() * sizeof(int32_t));
     FieldName::AssignReference((Object **)&made->items, (Object *)items);
@@ -1454,7 +1493,8 @@ namespace {
 const ClassName SystemObject{"mscorlib", "System", "Object"};
 const ClassName SystemDelegate{"mscorlib", "System", "Delegate"};
 // What the game's code calls after allocating a delegate (its delegate initialiser stubs, 66253 0xcbb978).
-const MethodName InitializeClosedInstance{SystemDelegate, "InitializeClosedInstance", {"System.Object", "System.IntPtr"}};
+const MethodName InitializeClosedInstance{
+    SystemDelegate, "InitializeClosedInstance", {"System.Object", "System.IntPtr"}};
 
 ClassInfo *TypeOrInstantiation(const std::string &type) {
     if (ClassInfo *info = TypeInfo(type)) return info;
@@ -1489,17 +1529,20 @@ int SlotOf(const ClassName &base, const Override &method) {
         if (!codes.empty()) derived.emplace_back(View(info), std::move(codes));
     }
     if (own.empty() && derived.empty()) {
-        throw LayerError("neither " + base.FullName() + " nor a class of the game derived from it has code for " + method.method);
+        throw LayerError("neither " + base.FullName() + " nor a class of the game derived from it has code for " +
+                         method.method);
     }
     std::vector<int> slots;
     for (int slot = 0; slot < mt->vtableSlots; slot++) {
         if (!own.empty() && !own.count(mt->vtable[slot])) continue;
         bool all = true;
-        for (const auto &[other, codes] : derived) all = all && slot < other->vtableSlots && codes.count(other->vtable[slot]);
+        for (const auto &[other, codes] : derived)
+            all = all && slot < other->vtableSlots && codes.count(other->vtable[slot]);
         if (all) slots.push_back(slot);
     }
     if (slots.size() != 1) {
-        throw LayerError(std::to_string(slots.size()) + " vtable slots of " + base.FullName() + " could be " + method.method);
+        throw LayerError(std::to_string(slots.size()) + " vtable slots of " + base.FullName() + " could be " +
+                         method.method);
     }
     return slots[0];
 }

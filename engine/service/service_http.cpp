@@ -1,12 +1,12 @@
 // The service's two HTTP sides. Both listen on every address inside the container; the container publishes them to
 // 127.0.0.1 only.
 // - The API (--api): requests as JSON, answers as JSON. GET /api/status; POST and DELETE /api/scan; POST /api/duties;
-//   POST and DELETE /api/pause; POST and DELETE /api/quantum; POST /api/force; POST /api/update-ready; GET /api/log?since=<line>. POST /api/force
-//   (body: action mining, shipments or artifacts) is also on the viewer's port, for the overlay's buttons (home.js),
-//   so the page never calls across ports.
+//   POST and DELETE /api/pause; POST and DELETE /api/quantum; POST /api/force; POST /api/update-ready; GET
+//   /api/log?since=<line>. POST /api/force (body: action mining, shipments or artifacts) is also on the viewer's port,
+//   for the overlay's buttons (home.js), so the page never calls across ports.
 // - The viewer (--view): the home star viewer's page, scripts and art from the --viewer folder, and GET
-//   /api/home, the live home document (<out>/live/home.json): 204 when the page already has it (?file=&mtime=), else the document with X-Home-File and
-//   X-Home-Mtime.
+//   /api/home, the live home document (<out>/live/home.json): 204 when the page already has it (?file=&mtime=), else
+//   the document with X-Home-File and X-Home-Mtime.
 #include "home_live.hpp"
 #include "home_star.hpp"
 #include "program_parts.hpp"
@@ -37,12 +37,9 @@ using Handler = std::function<void(const httplib::Request &, httplib::Response &
 const std::regex ArtName(R"(^[A-Za-z0-9 _().,'+-]+$)");
 
 const std::map<std::string, std::pair<std::string, std::string>> ViewerFiles{
-    {"/", {"home.html", "text/html"}},
-    {"/home.js", {"home.js", "text/javascript"}},
-    {"/home.css", {"home.css", "text/css"}},
-    {"/viewer.js", {"viewer.js", "text/javascript"}},
-    {"/viewer.css", {"viewer.css", "text/css"}},
-    {"/art.json", {"art.json", "application/json"}},
+    {"/", {"home.html", "text/html"}},           {"/home.js", {"home.js", "text/javascript"}},
+    {"/home.css", {"home.css", "text/css"}},     {"/viewer.js", {"viewer.js", "text/javascript"}},
+    {"/viewer.css", {"viewer.css", "text/css"}}, {"/art.json", {"art.json", "application/json"}},
     {"/font.ttf", {"font.ttf", "font/ttf"}},
 };
 
@@ -84,9 +81,9 @@ std::optional<int> OptionalInt(const Json &body, const char *name) {
 std::string Duties() {
     ::hades::game::LockGuard guard(lock);
     auto onOff = [](bool on) { return on ? "on" : "off"; };
-    return std::string("mining ") + onOff(requests.Mining) + ", shipments " + onOff(requests.Shipments) +
-           ", drones " + onOff(requests.Drones) + ", research " + onOff(requests.Research) + ", " +
-           std::to_string(requests.Reserve) + " sector" + (requests.Reserve == 1 ? "" : "s") + " kept for speed-ups";
+    return std::string("mining ") + onOff(requests.Mining) + ", shipments " + onOff(requests.Shipments) + ", drones " +
+           onOff(requests.Drones) + ", research " + onOff(requests.Research) + ", " + std::to_string(requests.Reserve) +
+           " sector" + (requests.Reserve == 1 ? "" : "s") + " kept for speed-ups";
 }
 
 Json Status() {
@@ -142,8 +139,7 @@ void AskScan(httplib::Response &response, const ScanSettings &settings) {
     {
         ::hades::game::LockGuard guard(lock);
         if (requests.Scan) {
-            Send(response, 409,
-                 Error("a scan of hex " + std::to_string(requests.Scan->Hex) + " is asked for already"));
+            Send(response, 409, Error("a scan of hex " + std::to_string(requests.Scan->Hex) + " is asked for already"));
             return;
         }
         scan = std::make_shared<::hades::pilot::scan::ScanProgress>();
@@ -194,8 +190,7 @@ void Pause(httplib::Response &response, int minutes) {
         ::hades::game::LockGuard guard(lock);
         ::hades::game::LockGuard progressGuard(::hades::pilot::scan::progressLock);
         until = policy::PauseEnd(asked, requests.Scan && scan, scan ? scan->RollsAt : std::vector<Time>{},
-                                 scan ? scan->FinishAt : std::nullopt, now,
-                                 scan ? scan->ActionAt(now) : std::nullopt);
+                                 scan ? scan->FinishAt : std::nullopt, now, scan ? scan->ActionAt(now) : std::nullopt);
     }
     ChangeRequests([&](ServiceRequests &r) { r.PausedUntil = until; }, true);
     log::Line("service: paused until " + utc::HourMinute(until) + "Z" +
@@ -204,8 +199,8 @@ void Pause(httplib::Response &response, int minutes) {
 }
 
 // Whether a restart now would miss nothing: no visit under way or due outside a scan, no roll within
-// policy::UpdateMargin and no run flying. It answers at once; when not ready the answer says why and the caller asks again. When ready,
-// the service starts no login until the restart comes, or for HoldLongest at most.
+// policy::UpdateMargin and no run flying. It answers at once; when not ready the answer says why and the caller asks
+// again. When ready, the service starts no login until the restart comes, or for HoldLongest at most.
 void UpdateReady(httplib::Response &response) {
     std::vector<Time> rolls;
     bool visiting;
@@ -466,7 +461,8 @@ void Listen(int port, Handler handle) {
     server->Delete(".*", guarded);
     server->Patch(".*", guarded);
     server->Options(".*", guarded);
-    if (!server->bind_to_port("0.0.0.0", port)) throw std::runtime_error("could not listen on port " + std::to_string(port));
+    if (!server->bind_to_port("0.0.0.0", port))
+        throw std::runtime_error("could not listen on port " + std::to_string(port));
     std::thread([server] { server->listen_after_bind(); }).detach();
 }
 

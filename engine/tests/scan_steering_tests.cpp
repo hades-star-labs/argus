@@ -53,7 +53,8 @@ ScanProgress Progress(const Setup &setup) {
     return progress;
 }
 
-Reach ReachAround(const Setup &setup, utc::Time now, const std::function<int(int)> &crystalsFor = PerMinute, int span = 1) {
+Reach ReachAround(const Setup &setup, utc::Time now, const std::function<int(int)> &crystalsFor = PerMinute,
+                  int span = 1) {
     auto reach = Progress(setup).ReachAround(now, crystalsFor, span);
     REQUIRE(reach);
     return *reach;
@@ -78,9 +79,7 @@ const std::optional<int> None = std::nullopt;
 
 }  // namespace
 
-TEST_CASE("BeforeTheStartEveryCounterNearTheFinishIsFree") {
-    CHECK(ReachAround(Before(), Noted) == Reach{0, 0, 0});
-}
+TEST_CASE("BeforeTheStartEveryCounterNearTheFinishIsFree") { CHECK(ReachAround(Before(), Noted) == Reach{0, 0, 0}); }
 
 TEST_CASE("OnceAStartNowFinishesTooLateOneBackCostsCrystals") {
     // At 11:30 a 2 hour scan finishes by itself at 13:30, inside counter 103's window but 30 min 10 s after counter

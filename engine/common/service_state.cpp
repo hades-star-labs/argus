@@ -76,8 +76,10 @@ ScanSettings ScanSettingsFrom(const Json &json) {
     if (!json.is_object()) throw std::invalid_argument("a scan's settings are not an object");
     ScanSettings s;
     for (const auto &[name, value] : json.items()) {
-        if (name == "hex") s.Hex = ReadInt(value, name);
-        else if (name == "want") s.Want = ReadOptionalString(value, name);
+        if (name == "hex")
+            s.Hex = ReadInt(value, name);
+        else if (name == "want")
+            s.Want = ReadOptionalString(value, name);
         else if (name == "toward") {
             if (value.is_null()) {
                 s.Toward = std::nullopt;
@@ -85,21 +87,33 @@ ScanSettings ScanSettingsFrom(const Json &json) {
                 if (!value.is_array()) Wrong(name);
                 std::vector<std::string> toward;
                 for (const Json &item : value) {
-                    if (item.is_null()) toward.emplace_back();  // a null element reads as null in C#
-                    else if (item.is_string()) toward.push_back(item.get<std::string>());
-                    else Wrong(name);
+                    if (item.is_null())
+                        toward.emplace_back();  // a null element reads as null in C#
+                    else if (item.is_string())
+                        toward.push_back(item.get<std::string>());
+                    else
+                        Wrong(name);
                 }
                 s.Toward = toward;
             }
-        } else if (name == "wait") s.Wait = ReadInt(value, name);
-        else if (name == "maxCrystals") s.MaxCrystals = ReadInt(value, name);
-        else if (name == "counter") s.Counter = ReadOptionalInt(value, name);
-        else if (name == "face") s.Face = ReadBool(value, name);
-        else if (name == "smile") s.Smile = ReadBool(value, name);
-        else if (name == "allowPlanetArtifacts") s.AllowPlanetArtifacts = ReadBool(value, name);
-        else if (name == "mining") s.Mining = ReadBool(value, name);
-        else if (name == "dryRun") s.DryRun = ReadBool(value, name);
-        else if (name == "alongside") s.Alongside = ReadOptionalInt(value, name);
+        } else if (name == "wait")
+            s.Wait = ReadInt(value, name);
+        else if (name == "maxCrystals")
+            s.MaxCrystals = ReadInt(value, name);
+        else if (name == "counter")
+            s.Counter = ReadOptionalInt(value, name);
+        else if (name == "face")
+            s.Face = ReadBool(value, name);
+        else if (name == "smile")
+            s.Smile = ReadBool(value, name);
+        else if (name == "allowPlanetArtifacts")
+            s.AllowPlanetArtifacts = ReadBool(value, name);
+        else if (name == "mining")
+            s.Mining = ReadBool(value, name);
+        else if (name == "dryRun")
+            s.DryRun = ReadBool(value, name);
+        else if (name == "alongside")
+            s.Alongside = ReadOptionalInt(value, name);
     }
     return s;
 }
@@ -125,18 +139,30 @@ ServiceRequests ServiceRequestsFrom(const Json &json) {
     if (!json.is_object()) throw std::invalid_argument("the requests are not an object");
     ServiceRequests r;
     for (const auto &[name, value] : json.items()) {
-        if (name == "scan") r.Scan = value.is_null() ? std::nullopt : std::optional(ScanSettingsFrom(value));
-        else if (name == "mining") r.Mining = ReadBool(value, name);
-        else if (name == "shipments") r.Shipments = ReadBool(value, name);
-        else if (name == "drones") r.Drones = ReadBool(value, name);
-        else if (name == "research") r.Research = ReadBool(value, name);
-        else if (name == "reserve") r.Reserve = ReadInt(value, name);
-        else if (name == "pausedUntil") r.PausedUntil = ReadOptionalTime(value, name);
-        else if (name == "nextVisit") r.NextVisit = ReadOptionalTime(value, name);
-        else if (name == "quantumUntil") r.QuantumUntil = ReadOptionalTime(value, name);
-        else if (name == "flareStart") r.FlareStart = ReadOptionalTime(value, name);
-        else if (name == "flareEnd") r.FlareEnd = ReadOptionalTime(value, name);
-        else if (name == "flareReadAt") r.FlareReadAt = ReadOptionalTime(value, name);
+        if (name == "scan")
+            r.Scan = value.is_null() ? std::nullopt : std::optional(ScanSettingsFrom(value));
+        else if (name == "mining")
+            r.Mining = ReadBool(value, name);
+        else if (name == "shipments")
+            r.Shipments = ReadBool(value, name);
+        else if (name == "drones")
+            r.Drones = ReadBool(value, name);
+        else if (name == "research")
+            r.Research = ReadBool(value, name);
+        else if (name == "reserve")
+            r.Reserve = ReadInt(value, name);
+        else if (name == "pausedUntil")
+            r.PausedUntil = ReadOptionalTime(value, name);
+        else if (name == "nextVisit")
+            r.NextVisit = ReadOptionalTime(value, name);
+        else if (name == "quantumUntil")
+            r.QuantumUntil = ReadOptionalTime(value, name);
+        else if (name == "flareStart")
+            r.FlareStart = ReadOptionalTime(value, name);
+        else if (name == "flareEnd")
+            r.FlareEnd = ReadOptionalTime(value, name);
+        else if (name == "flareReadAt")
+            r.FlareReadAt = ReadOptionalTime(value, name);
     }
     return r;
 }
@@ -171,8 +197,7 @@ void ServiceRequests::Save(const std::string &path) const {
 
 namespace policy {
 
-Time ScanReturn(const std::vector<Time> &rollsAt, std::optional<Time> finishAt, Time now,
-                std::optional<Time> startAt) {
+Time ScanReturn(const std::vector<Time> &rollsAt, std::optional<Time> finishAt, Time now, std::optional<Time> startAt) {
     const Time never = Time::max();
     Time back = finishAt ? *finishAt - RevealLead : never;
     if (startAt && *startAt > now && *startAt - RollLead < back) back = *startAt - RollLead;
@@ -185,8 +210,8 @@ Time ScanReturn(const std::vector<Time> &rollsAt, std::optional<Time> finishAt, 
     return back < now ? now : back;
 }
 
-std::vector<std::pair<Time, Time>> PhoneWindows(const std::vector<Time> &points, std::optional<Time> finishAt,
-                                                Time now, Ticks shortest) {
+std::vector<std::pair<Time, Time>> PhoneWindows(const std::vector<Time> &points, std::optional<Time> finishAt, Time now,
+                                                Ticks shortest) {
     std::vector<Time> ahead;
     for (Time point : points) {
         if (point > now && std::find(ahead.begin(), ahead.end(), point) == ahead.end()) ahead.push_back(point);
@@ -216,11 +241,14 @@ Time NextVisit(Time now, Ticks regular, std::optional<Time> researchDone) {
     return researchDone && *researchDone > now && *researchDone < next ? *researchDone : next;
 }
 
-std::optional<Time> FlarePeekDue(std::optional<Time> start, std::optional<Time> end, std::optional<Time> readAt, Time now) {
+std::optional<Time> FlarePeekDue(std::optional<Time> start, std::optional<Time> end, std::optional<Time> readAt,
+                                 Time now) {
     if (!start || !end || !readAt || *end <= now) return now;
     if (*start <= now) return std::nullopt;
     Ticks away = *start - now;
-    Ticks every = away > utc::Minutes(36 * 60) ? utc::Minutes(12 * 60) : away > utc::Minutes(6 * 60) ? utc::Minutes(180) : utc::Minutes(60);
+    Ticks every = away > utc::Minutes(36 * 60)  ? utc::Minutes(12 * 60)
+                  : away > utc::Minutes(6 * 60) ? utc::Minutes(180)
+                                                : utc::Minutes(60);
     Time due = *readAt + every;
     return due < now ? now : due;
 }

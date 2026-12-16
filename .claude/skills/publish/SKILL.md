@@ -10,7 +10,7 @@ make check    # lint, known vulnerabilities, Go tests
 make scan     # the game's startup key, API keys and tokens, other players' names
 ```
 
-Also `make pilot-test` after a change in `engine/`, and `make dashboards-test` after one in `grafana/`.
+Also `make lint-cpp pilot-test` after a change in `engine/`, and `make dashboards-test` after one in `grafana/`.
 
 `make scan` gives names as player numbers only. Do not print a name to find out who it is: open the line. Allow a word
 (`internal/scan/scan.go`) only when it is the project's or the game's own. The scan does not recognise game code:

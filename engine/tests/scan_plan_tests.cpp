@@ -33,8 +33,8 @@ const game::MethodName FinishSectorReveal{LogicSectorScannerComponent, "FinishSe
 const game::ClassName LogicCerberusStation{"Logic", "Logic", "LogicCerberusStation"};
 const game::MethodName CreateNewRandom{pilot::names::LogicSolarSystem, "CreateNewRandom", 0};
 
-std::pair<bool, bool> MinerKeptAtWork(std::optional<int> target, bool started, int counter, const std::vector<int> &stopped,
-                                      int scanTicks, int earliestStart = 0,
+std::pair<bool, bool> MinerKeptAtWork(std::optional<int> target, bool started, int counter,
+                                      const std::vector<int> &stopped, int scanTicks, int earliestStart = 0,
                                       const std::optional<std::vector<int>> &mined = std::nullopt) {
     ScanPlan plan = scan::PlanMinedTo(target, [&](bool keepMining) {
         ScanPlan made;
@@ -77,7 +77,8 @@ bool StartsWith(const std::string &text, const std::string &start) { return text
 game::Handle Revealed(Object *system, Object *scanner, int q, int r, int rolls) {
     game::Handle copy(home_star::Copy(system));
     for (int i = 0; i < rolls; i++) game::Run<Object *>(CreateNewRandom, copy.Get());
-    Object *component = test::Component(test::StaticObject(copy.Get(), objects::ObjectId(scanner)), LogicSectorScannerComponent);
+    Object *component =
+        test::Component(test::StaticObject(copy.Get(), objects::ObjectId(scanner)), LogicSectorScannerComponent);
     ScanQ.Write<int>(component, q);
     ScanR.Write<int>(component, r);
     game::Run<void>(FinishSectorReveal, component);
@@ -133,8 +134,8 @@ TEST_CASE("Scan5PlanIsWhatHex4BecameADayLater") {
     auto setup = Prepare(test::Scan5, 4);
     auto [q, r] = test::Hex(4);
     auto toward = home_star::Toward(setup.login.system, q, r, {test::Hex(3), test::Hex(4), test::Hex(5)});
-    auto plan = Plan(setup.login.system, setup.scanner, 4, false, setup.scanTicks, 30 * 60 * Tps, 0, std::nullopt, toward,
-                     std::nullopt);
+    auto plan = Plan(setup.login.system, setup.scanner, 4, false, setup.scanTicks, 30 * 60 * Tps, 0, std::nullopt,
+                     toward, std::nullopt);
     CHECK(plan.Counter == 481764729);
     REQUIRE(plan.Chosen);
     CHECK(plan.Chosen->Rolls == 32);
@@ -145,8 +146,9 @@ TEST_CASE("Scan5PlanIsWhatHex4BecameADayLater") {
     REQUIRE(plan.Chosen->Distance);
     CHECK(std::nearbyint(*plan.Chosen->Distance) == 425);
     // The reveal of 15 November 2026 07:30:15Z logged exactly this as what hex 4 became.
-    CHECK(plan.Chosen->Result ==
-          "SL0_4, no planet, Blue Star anomaly; Blue Star anomaly 2725 at 88 degrees; first asteroid 1798 at 14 degrees");
+    CHECK(
+        plan.Chosen->Result ==
+        "SL0_4, no planet, Blue Star anomaly; Blue Star anomaly 2725 at 88 degrees; first asteroid 1798 at 14 degrees");
 }
 
 // With the scanner still being built, no option starts before it is done: a finish by itself comes no sooner than that
@@ -158,7 +160,8 @@ TEST_CASE("NoOptionStartsBeforeTheScannerIsReady") {
                      std::nullopt, std::nullopt, ready);
     REQUIRE(!plan.Options.empty());
     for (const auto &option : plan.Options) {
-        CHECK_MESSAGE(option.StartTick.value_or(0) >= ready, "start " << option.StartTick.value_or(-1) << " before " << ready);
+        CHECK_MESSAGE(option.StartTick.value_or(0) >= ready,
+                      "start " << option.StartTick.value_or(-1) << " before " << ready);
         if (option.LeftAlone) CHECK(option.FinishTick >= ready + setup.scanTicks);
         if (!option.LeftAlone) CHECK(option.StartTick == ready);
         CHECK(option.FinishTick >= ready);
@@ -187,8 +190,8 @@ TEST_CASE("TheScannerBeingBuiltNextToTheHexIsFound") {
 
 TEST_CASE("Scan6CandidatesMatchTheDryRun") {
     auto setup = Prepare(test::Scan6, 7);
-    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 720 * 60 * Tps, 0, std::string("gas_lv1"),
-                     std::nullopt, std::nullopt);
+    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 720 * 60 * Tps, 0,
+                     std::string("gas_lv1"), std::nullopt, std::nullopt);
     CHECK(plan.Counter == 481764769);
     CHECK(plan.RollTicks.size() == 27);
     std::map<int, std::string> byRolls;
@@ -199,7 +202,10 @@ TEST_CASE("Scan6CandidatesMatchTheDryRun") {
     CHECK(byRolls.at(0) == "SL1_2, no planet; first asteroid 1915 at 70 degrees");
     CHECK(byRolls.at(1) == "SL1_0, gas_lv1; gas_lv1 435 at 81 degrees; first asteroid 2727 at 116 degrees");
     CHECK(byRolls.at(2) == "SL1_0, gas_lv1; gas_lv1 980 at -59 degrees; first asteroid 2844 at -62 degrees");
-    CHECK(std::regex_match(byRolls.at(3), std::regex(R"(^SL1_1, no planet, 1 Cerberus base; Cerberus base 1253 at -?\d+ degrees; first asteroid 1863 at 11 degrees$)")));
+    CHECK(std::regex_match(
+        byRolls.at(3),
+        std::regex(
+            R"(^SL1_1, no planet, 1 Cerberus base; Cerberus base 1253 at -?\d+ degrees; first asteroid 1863 at 11 degrees$)")));
     CHECK(byRolls.at(9) == "SL1_0, gas_lv1; gas_lv1 325 at -89 degrees; first asteroid 2069 at 116 degrees");
     CHECK(byRolls.at(17) == "SL1_0, gas_lv1; gas_lv1 444 at -151 degrees; first asteroid 2023 at -148 degrees");
     CHECK(byRolls.at(23) == "SL1_0, gas_lv1; gas_lv1 282 at 69 degrees; first asteroid 2505 at 150 degrees");
@@ -210,8 +216,10 @@ TEST_CASE("WantEmptyHoldsOnlyTheSectorWithNoPlanetBaseOrAnomaly") {
     auto setup = Prepare(test::Scan6, 7);
     auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 720 * 60 * Tps, 0,
                      std::string(scan::EmptySector), std::nullopt, std::nullopt);
-    CHECK(std::any_of(plan.Options.begin(), plan.Options.end(), [](const auto &o) { return StartsWith(o.Result, "SL1_0,"); }));
-    CHECK(std::any_of(plan.Options.begin(), plan.Options.end(), [](const auto &o) { return StartsWith(o.Result, "SL1_1,"); }));
+    CHECK(std::any_of(plan.Options.begin(), plan.Options.end(),
+                      [](const auto &o) { return StartsWith(o.Result, "SL1_0,"); }));
+    CHECK(std::any_of(plan.Options.begin(), plan.Options.end(),
+                      [](const auto &o) { return StartsWith(o.Result, "SL1_1,"); }));
     for (const auto &option : plan.Options) CHECK(StartsWith(option.Result, "SL1_2, no planet;") == option.HasWanted);
     REQUIRE(plan.Chosen);
     CHECK(StartsWith(plan.Chosen->Result, "SL1_2, no planet;"));
@@ -223,8 +231,8 @@ TEST_CASE("BaseIsAimedAtAndDescribedWhenTheHexHasNoPlanet") {
     auto setup = Prepare(test::Scan6, 7);
     auto [q, r] = test::Hex(7);
     auto centre = test::Centre(setup.login.system, test::Sector(setup.login.system, q, r));
-    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 720 * 60 * Tps, 0, std::nullopt, centre,
-                     std::nullopt);
+    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 720 * 60 * Tps, 0, std::nullopt,
+                     centre, std::nullopt);
     auto withBase = std::find_if(plan.Options.begin(), plan.Options.end(), [](const auto &o) { return o.Rolls == 3; });
     REQUIRE(withBase != plan.Options.end());
     CHECK(StartsWith(withBase->Result, "SL1_1, no planet, 1 Cerberus base; Cerberus base "));
@@ -269,8 +277,8 @@ TEST_CASE("CounterValuesBetweenRollsThreeSecondsApartAreOutOfReach") {
 TEST_CASE("WantedPlanetAimedAtTheDesertPlanetChoosesTheNearestGasFinish") {
     auto setup = Prepare(test::Scan6, 7);
     auto desert = home_star::PlanetPosition(setup.login.system, "desert_lv1");
-    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 720 * 60 * Tps, 0, std::string("gas_lv1"),
-                     desert, std::nullopt);
+    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 720 * 60 * Tps, 0,
+                     std::string("gas_lv1"), desert, std::nullopt);
     REQUIRE(plan.Chosen);
     CHECK(plan.Chosen->Rolls == 2);
     REQUIRE(plan.Chosen->Distance);
@@ -279,13 +287,13 @@ TEST_CASE("WantedPlanetAimedAtTheDesertPlanetChoosesTheNearestGasFinish") {
 
 TEST_CASE("AskedCounterChoosesThatFinish") {
     auto setup = Prepare(test::Scan6, 7);
-    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 300 * 60 * Tps, 0, std::string("gas_lv1"),
-                     std::nullopt, 481764778);
+    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 300 * 60 * Tps, 0,
+                     std::string("gas_lv1"), std::nullopt, 481764778);
     REQUIRE(plan.Chosen);
     CHECK(plan.Chosen->Rolls == 9);
     CHECK(plan.Chosen->Result == "SL1_0, gas_lv1; gas_lv1 325 at -89 degrees; first asteroid 2069 at 116 degrees");
-    // Finished in the middle of counter 9's window, between roll 9 and roll 10 less MarginTicks either side, so a roll a
-    // little early or late leaves the result alone; started after roll 9 has come, so no roll the result needs falls
+    // Finished in the middle of counter 9's window, between roll 9 and roll 10 less MarginTicks either side, so a roll
+    // a little early or late leaves the result alone; started after roll 9 has come, so no roll the result needs falls
     // during the one minute scan.
     int earliest = plan.RollTicks[8] + scan::MarginTicks();
     int latest = plan.RollTicks[9] - scan::MarginTicks();
@@ -297,14 +305,16 @@ TEST_CASE("AskedCounterChoosesThatFinish") {
 TEST_CASE("ShortScansStartAfterTheLastRollTheirResultNeedsWhenTheWindowAllows") {
     auto setup = Prepare(test::Scan6, 7);
     int waitTicks = 720 * 60 * Tps;
-    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, waitTicks, 0, std::nullopt, std::nullopt,
-                     std::nullopt);
+    auto plan = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, waitTicks, 0, std::nullopt,
+                     std::nullopt, std::nullopt);
     int checkedOptions = 0;
     for (const auto &option : plan.Options) {
         if (!option.LeftAlone || option.Rolls <= 0) continue;
         int lastRoll = plan.RollTicks[option.Rolls - 1];
-        int latest = option.Rolls < (int)plan.RollTicks.size() ? plan.RollTicks[option.Rolls] - scan::MarginTicks() : INT32_MAX;
-        if ((int64_t)lastRoll + scan::MarginTicks() + setup.scanTicks <= std::min<int64_t>(latest, (int64_t)waitTicks + setup.scanTicks)) {
+        int latest =
+            option.Rolls < (int)plan.RollTicks.size() ? plan.RollTicks[option.Rolls] - scan::MarginTicks() : INT32_MAX;
+        if ((int64_t)lastRoll + scan::MarginTicks() + setup.scanTicks <=
+            std::min<int64_t>(latest, (int64_t)waitTicks + setup.scanTicks)) {
             CHECK_MESSAGE(option.StartTick.value_or(-1) >= lastRoll + scan::MarginTicks(),
                           "the finish after " << option.Rolls << " rolls starts before its last roll has come");
             checkedOptions++;
@@ -345,10 +355,10 @@ TEST_CASE("PlanningLeavesTheLiveStarAlone") {
 
 TEST_CASE("PlanningTwiceGivesTheSamePlan") {
     auto setup = Prepare(test::Scan6, 7);
-    auto first = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 240 * 60 * Tps, 0, std::string("gas_lv1"),
-                      std::nullopt, std::nullopt);
-    auto second = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 240 * 60 * Tps, 0, std::string("gas_lv1"),
-                       std::nullopt, std::nullopt);
+    auto first = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 240 * 60 * Tps, 0,
+                      std::string("gas_lv1"), std::nullopt, std::nullopt);
+    auto second = Plan(setup.login.system, setup.scanner, 7, false, setup.scanTicks, 240 * 60 * Tps, 0,
+                       std::string("gas_lv1"), std::nullopt, std::nullopt);
     CHECK(first.RollTicks == second.RollTicks);
     CHECK(first.Options == second.Options);
 }
@@ -372,9 +382,8 @@ TEST_CASE("StartedScanWithNoPlanKeptKeepsItsOwnFinishForNothing") {
 
     auto plan = Plan(copy, running.scanner, 4, true, running.remaining, 0, scan::RescueCrystals, std::nullopt, aim,
                      std::nullopt);
-    CHECK(std::any_of(plan.Options.begin(), plan.Options.end(), [&](const auto &o) {
-        return o.Rolls == paid->Rolls && o.Distance && *o.Distance < 1;
-    }));
+    CHECK(std::any_of(plan.Options.begin(), plan.Options.end(),
+                      [&](const auto &o) { return o.Rolls == paid->Rolls && o.Distance && *o.Distance < 1; }));
     REQUIRE(plan.Chosen);
     CHECK(plan.Chosen->LeftAlone);
     CHECK(plan.Chosen->Crystals == 0);

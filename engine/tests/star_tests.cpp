@@ -17,8 +17,10 @@ std::atomic<long> otherTicks{0};
 void (*originalTick)(Object *, const game::MethodInfo *);
 // Tick takes only its object.
 void TickHook(Object *system, const game::MethodInfo *method) {
-    if (system == watched.load()) watchedTicks++;
-    else otherTicks++;
+    if (system == watched.load())
+        watchedTicks++;
+    else
+        otherTicks++;
     originalTick(system, method);
 }
 

@@ -31,9 +31,9 @@ namespace strategic_artifact = hades::pilot::strategic_artifact;
 namespace miner_loadout = hades::pilot::miner_loadout;
 namespace scan = hades::pilot::scan;
 namespace utc = hades::pilot::utc;
+using game::Object;
 using hades::pilot::ShipmentDuty;
 using hades::pilot::ShipmentRun;
-using game::Object;
 
 namespace {
 
@@ -77,7 +77,8 @@ int CountOf(const std::string &text, const std::string &part) {
 }
 
 bool AnyOf(const std::vector<game::Handle> &sent, const game::ClassName &type) {
-    return std::any_of(sent.begin(), sent.end(), [&](const game::Handle &command) { return game::IsA(command.Get(), type); });
+    return std::any_of(sent.begin(), sent.end(),
+                       [&](const game::Handle &command) { return game::IsA(command.Get(), type); });
 }
 
 void NoProblems(const test::CapturedLog &log) {
@@ -89,8 +90,8 @@ void NoProblems(const test::CapturedLog &log) {
 void Drive(ShipmentDuty &duty, Object *player, Object *star, double limitSeconds, const std::function<bool()> &until) {
     auto giveUp = std::chrono::steady_clock::now() + std::chrono::minutes(2);
     utc::Ticks now{};
-    for (int tick = 0; tick < limitSeconds * test::TicksPerSecond && std::chrono::steady_clock::now() < giveUp && !until();
-         tick++) {
+    for (int tick = 0;
+         tick < limitSeconds * test::TicksPerSecond && std::chrono::steady_clock::now() < giveUp && !until(); tick++) {
         test::Tick(star, 1);
         now += utc::Seconds(1.0 / test::TicksPerSecond);
         duty.Step(star, player, now);
@@ -106,14 +107,15 @@ game::Handle Leg(Object *star, Object *player, Object *ship, Object *to) {
     game::Handle leg(command);
     game::Run<void>(NewWaypoint, command, ship, to, fuel);
     CommandPlayerId.Write<int64_t>(command, test::PlayerId(player));
-    if (!objects::IsValidForPlayer(command, player) || !objects::IsValidForSolarSystem(command, star, test::PlayerId(player))) {
+    if (!objects::IsValidForPlayer(command, player) ||
+        !objects::IsValidForSolarSystem(command, star, test::PlayerId(player))) {
         return {};
     }
     return leg;
 }
 
-game::Handle JobCommand(const game::ClassName &type, const game::MethodName &ctor, const game::FieldName &uids, Object *ship,
-                        Object *holder, const std::vector<int> &jobs) {
+game::Handle JobCommand(const game::ClassName &type, const game::MethodName &ctor, const game::FieldName &uids,
+                        Object *ship, Object *holder, const std::vector<int> &jobs) {
     Object *command = type.Get().CreateNewInstance();
     game::Handle handle(command);
     game::Run<void>(ctor, command, ship, holder);
@@ -174,8 +176,9 @@ void Fly(Object *star, Object *player, Object *ship, Object *to) {
         },
         [&] {
             auto *waypoints = objects::Waypoints(ship);
-            return departed && objects::DockedObjectId(ship) == objects::ObjectId(to) && !objects::IsTravelling(travel) &&
-                   !objects::IsPreparingToDepart(travel) && (!waypoints || waypoints->size == 0);
+            return departed && objects::DockedObjectId(ship) == objects::ObjectId(to) &&
+                   !objects::IsTravelling(travel) && !objects::IsPreparingToDepart(travel) &&
+                   (!waypoints || waypoints->size == 0);
         });
     REQUIRE(objects::DockedObjectId(ship) == objects::ObjectId(to));
 }
@@ -520,7 +523,8 @@ TEST_CASE("AScanWaitsForTripsThatCanTakeTheArtifactsWaiting") {
     REQUIRE(off);
     CHECK(off->find("Trips cannot take them to the research station: shipments are off, and trips fly with them.") !=
           std::string::npos);
-    test::RemoveDesigns(player, [](Object *design) { return test::DesignName(design) == shipment_drone::ShipmentsLoadout; });
+    test::RemoveDesigns(player,
+                        [](Object *design) { return test::DesignName(design) == shipment_drone::ShipmentsLoadout; });
     CHECK(artifact_trip::WhyNotAllTaken(copy.star, player) ==
           "no transport's hold takes 5 slots, as fitted or in its saved Shipments loadout");
     CHECK(scan::ArtifactsBlockStart(copy.star, player, false, true));
@@ -558,7 +562,8 @@ TEST_CASE("ATransportTooSmallForAnArtifactTakesTheShipmentsLoadoutForTheTrips") 
     CHECK(CountOf(log.Text(), "transport " + id + " handed its artifact to the research station") == 2);
     CHECK(log.Contains("putting transport " + id + " in the " + shipment_drone::Loadout + " loadout"));
     CHECK(miner_loadout::Wears(transport, drone));
-    CHECK(std::count_if(sent.begin(), sent.end(), [](const game::Handle &c) { return game::IsA(c.Get(), ReplaceModules); }) == 2);
+    CHECK(std::count_if(sent.begin(), sent.end(),
+                        [](const game::Handle &c) { return game::IsA(c.Get(), ReplaceModules); }) == 2);
     NoProblems(log);
 }
 
@@ -748,7 +753,8 @@ TEST_CASE("ATransportHoldingShipmentsUnloadsThemToFetchAnArtifact") {
     REQUIRE(transport);
     Object *holder = nullptr;
     for (Object *item : test::StaticObjects(star)) {
-        if (artifact_trip::IsHolder(item, copy.playerId) && Shipments(item) >= 2 && Leg(star, player, transport, item)) {
+        if (artifact_trip::IsHolder(item, copy.playerId) && Shipments(item) >= 2 &&
+            Leg(star, player, transport, item)) {
             holder = item;
             break;
         }
@@ -836,7 +842,8 @@ TEST_CASE("AnArtifactLandingWhileARunIsPlannedIsFetchedBeforeTheRun") {
     REQUIRE_MESSAGE(landedAt >= 0, "no shipment run was planned");
     CHECK(artifact_trip::OnHolders(star, copy.playerId).empty());
     std::string after = log.Text().substr(landedAt);
-    CHECK(after.find("an artifact landed while the shipment run was planned: the trip comes first") != std::string::npos);
+    CHECK(after.find("an artifact landed while the shipment run was planned: the trip comes first") !=
+          std::string::npos);
     size_t fetched = after.find("transport " + std::to_string(objects::ObjectId(transport)) +
                                 " handed its artifact to the research station");
     CHECK_MESSAGE(fetched != std::string::npos, after);

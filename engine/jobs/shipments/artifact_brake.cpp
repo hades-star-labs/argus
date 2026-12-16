@@ -135,15 +135,18 @@ std::optional<Plan> Choose(Object *system, Object *player, int surplus, int fini
         auto found = flown.find(key);
         if (found != flown.end()) return found->second;
         std::vector<std::pair<game::Ref, int>> visits;
-        for (size_t index = 0; index < set.size(); index++) visits.push_back({set[index], ShipmentUid(artifacts[index])});
+        for (size_t index = 0; index < set.size(); index++)
+            visits.push_back({set[index], ShipmentUid(artifacts[index])});
         Object *copy = home_star::Copy(system);
         game::Handle kept(copy);
         std::optional<Flight> park =
-            Fly(copy, player, Route(copy, playerId, objects::Ship(copy, ObjectId(transport)), Relocate(copy, visits), true));
+            Fly(copy, player,
+                Route(copy, playerId, objects::Ship(copy, ObjectId(transport)), Relocate(copy, visits), true));
         std::optional<Flight> pickup;
         if (park) {
-            pickup = Fly(copy, player,
-                         Route(copy, playerId, objects::Ship(copy, ObjectId(transport)), Relocate(copy, visits), false));
+            pickup =
+                Fly(copy, player,
+                    Route(copy, playerId, objects::Ship(copy, ObjectId(transport)), Relocate(copy, visits), false));
         }
         std::optional<std::pair<Flight, Flight>> result;
         if (park && pickup) result = std::pair<Flight, Flight>{*park, *pickup};
@@ -159,7 +162,8 @@ std::optional<Plan> Choose(Object *system, Object *player, int surplus, int fini
     for (int pickup : pickups) {
         std::vector<Counted> counted;
         for (auto &[planet, firings] : planets) {
-            int blocked = (int)std::count_if(firings.begin(), firings.end(), [&](int at) { return at <= pickup - around; });
+            int blocked =
+                (int)std::count_if(firings.begin(), firings.end(), [&](int at) { return at <= pickup - around; });
             if (blocked > 0) counted.push_back({planet, firings, blocked});
         }
         std::optional<Plan> chosen;
@@ -183,7 +187,8 @@ std::optional<Plan> Choose(Object *system, Object *player, int surplus, int fini
                 Plan made;
                 made.TransportId = ObjectId(transport);
                 for (size_t index = 0; index < set.size(); index++) {
-                    made.Parks.push_back({ObjectId(set[index].Planet), ShipmentUid(artifacts[index]), set[index].Blocked});
+                    made.Parks.push_back(
+                        {ObjectId(set[index].Planet), ShipmentUid(artifacts[index]), set[index].Blocked});
                 }
                 // Parked by a minute before the first firing to block; the park round itself starts at once.
                 int parkBy = set[0].Firings.at(0);
@@ -248,7 +253,8 @@ std::optional<plan::Result> Route(Object *system, int64_t playerId, Object *ship
     int at = nodeOf(DockedObjectId(ship));
     std::vector<std::pair<int, int>> left;
     for (auto &[planet, uid] : visits) left.push_back({nodeOf(ObjectId(planet)), uid});
-    if (at < 0 || std::any_of(left.begin(), left.end(), [](auto &visit) { return visit.first < 0; })) return std::nullopt;
+    if (at < 0 || std::any_of(left.begin(), left.end(), [](auto &visit) { return visit.first < 0; }))
+        return std::nullopt;
     plan::Paths paths = plan::FindPaths(system, nodes, [&](int node) { return node < holderCount; });
     std::vector<plan::Stop> stops;
     while (!left.empty()) {

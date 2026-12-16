@@ -28,9 +28,9 @@ namespace shipment_drone = hades::pilot::shipment_drone;
 namespace warp_lanes = hades::pilot::warp_lanes;
 namespace artifact_trip = hades::pilot::artifact_trip;
 namespace utc = hades::pilot::utc;
+using game::Object;
 using hades::pilot::ShipmentDuty;
 using hades::pilot::ShipmentRun;
-using game::Object;
 
 namespace {
 
@@ -46,8 +46,8 @@ void Drive(ShipmentDuty &duty, const test::Login &login, Object *star, double li
            const std::function<bool()> &until) {
     auto giveUp = std::chrono::steady_clock::now() + std::chrono::minutes(2);
     utc::Ticks now{};
-    for (int tick = 0; tick < limitSeconds * test::TicksPerSecond && std::chrono::steady_clock::now() < giveUp && !until();
-         tick++) {
+    for (int tick = 0;
+         tick < limitSeconds * test::TicksPerSecond && std::chrono::steady_clock::now() < giveUp && !until(); tick++) {
         test::Tick(star, 1);
         now += utc::Seconds(1.0 / test::TicksPerSecond);
         duty.Step(star, login.player, now);
@@ -66,7 +66,8 @@ bool IsOrdinary(Object *job) { return objects::Artifact(job) == nullptr; }
 game::Refs Holders(Object *star, int64_t playerId) {
     game::Refs holders;
     for (Object *item : test::StaticObjects(star)) {
-        if (objects::Owner(item) == playerId && objects::SupportsShipments(item) && !game::IsA(item, LogicAsteroidField)) {
+        if (objects::Owner(item) == playerId && objects::SupportsShipments(item) &&
+            !game::IsA(item, LogicAsteroidField)) {
             holders.push_back(item);
         }
     }
@@ -158,7 +159,8 @@ game::Handle Laid(const test::Login &login, int destination, int bound, std::vec
     }
     for (auto [holder, count] : lots) {
         for (int i = 0; i < count; i++) {
-            test::AddJob(objects::TradeJobs(test::StaticObject(star, holder)), test::NewShipment(uid++, destination, 100));
+            test::AddJob(objects::TradeJobs(test::StaticObject(star, holder)),
+                         test::NewShipment(uid++, destination, 100));
         }
     }
     return handle;
@@ -234,7 +236,8 @@ TEST_CASE("TheReachWithNoWarpLaneIsTheCentreHex") {
 
 // The user's strategy (17 and 23 November 2026): shipments bound for the centre are unloaded at a centre holder that
 // is not their destination, for the drone to deliver with its bonus; shipments for one destination are kept together
-// at one holder, since a drone trip loads at one holder only, for one destination (LogicTransportAutomation.UpdateDrone).
+// at one holder, since a drone trip loads at one holder only, for one destination
+// (LogicTransportAutomation.UpdateDrone).
 TEST_CASE("StagingGroupsShipmentsForADestinationAtOneHolder") {
     auto login = test::Load(test::DroneEvening);
     auto star = Laid(login, Desert, 5);
@@ -382,8 +385,8 @@ struct LanePiled {
 };
 
 // The user's rules of 28 November 2026: a lapsed lane is linked again only when the drone is about to start and its
-// work needs the sector the lane links, and only on stored hydrogen. A lane from the centre (hex 1) to hex 2, linked and
-// then lapsed during the day of shipments.
+// work needs the sector the lane links, and only on stored hydrogen. A lane from the centre (hex 1) to hex 2, linked
+// and then lapsed during the day of shipments.
 LanePiled PiledWithLane(int hydrogen, int keep) {
     auto login = test::Load(test::DroneEvening);
     auto [hub, other] = test::Build(login, 1, 2);
@@ -491,8 +494,9 @@ TEST_CASE("NoLinkOrLaunchWhenTheHydrogenCannotCoverBoth") {
     // The check's artifact trip (a transport carrying an artifact, to the research station) goes as it always does.
     CHECK(CountOf(sent, LinkHubs) == 0);
     CHECK(CountOf(sent, ActivateModule) == 0);
-    std::regex held("not launching the shipment drone: .* but it takes 1100 hydrogen and 400 more to link the warp lane "
-                    "between hub \\d+ in hex 1 and hub \\d+ in hex 2 and \\d+ is spare");
+    std::regex held(
+        "not launching the shipment drone: .* but it takes 1100 hydrogen and 400 more to link the warp lane "
+        "between hub \\d+ in hex 1 and hub \\d+ in hex 2 and \\d+ is spare");
     CHECK(std::regex_search(log.Text(), held));
 }
 
@@ -511,7 +515,8 @@ TEST_CASE("TheDroneWaitsForSpareHydrogen") {
     Drive(duty, login, star, 10 * 60, [&] { return duty.Done(); });
     CHECK(duty.Done());
     CHECK(CountOf(sent, ActivateModule) == 0);
-    CHECK(std::regex_search(log.Text(), std::regex("not launching the shipment drone: .* but it takes 1100 hydrogen and \\d+ is spare")));
+    CHECK(std::regex_search(
+        log.Text(), std::regex("not launching the shipment drone: .* but it takes 1100 hydrogen and \\d+ is spare")));
     CHECK(shipment_drone::Live(star, test::PlayerId(login.player)) == nullptr);
 }
 
@@ -543,8 +548,9 @@ TEST_CASE("ArtifactsAreCheckedBetweenShipmentChecks") {
     }
     REQUIRE(planet);
     auto move = shipment_drone::MoveTo(star, playerId, transport, planet);
-    ShipmentRun run(move, test::Sender(star, login.player), [] { return utc::Seconds(1); }, [](const std::string &) {},
-                    utc::Ticks::zero());
+    ShipmentRun run(
+        move, test::Sender(star, login.player), [] { return utc::Seconds(1); }, [](const std::string &) {},
+        utc::Ticks::zero());
     test::Play(star, 30 * 60, [&](double now) { run.Step(star, utc::Seconds(now)); }, [&] { return run.Done(); });
     CHECK(objects::DockedObjectId(transport) == objects::ObjectId(planet));
     Object *station = artifact_trip::Station(star, playerId);
@@ -584,7 +590,8 @@ TEST_CASE("ARunGoesInTheShipmentsLoadoutOnlyWhenItEarnsMorePerHydrogen") {
     std::string text = log.Text();
     REQUIRE_MESSAGE(duty.Done(), text);
     std::smatch compared;
-    std::regex pattern(R"(the run in the Shipments loadout: .*\(([\d.]+) a hydrogen\), as fitted .*\(([\d.]+) a hydrogen\): (.*))");
+    std::regex pattern(
+        R"(the run in the Shipments loadout: .*\(([\d.]+) a hydrogen\), as fitted .*\(([\d.]+) a hydrogen\): (.*))");
     REQUIRE_MESSAGE(std::regex_search(text, compared, pattern), text);
     bool shipmentsEarnsMore = std::stod(compared[1].str()) > std::stod(compared[2].str());
     std::string verdict = compared[3].str();
@@ -596,7 +603,8 @@ TEST_CASE("ARunGoesInTheShipmentsLoadoutOnlyWhenItEarnsMorePerHydrogen") {
     size_t over = text.find("the shipment run is over", at);
     if (shipmentsEarnsMore) {
         CHECK_MESSAGE((refit != std::string::npos && refit > at && over != std::string::npos && over > refit), text);
-        CHECK_MESSAGE(text.find("putting transport " + id + " in the Shipment Drone loadout", over) != std::string::npos, text);
+        CHECK_MESSAGE(
+            text.find("putting transport " + id + " in the Shipment Drone loadout", over) != std::string::npos, text);
     } else {
         CHECK_MESSAGE(refit == std::string::npos, text);
         CHECK_MESSAGE((over != std::string::npos && over > at), text);

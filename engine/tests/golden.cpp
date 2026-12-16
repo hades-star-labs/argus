@@ -60,8 +60,8 @@ std::optional<std::string> Difference(const std::string &path, const Ordered &ex
     }
     if (expected.is_array()) {
         if (expected.size() != actual.size()) {
-            return path + ": " + std::to_string(expected.size()) + " items against " + std::to_string(actual.size()) + ": " +
-                   Short(expected) + " against " + Short(actual);
+            return path + ": " + std::to_string(expected.size()) + " items against " + std::to_string(actual.size()) +
+                   ": " + Short(expected) + " against " + Short(actual);
         }
         for (size_t i = 0; i < expected.size(); i++) {
             if (auto found = Difference(path + "[" + std::to_string(i) + "]", expected[i], actual[i])) return found;
@@ -69,9 +69,9 @@ std::optional<std::string> Difference(const std::string &path, const Ordered &ex
         return std::nullopt;
     }
     if (expected.is_number()) {
-        return SameNumber(expected, actual) ? std::nullopt
-                                            : std::optional<std::string>(path + ": " + expected.dump() + " against " +
-                                                                         actual.dump());
+        return SameNumber(expected, actual)
+                   ? std::nullopt
+                   : std::optional<std::string>(path + ": " + expected.dump() + " against " + actual.dump());
     }
     return expected == actual ? std::nullopt
                               : std::optional<std::string>(path + ": " + expected.dump() + " against " + actual.dump());

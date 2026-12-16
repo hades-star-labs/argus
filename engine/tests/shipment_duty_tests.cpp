@@ -29,9 +29,9 @@ namespace artifact_trip = hades::pilot::artifact_trip;
 namespace miner_loadout = hades::pilot::miner_loadout;
 namespace scan = hades::pilot::scan;
 namespace utc = hades::pilot::utc;
+using game::Object;
 using hades::pilot::ResearchDuty;
 using hades::pilot::ShipmentDuty;
-using game::Object;
 
 namespace {
 
@@ -52,8 +52,8 @@ utc::Ticks Drive(ShipmentDuty &duty, const test::Login &login, Object *star, dou
                  const std::function<bool()> &until, utc::Ticks start = {}) {
     auto giveUp = std::chrono::steady_clock::now() + std::chrono::minutes(2);
     utc::Ticks now = start;
-    for (int tick = 0; tick < limitSeconds * test::TicksPerSecond && std::chrono::steady_clock::now() < giveUp && !until();
-         tick++) {
+    for (int tick = 0;
+         tick < limitSeconds * test::TicksPerSecond && std::chrono::steady_clock::now() < giveUp && !until(); tick++) {
         test::Tick(star, 1);
         now += utc::Seconds(1.0 / test::TicksPerSecond);
         duty.Step(star, login.player, now);
@@ -63,7 +63,8 @@ utc::Ticks Drive(ShipmentDuty &duty, const test::Login &login, Object *star, dou
 }
 
 bool Any(const std::vector<game::Handle> &sent, const game::ClassName &type) {
-    return std::any_of(sent.begin(), sent.end(), [&](const game::Handle &command) { return game::IsA(command.Get(), type); });
+    return std::any_of(sent.begin(), sent.end(),
+                       [&](const game::Handle &command) { return game::IsA(command.Get(), type); });
 }
 
 int CountOf(const std::vector<game::Handle> &sent, const game::ClassName &type) {
@@ -242,7 +243,8 @@ TEST_CASE("ARunFliesOnlyWhenItsCreditsFitInTheStorage") {
     CHECK(sent.empty());
     CHECK(log.Contains("planning the shipment run"));
     CHECK(std::regex_search(log.Text(), std::regex("not flying the shipment run: it would bring \\d+ credits, and the "
-                                                   "credit storage \\(" + capText + "\\) has room for 100")));
+                                                   "credit storage \\(" +
+                                                   capText + "\\) has room for 100")));
 
     // Room for all of it: flown, its credits on the way until it is over. On a fresh copy of the star, since the plan
     // above let shipments pile up, and planning more of them takes longer than the test waits. Only Drive's two minutes
@@ -309,7 +311,8 @@ TEST_CASE("ACheckPutsAnEmptyTransportBackInTheShipmentDroneLoadout") {
     Drive(duty, login, star.Get(), 30, [&] { return shipment_drone::Carrier(star.Get(), playerId) != nullptr; });
     REQUIRE(CountOf(sent, ReplaceModules) == 1);
     for (const auto &command : sent) {
-        if (game::IsA(command.Get(), ReplaceModules)) CHECK(FleetId.Read<int>(command.Get()) == objects::ObjectId(transport));
+        if (game::IsA(command.Get(), ReplaceModules))
+            CHECK(FleetId.Read<int>(command.Get()) == objects::ObjectId(transport));
     }
     CHECK(shipment_drone::Carrier(star.Get(), playerId) == transport);
 }
@@ -317,9 +320,9 @@ TEST_CASE("ACheckPutsAnEmptyTransportBackInTheShipmentDroneLoadout") {
 // The user's request of 24 November 2026, where the bigger hold pays: the login's 9 slots of shipments wait at the
 // holder nearest the drone's transport, all bound for the holder farthest from it without an artifact. In the Shipment
 // Drone loadout the run shuttles them 2 at a time, 9 legs; in the Shipments loadout 6 at a time, 3 legs, for more
-// credits per hydrogen even with the hydrogen the Cargo Bay Extension adds: the transport goes into Shipments, flies the
-// run, and goes back into the Shipment Drone loadout once it is empty. (With 8, measured, the shuttle as fitted earned
-// more.)
+// credits per hydrogen even with the hydrogen the Cargo Bay Extension adds: the transport goes into Shipments, flies
+// the run, and goes back into the Shipment Drone loadout once it is empty. (With 8, measured, the shuttle as fitted
+// earned more.)
 TEST_CASE("ARunWorthTheBiggerHoldFliesInTheShipmentsLoadout") {
     test::CapturedLog log;
     auto login = test::Load(test::BigArtifacts);
@@ -343,7 +346,8 @@ TEST_CASE("ARunWorthTheBiggerHoldFliesInTheShipmentsLoadout") {
     for (Object *item : holders) {
         if (item == dock) continue;
         auto jobs = test::Jobs(objects::TradeJobs(item));
-        if (std::any_of(jobs.begin(), jobs.end(), [](Object *job) { return objects::Artifact(job) != nullptr; })) continue;
+        if (std::any_of(jobs.begin(), jobs.end(), [](Object *job) { return objects::Artifact(job) != nullptr; }))
+            continue;
         int64_t distance = LengthSquared(objects::Position(item), objects::Position(dock));
         if (distance > farthest) {
             far = item;
@@ -386,12 +390,14 @@ TEST_CASE("ARunWorthTheBiggerHoldFliesInTheShipmentsLoadout") {
     size_t chosen = text.find("a hydrogen): the Shipments loadout earns more");
     size_t refit = text.find("putting transport " + id + " in the Shipments loadout for this run");
     size_t over = text.find("the shipment run is over");
-    size_t back = text.find("putting transport " + id + " in the Shipment Drone loadout", over == std::string::npos ? 0 : over);
+    size_t back =
+        text.find("putting transport " + id + " in the Shipment Drone loadout", over == std::string::npos ? 0 : over);
     const size_t none = std::string::npos;
     CHECK_MESSAGE((chosen != none && refit != none && over != none && back != none && refit > chosen && over > refit &&
                    back > over),
                   text);
-    CHECK(miner_loadout::Wears(transport, miner_loadout::Saved(login.player, transport, pilot::shipment_drone::Loadout)));
+    CHECK(
+        miner_loadout::Wears(transport, miner_loadout::Saved(login.player, transport, pilot::shipment_drone::Loadout)));
     int left = 0;
     for (Object *job : test::Jobs(objects::TradeJobs(dock))) left += objects::Artifact(job) ? 0 : 1;
     CHECK_MESSAGE(left <= 2, text);
@@ -432,7 +438,8 @@ TEST_CASE("ATransportCarryingOnlyTheStrategicArtifactFliesShipments") {
     REQUIRE(carrier);
     for (Object *job : test::Jobs(objects::CarriedJobs(carrier))) {
         if (!objects::IsArtifactButNotRelic(job)) continue;
-        // As the account's: level 1, one slot of the hold (the 18 November 2026 login's, a Trade artifact on transport 333).
+        // As the account's: level 1, one slot of the hold (the 18 November 2026 login's, a Trade artifact on transport
+        // 333).
         ArtifactLevel.Write<int>(objects::Artifact(job), 0);
         ArtifactSlots.Write<int>(objects::Artifact(job), 1);
         break;
@@ -461,8 +468,9 @@ TEST_CASE("CollectedResearchFreesATransportAndOnlyThatOneIsPlanned") {
     test::SetCredits(login.player, test::MaxCredits(login.player) - ResearchDuty::DefaultPayout);
     std::vector<game::Handle> sent;
     ResearchDuty research(test::Sender(star.Get(), login.player, &sent), false);
-    test::Play(star.Get(), 9622 + 120, [&](double now) { research.Step(star.Get(), login.player, utc::Seconds(now)); },
-               [] { return false; });
+    test::Play(
+        star.Get(), 9622 + 120, [&](double now) { research.Step(star.Get(), login.player, utc::Seconds(now)); },
+        [] { return false; });
     REQUIRE(sent.size() == 1);
     CHECK(game::IsA(sent[0].Get(), ClaimRewards));
 
@@ -491,11 +499,12 @@ TEST_CASE("NothingIsPlannedUntilTheTransportWearsTheLoadoutSent") {
     auto login = test::Load(test::BigArtifacts);
     game::Handle handle(home_star::Copy(login.system));
     Object *star = handle.Get();
-    // The drone's transport in the Shipments loadout, docked and empty, so the check puts the Shipment Drone loadout back.
+    // The drone's transport in the Shipments loadout, docked and empty, so the check puts the Shipment Drone loadout
+    // back.
     Object *carrier = shipment_drone::Carrier(star, test::PlayerId(login.player));
     REQUIRE(carrier);
-    game::Handle shipments(test::NewRefit(
-        carrier, miner_loadout::Saved(login.player, carrier, pilot::shipment_drone::ShipmentsLoadout)));
+    game::Handle shipments(
+        test::NewRefit(carrier, miner_loadout::Saved(login.player, carrier, pilot::shipment_drone::ShipmentsLoadout)));
     REQUIRE(test::Sender(star, login.player)(shipments.Get()));
     test::Tick(star, 1);
     std::vector<game::Handle> sent;

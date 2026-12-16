@@ -152,9 +152,9 @@ Object *Load(Object *snapshot) {
     int hydrogen = SnapshotHydrogen.Read<int>(snapshot);
     int fastForward = SnapshotFastForward.Read<int>(snapshot);
     std::cout << "  snapshot: starts at subtick " << SnapshotStartingSubtick.Read<int>(snapshot) << ", init call "
-              << (SnapshotCallInit.Read<bool>(snapshot) ? "True" : "False") << ", fast forward " << fastForward << " s, "
-              << (initial ? reinterpret_cast<game::List<Object *> *>(initial)->size : 0) << " commands already scheduled, "
-              << game::Bytes(saved).size() << " bytes";
+              << (SnapshotCallInit.Read<bool>(snapshot) ? "True" : "False") << ", fast forward " << fastForward
+              << " s, " << (initial ? reinterpret_cast<game::List<Object *> *>(initial)->size : 0)
+              << " commands already scheduled, " << game::Bytes(saved).size() << " bytes";
     if (hydrogen != -1) {
         std::cout << ", owner hydrogen " << hydrogen << " (the save holds " << OwnerHydrogen.Read<int>(system) << ")";
     }
@@ -184,7 +184,8 @@ std::string PlayerName(Object *system, int64_t player) {
 }
 
 std::string ShipLabel(Object *ship) {
-    return objects::NameOfData(objects::ShipData(ship)).value_or("?") + " " + std::to_string(ShipUpgradeLevel.Read<int>(ship) + 1);
+    return objects::NameOfData(objects::ShipData(ship)).value_or("?") + " " +
+           std::to_string(ShipUpgradeLevel.Read<int>(ship) + 1);
 }
 
 void WriteText(const fs::path &path, const std::string &text) {
@@ -198,8 +199,9 @@ void WriteText(const fs::path &path, const std::string &text) {
     fs::rename(temporary, path);
 }
 
-std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, const Visit &visit, const std::string &suffix,
-                             size_t number, const Step &step, int64_t localPlayerId, bool write) {
+std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, const Visit &visit,
+                             const std::string &suffix, size_t number, const Step &step, int64_t localPlayerId,
+                             bool write) {
     using service::Json;
     Object *system = Load(visit.Snapshot);
     game::Handle held(system);
@@ -223,15 +225,19 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
         for (Object *ship : objects::SortedValues(SortedShips.Read<Object *>(system))) {
             int id = objects::ObjectId(ship);
             seen.insert(id);
-            alive[id] = {ShipLabel(ship), objects::Owner(ship), game::Run<int>(GetCurrentHP, ship), LastDamager.Read<int64_t>(ship)};
+            alive[id] = {ShipLabel(ship), objects::Owner(ship), game::Run<int>(GetCurrentHP, ship),
+                         LastDamager.Read<int64_t>(ship)};
         }
         for (auto it = alive.begin(); it != alive.end();) {
             if (seen.count(it->first)) {
                 ++it;
                 continue;
             }
-            losses.push_back({{"seconds", at}, {"ship", it->second.name}, {"owner", PlayerName(system, it->second.owner)},
-                              {"lastHull", it->second.hp}, {"lastDamagedBy", PlayerName(system, it->second.lastDamager)}});
+            losses.push_back({{"seconds", at},
+                              {"ship", it->second.name},
+                              {"owner", PlayerName(system, it->second.owner)},
+                              {"lastHull", it->second.hp},
+                              {"lastDamagedBy", PlayerName(system, it->second.lastDamager)}});
             replay->Lost(it->first, it->second.lastDamager);
             it = alive.erase(it);
         }
@@ -254,8 +260,11 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
         matched += rebuilt == client->second ? 1 : 0;
         if (!firstMismatch && rebuilt != client->second) firstMismatch = Round1(seconds());
         if (write) {
-            checksums.push_back({{"seconds", Round1(seconds())}, {"subtick", names::CurrentSubtick(system)},
-                                 {"client", client->second}, {"rebuilt", rebuilt}, {"match", rebuilt == client->second}});
+            checksums.push_back({{"seconds", Round1(seconds())},
+                                 {"subtick", names::CurrentSubtick(system)},
+                                 {"client", client->second},
+                                 {"rebuilt", rebuilt},
+                                 {"match", rebuilt == client->second}});
         }
     };
     if (write) {
@@ -276,8 +285,10 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
             rejected += valid ? 0 : 1;
             if (write) {
                 std::string name = game::ClassOf(command);
-                ran.push_back({{"seconds", Round1(seconds())}, {"command", name.substr(name.find_last_of('.') + 1)},
-                               {"player", PlayerName(system, player)}, {"ran", valid}});
+                ran.push_back({{"seconds", Round1(seconds())},
+                               {"command", name.substr(name.find_last_of('.') + 1)},
+                               {"player", PlayerName(system, player)},
+                               {"ran", valid}});
                 replay->Command(command, valid);
             }
         }
@@ -289,9 +300,12 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
             if (ticksIn % (5 * TicksPerSecondConstant()) == 0) {
                 Json battleships = Json::array();
                 for (Object *ship : objects::SortedValues(SortedShips.Read<Object *>(system))) {
-                    if (objects::Owner(ship) == 0 || objects::NameOfData(objects::ShipData(ship)) != std::optional<std::string>("Battleship")) continue;
+                    if (objects::Owner(ship) == 0 ||
+                        objects::NameOfData(objects::ShipData(ship)) != std::optional<std::string>("Battleship"))
+                        continue;
                     battleships.push_back({{"owner", PlayerName(system, objects::Owner(ship))},
-                                           {"hull", game::Run<int>(GetCurrentHP, ship)}, {"maxHull", game::Run<int>(GetMaxHP, ship)}});
+                                           {"hull", game::Run<int>(GetCurrentHP, ship)},
+                                           {"maxHull", game::Run<int>(GetMaxHP, ship)}});
                 }
                 hulls.push_back({{"seconds", Round1(seconds())}, {"battleships", battleships}});
             }
@@ -310,10 +324,11 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
     } else {
         verdict << "first mismatch at " << *firstMismatch << " s";
     }
-    std::cout << "client checksums: " << visit.ClientChecksums.size() << " sent, " << compared << " compared, " << matched
-              << " match; " << verdict.str() << std::endl;
+    std::cout << "client checksums: " << visit.ClientChecksums.size() << " sent, " << compared << " compared, "
+              << matched << " match; " << verdict.str() << std::endl;
     if (visit.Gaps > 0) {
-        std::cout << "the recording lost " << visit.Gaps << " messages of this visit (not decrypted, missing or cut short): "
+        std::cout << "the recording lost " << visit.Gaps
+                  << " messages of this visit (not decrypted, missing or cut short): "
                   << "the rebuild runs without them" << std::endl;
     }
     if (write) {
@@ -327,18 +342,23 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
                        {"seconds", Round1(seconds())},
                        {"commands", ran.size()},
                        {"rejected", rejected},
-                       {"clientChecksums", {{"sent", visit.ClientChecksums.size()}, {"compared", compared}, {"matched", matched},
-                                            {"firstMismatchSeconds", firstMismatch ? Json(*firstMismatch) : Json()}}},
+                       {"clientChecksums",
+                        {{"sent", visit.ClientChecksums.size()},
+                         {"compared", compared},
+                         {"matched", matched},
+                         {"firstMismatchSeconds", firstMismatch ? Json(*firstMismatch) : Json()}}},
                        {"checksums", checksums},
                        {"ran", ran},
                        {"losses", losses},
                        {"hulls", hulls},
                        {"survivors", survivors}};
-        if (visit.Gaps > 0) result["recordingGaps"] = visit.Gaps;  // only then, so a whole recording's file is as before
+        if (visit.Gaps > 0)
+            result["recordingGaps"] = visit.Gaps;  // only then, so a whole recording's file is as before
         std::string stem = std::to_string(starId) + suffix + ".json";
         WriteText(fs::path(sessionFolder) / ("rebuild-" + stem), result.dump(2));
         WriteText(fs::path(sessionFolder) / ("replay-" + stem), replay->ToJson(starId).dump());
-        std::cout << "written to rebuild-" << stem << " and replay-" << stem << " (" << losses.size() << " ships lost)" << std::endl;
+        std::cout << "written to rebuild-" << stem << " and replay-" << stem << " (" << losses.size() << " ships lost)"
+                  << std::endl;
     }
     if (compared == 0) return std::nullopt;
     return matched == compared;
@@ -417,7 +437,8 @@ std::pair<std::vector<Visit>, int64_t> ReadVisits(const std::string &sessionFold
             // Cut short, by the size the index gives it on the wire: never handed to the game's decoder, which would
             // read past its end (MostWireOverhead).
             if (wireBytes > 0 && (int64_t)plain.size() + MostWireOverhead < wireBytes) {
-                why = "cut short: " + std::to_string(plain.size()) + " of about " + std::to_string(wireBytes) + " bytes";
+                why =
+                    "cut short: " + std::to_string(plain.size()) + " of about " + std::to_string(wireBytes) + " bytes";
                 plain.clear();
             } else if (plain.size() < 2) {
                 why = "empty: " + std::to_string(plain.size()) + " bytes";
@@ -429,10 +450,12 @@ std::pair<std::vector<Visit>, int64_t> ReadVisits(const std::string &sessionFold
             if (!message && plain.size() >= 2 && messages::NameOf(messages::TypeOf(plain)) == "unknown") continue;
         }
         if (!message) {
-            std::cout << "recording gap: " << (file.empty() ? "a message" : file.filename().string()) << " at " << seconds
-                      << " s, " << why << std::endl;
-            if (current) current->Gaps++;
-            else lostBeforeVisits++;
+            std::cout << "recording gap: " << (file.empty() ? "a message" : file.filename().string()) << " at "
+                      << seconds << " s, " << why << std::endl;
+            if (current)
+                current->Gaps++;
+            else
+                lostBeforeVisits++;
             continue;
         }
         if (game::IsA(message, FullPlayerUpdate)) {
@@ -447,7 +470,8 @@ std::pair<std::vector<Visit>, int64_t> ReadVisits(const std::string &sessionFold
         } else if (current && game::IsA(message, SolarSystemData)) {
             current->Present = false;
         } else if (current && game::IsA(message, ScheduleCommands) && ScheduledStar.Read<int64_t>(message) == starId) {
-            for (const auto &pending : Pending(ScheduledList.Read<Object *>(message))) current->Commands.push_back(pending);
+            for (const auto &pending : Pending(ScheduledList.Read<Object *>(message)))
+                current->Commands.push_back(pending);
         } else if (current && game::IsA(message, ValidateClientTurn) && TurnStar.Read<int64_t>(message) == starId) {
             current->ClientChecksums[TurnSubtick.Read<int>(message)] = TurnChecksum.Read<int>(message);
         } else if (current && game::IsA(message, Checkpoint) && CheckpointStar.Read<int64_t>(message) == starId) {
@@ -455,7 +479,8 @@ std::pair<std::vector<Visit>, int64_t> ReadVisits(const std::string &sessionFold
         }
     }
     if (lostBeforeVisits > 0) {
-        std::cout << "the recording lost " << lostBeforeVisits << " messages before the star's first snapshot" << std::endl;
+        std::cout << "the recording lost " << lostBeforeVisits << " messages before the star's first snapshot"
+                  << std::endl;
     }
     return {std::move(visits), localPlayerId};
 }
@@ -479,8 +504,9 @@ std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t s
         return matched;
     }
     for (size_t i = 0; i < visits.size(); i++) {
-        matched.push_back(RunVisit(sessionFolder, starId, visits[i], visits.size() == 1 ? "" : "-" + std::to_string(i + 1), i + 1,
-                                   step, localPlayerId, write));
+        matched.push_back(RunVisit(sessionFolder, starId, visits[i],
+                                   visits.size() == 1 ? "" : "-" + std::to_string(i + 1), i + 1, step, localPlayerId,
+                                   write));
     }
     return matched;
 }

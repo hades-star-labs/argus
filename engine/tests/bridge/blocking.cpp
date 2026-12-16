@@ -25,7 +25,8 @@ extern "C" int pthread_join(pthread_t thread, void **result) {
 }
 
 extern "C" int nanosleep(const struct timespec *length, struct timespec *left) {
-    static auto real = reinterpret_cast<int (*)(const struct timespec *, struct timespec *)>(dlsym(RTLD_NEXT, "nanosleep"));
+    static auto real =
+        reinterpret_cast<int (*)(const struct timespec *, struct timespec *)>(dlsym(RTLD_NEXT, "nanosleep"));
     if (FromTheGame(__builtin_return_address(0))) return real(length, left);
     hades::game::Blocking waiting;
     return real(length, left);

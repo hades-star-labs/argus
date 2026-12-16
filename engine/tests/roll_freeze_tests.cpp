@@ -77,7 +77,8 @@ TEST_CASE("ASurpriseStopsTheMinerAtWork") {
     CHECK(!miner.More());
     CHECK(freeze.Holds(now + scan::RollFreeze::Grace - utc::Seconds(1)));
     CHECK(!freeze.Holds(now + scan::RollFreeze::Grace));
-    CHECK(log.Contains("surprise: the counter is 481765121 where the plan had 481765120; the Miner is held stopped until"));
+    CHECK(log.Contains(
+        "surprise: the counter is 481765121 where the plan had 481765120; the Miner is held stopped until"));
 }
 
 // A login's first plan has no earlier choice to differ from: a shortfall it finds sets the Miner to work at once.

@@ -51,7 +51,8 @@ struct Object {
     ClassInfo *klass;  // the MethodTable
 };
 
-template <typename T> struct Array : Object {
+template <typename T>
+struct Array : Object {
     uint32_t capacity;  // the length
     uint32_t padding_;
     T m_Items[0];  // at 16 on arm64
@@ -63,7 +64,8 @@ struct String : Object {
     char16_t chars[0];
 };
 
-template <typename T> struct List : Object {
+template <typename T>
+struct List : Object {
     Array<T> *items;
     int32_t size;
     int32_t version;
@@ -87,8 +89,9 @@ inline constexpr size_t WaypointSize = 0x28;
 
 // ---- The runtime ----------------------------------------------------------------------------------------------------
 
-// Loads the library and its name index (index.py's names.tsv), starts the runtime on the calling thread and resolves every declared name. Once per process. Throws LayerError when
-// the library, the index or the runtime fail; missing names are listed, not fatal (MissingNames).
+// Loads the library and its name index (index.py's names.tsv), starts the runtime on the calling thread and resolves
+// every declared name. Once per process. Throws LayerError when the library, the index or the runtime fail; missing
+// names are listed, not fatal (MissingNames).
 void Start(const std::string &library, const std::string &index);
 // The declared names the build lacks, as "class: member" lines, after Start.
 std::vector<std::string> MissingNames();
@@ -129,14 +132,18 @@ struct RefSlot {
 };
 }  // namespace detail
 
-template <typename T = Object> class RefTo {
+template <typename T = Object>
+class RefTo {
 public:
     RefTo() = default;
     RefTo(T *object) : slot_(object ? std::make_shared<detail::RefSlot>(object) : nullptr) {}
     T *Get() const { return slot_ ? *reinterpret_cast<T *const *>(slot_->handle) : nullptr; }
     operator T *() const { return Get(); }
     T *operator->() const { return Get(); }
-    template <typename U> U *As() const { return (U *)Get(); }
+    template <typename U>
+    U *As() const {
+        return (U *)Get();
+    }
 
 private:
     std::shared_ptr<detail::RefSlot> slot_;
@@ -145,7 +152,8 @@ private:
 using Ref = RefTo<Object>;
 using Refs = std::vector<Ref>;
 // What a container of the pilot keeps for a value read from the game: a RefTo for an object, the value otherwise.
-template <typename V> struct StoredOf {
+template <typename V>
+struct StoredOf {
     using type = V;
 };
 template <typename T>
@@ -153,22 +161,29 @@ template <typename T>
 struct StoredOf<T *> {
     using type = RefTo<T>;
 };
-template <typename V> using Stored = typename StoredOf<V>::type;
+template <typename V>
+using Stored = typename StoredOf<V>::type;
 
 // An argument as the game's code takes it: a RefTo as the object's address now, anything else as it is. Every call
 // into the game passes its arguments through this, so a RefTo can be passed where an object is expected.
-template <typename A> struct PassedAs {
+template <typename A>
+struct PassedAs {
     static A Pass(const A &a) { return a; }
 };
-template <typename T> struct PassedAs<RefTo<T>> {
+template <typename T>
+struct PassedAs<RefTo<T>> {
     static T *Pass(const RefTo<T> &a) { return a.Get(); }
 };
-template <typename A> auto Pass(const A &a) { return PassedAs<A>::Pass(a); }
+template <typename A>
+auto Pass(const A &a) {
+    return PassedAs<A>::Pass(a);
+}
 
 // ---- Names ----------------------------------------------------------------------------------------------------------
 
 class Class;
-template <typename R> class Method;
+template <typename R>
+class Method;
 
 // A method found through a Class (GetMethod) or a MethodName (Get), as BNM's MethodBase: cast<R>() is the call.
 class MethodBase {
@@ -176,7 +191,8 @@ public:
     MethodBase() = default;
     MethodBase(void *code, std::string describe) : code_(code), describe_(std::move(describe)) {}
     bool IsValid() const { return code_ != nullptr; }
-    template <typename R> Method<R> cast() const {
+    template <typename R>
+    Method<R> cast() const {
         if (!code_) throw std::runtime_error("call of a method not found: " + describe_);
         return Method<R>(code_);
     }
@@ -220,7 +236,10 @@ public:
     MethodBase GetMethod(const std::string &name, int parameters) const;
     Class ToClass() const { return *this; }
     // A new array of this element type (its MethodTable found as GetGeneric's are).
-    template <typename T> Array<T> *NewArray(size_t length) const { return (Array<T> *)NewArrayOf(length); }
+    template <typename T>
+    Array<T> *NewArray(size_t length) const {
+        return (Array<T> *)NewArrayOf(length);
+    }
     Object *NewArrayOf(size_t length) const;
 
 private:
@@ -253,19 +272,28 @@ private:
 };
 
 // A bound method: Call through operator[] with `this`, or operator() for a static method, as BNM's Method<R>.
-template <typename R> class Method {
+template <typename R>
+class Method {
 public:
     explicit Method(void *code) : code_(code) {}
     struct Bound {
         void *code;
         Object *self;
-        template <typename... Args> R operator()(Args... args) const { return Direct(Pass(args)...); }
-        template <typename... P> R Direct(P... passed) const {
+        template <typename... Args>
+        R operator()(Args... args) const {
+            return Direct(Pass(args)...);
+        }
+        template <typename... P>
+        R Direct(P... passed) const {
             // A game exception cannot cross the pilot's frames here (it aborts the process), so the commonest one, a
             // method called on null, is refused before the call, as the exception IL2CPP's layer would bring back.
-            if (!self) throw GameException("System.NullReferenceException", "Object reference not set to an instance of an object.");
+            if (!self)
+                throw GameException("System.NullReferenceException",
+                                    "Object reference not set to an instance of an object.");
             Entered inside;
-            return ((R(*)(Object *, P..., const MethodInfo *))code)(self, passed..., nullptr);
+            // `code` is resolved when the library loads.
+            // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
+            return ((R (*)(Object *, P..., const MethodInfo *))code)(self, passed..., nullptr);
         }
     };
     // As BNM's: binding also keeps the object in this Method, so a later operator() calls it on that object
@@ -275,13 +303,15 @@ public:
         return {code_, self};
     }
     Bound operator[](const void *self) { return (*this)[(Object *)self]; }
-    template <typename... Args> R operator()(Args... args) const {
+    template <typename... Args>
+    R operator()(Args... args) const {
         if (self_) return Bound{code_, self_}.Direct(Pass(args)...);
         return Direct(Pass(args)...);
     }
-    template <typename... P> R Direct(P... passed) const {
+    template <typename... P>
+    R Direct(P... passed) const {
         Entered inside;
-        return ((R(*)(P..., const MethodInfo *))code_)(passed..., nullptr);
+        return ((R (*)(P..., const MethodInfo *))code_)(passed..., nullptr);
     }
 
 private:
@@ -300,7 +330,10 @@ public:
 
     // The method's code; throws LayerError when the build lacks it.
     void *Code() const;
-    template <typename R> Method<R> As() const { return Method<R>(Code()); }
+    template <typename R>
+    Method<R> As() const {
+        return Method<R>(Code());
+    }
     // As BNM's MethodBase (throws LayerError when the build lacks it).
     MethodBase Get() const { return MethodBase(Code(), Describe()); }
     const MethodInfo *Info() const { return nullptr; }
@@ -328,7 +361,8 @@ public:
     bool IsStatic() const;
     std::string Describe() const;
 
-    template <typename T> T Read(Object *instance) const {
+    template <typename T>
+    T Read(Object *instance) const {
         static_assert(std::is_trivially_copyable_v<T>);
         CheckWidth(sizeof(T), std::is_pointer_v<T>);
         T value;
@@ -336,13 +370,15 @@ public:
         return value;
     }
 
-    template <typename T> T Constant() const {
+    template <typename T>
+    T Constant() const {
         static_assert(std::is_trivially_copyable_v<T>);
         int64_t value = ConstantValue();
         return (T)value;
     }
 
-    template <typename T> void Write(Object *instance, T value) const {
+    template <typename T>
+    void Write(Object *instance, T value) const {
         static_assert(std::is_trivially_copyable_v<T>);
         CheckWidth(sizeof(T), std::is_pointer_v<T>);
         if constexpr (std::is_pointer_v<T>) {
@@ -373,7 +409,6 @@ private:
 
 // ---- Objects held from outside the game -----------------------------------------------------------------------------
 
-
 // Keeps a game object alive and in place (a pinned GC handle) until destroyed.
 class Handle {
 public:
@@ -386,7 +421,10 @@ public:
     ~Handle();
 
     Object *Get() const;
-    template <typename T> T *As() const { return (T *)Get(); }
+    template <typename T>
+    T *As() const {
+        return (T *)Get();
+    }
     explicit operator bool() const { return handle_ != 0; }
 
 private:
@@ -432,7 +470,8 @@ struct RuntimeState {
 const RuntimeState &Runtime();
 
 // A thread for the game's work, in managed mode for its whole life (above).
-template <typename F> std::thread GameThread(F code) {
+template <typename F>
+std::thread GameThread(F code) {
     return std::thread([code = std::move(code)]() mutable {
         Entered life;
         code();
@@ -465,7 +504,8 @@ bool ThreadIsManaged();
 
 // std::lock_guard for a lock that threads in managed mode take: one that has to wait for it waits in Blocking, so a
 // holder that waits for a collection cannot hold that collection up for good.
-template <typename M> class LockGuard {
+template <typename M>
+class LockGuard {
 public:
     explicit LockGuard(M &lock) : lock_(lock) {
         if (lock_.try_lock()) return;
@@ -481,7 +521,8 @@ private:
 };
 
 // The runtime suspends threads with a signal too, so blocking calls are retried as on IL2CPP.
-template <typename F> auto RetryOnSignal(F call) {
+template <typename F>
+auto RetryOnSignal(F call) {
     while (true) {
         auto result = call();
         if (!(result == -1 && errno == EINTR)) return result;
@@ -496,7 +537,8 @@ int PollFor(pollfd *waits, nfds_t count, std::chrono::milliseconds timeout);
 // (see the top of this file).
 void Invoke(const std::function<void()> &code);
 
-template <typename F> auto Call(F &&code) -> std::invoke_result_t<F> {
+template <typename F>
+auto Call(F &&code) -> std::invoke_result_t<F> {
     using R = std::invoke_result_t<F>;
     if constexpr (std::is_void_v<R>) {
         Invoke(std::forward<F>(code));
@@ -549,12 +591,16 @@ struct Field {
     bool reference;
     size_t align;  // a primitive's own size up to 8; a struct's alignment (a struct of ints: 4)
 };
-template <typename T> constexpr size_t AlignOf() {
-    if constexpr (std::is_arithmetic_v<T> || std::is_pointer_v<T> || std::is_enum_v<T>) return sizeof(T) >= 8 ? 8 : sizeof(T);
-    else return alignof(T);
+template <typename T>
+constexpr size_t AlignOf() {
+    if constexpr (std::is_arithmetic_v<T> || std::is_pointer_v<T> || std::is_enum_v<T>)
+        return sizeof(T) >= 8 ? 8 : sizeof(T);
+    else
+        return alignof(T);
 }
 // The offsets of hashCode, next, key and value, and the entry's size.
-template <typename K, typename V> constexpr std::array<size_t, 5> Layout() {
+template <typename K, typename V>
+constexpr std::array<size_t, 5> Layout() {
     std::array<Field, 4> fields{{{4, false, 4},
                                  {4, false, 4},
                                  {sizeof(K), std::is_pointer_v<K>, AlignOf<K>()},
@@ -590,7 +636,8 @@ template <typename K, typename V> constexpr std::array<size_t, 5> Layout() {
 
 // ForEachEntry gives each to visit(key, value) as it reads it, keeping nothing; DictionaryEntries keeps them, objects
 // as RefTo.
-template <typename K, typename V, typename F> void ForEachEntry(Object *dictionary, F &&visit) {
+template <typename K, typename V, typename F>
+void ForEachEntry(Object *dictionary, F &&visit) {
     static_assert(std::is_trivially_copyable_v<K> && std::is_trivially_copyable_v<V>);
     constexpr auto at = dictionary::Layout<K, V>();
     if (!dictionary) return;
@@ -611,7 +658,8 @@ template <typename K, typename V, typename F> void ForEachEntry(Object *dictiona
     }
 }
 
-template <typename K, typename V> std::vector<std::pair<Stored<K>, Stored<V>>> DictionaryEntries(Object *dictionary) {
+template <typename K, typename V>
+std::vector<std::pair<Stored<K>, Stored<V>>> DictionaryEntries(Object *dictionary) {
     std::vector<std::pair<Stored<K>, Stored<V>>> found;
     ForEachEntry<K, V>(dictionary, [&](K key, V value) { found.emplace_back(key, value); });
     return found;
@@ -620,7 +668,8 @@ template <typename K, typename V> std::vector<std::pair<Stored<K>, Stored<V>>> D
 // ---- Hooks and virtual calls ----------------------------------------------------------------------------------------
 
 void HookAddress(const MethodName &method, void *replacement, void **original);
-template <typename R, typename O> void Hook(const MethodName &method, R replacement, O &original) {
+template <typename R, typename O>
+void Hook(const MethodName &method, R replacement, O &original) {
     HookAddress(method, (void *)replacement, (void **)&original);
 }
 
@@ -660,7 +709,8 @@ template <typename R, typename... Args>
 R DirectVirtual(Object *object, const MethodName &method, Args... args) {
     VirtualMethod resolved = Virtual(object, method);
     Entered inside;
-    return ((R(*)(Object *, decltype(Pass(args))..., const MethodInfo *))resolved.code)(object, Pass(args)..., nullptr);
+    return ((R (*)(Object *, decltype(Pass(args))..., const MethodInfo *))resolved.code)(object, Pass(args)...,
+                                                                                         nullptr);
 }
 template <typename R, typename... Args>
 R CallVirtual(Object *object, const MethodName &method, Args... args) {

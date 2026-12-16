@@ -106,10 +106,10 @@ std::string Write(bool live) {
     Object *localPlayer = appNow ? names::LocalPlayer.Read<Object *>(appNow) : nullptr;
     if (localPlayer) player = game::Handle(localPlayer);
     Object *star = system.Get();
-    std::string json = home_view::Document(live, utc::UnixMilliseconds(utc::Now()), source, lines, star, player.Get(),
-                                           *recorder, SolarSystemId.Read<int64_t>(star),
-                                           scan_preview::Next(star, player.Get(), planFolder, plannedScan),
-                                           {{"speedUp", speedingUp}});
+    std::string json =
+        home_view::Document(live, utc::UnixMilliseconds(utc::Now()), source, lines, star, player.Get(), *recorder,
+                            SolarSystemId.Read<int64_t>(star),
+                            scan_preview::Next(star, player.Get(), planFolder, plannedScan), {{"speedUp", speedingUp}});
     fs::create_directories(fs::path(file).parent_path());
     WriteWhole(file, json);
     return json;
@@ -127,9 +127,9 @@ void TickHook(Object *ticked, const game::MethodInfo *method) {
             if (ticked != system.Get()) {
                 system = game::Handle(ticked);
                 auto *name = PlayerName.Read<game::String *>(localPlayer);
-                recorder = std::make_unique<replay::Recorder>(
-                    ticked, game::Run<int>(CurrentSubtick, ticked), names::PlayerId(localPlayer),
-                    name ? std::optional(game::Text(name)) : std::nullopt);
+                recorder = std::make_unique<replay::Recorder>(ticked, game::Run<int>(CurrentSubtick, ticked),
+                                                              names::PlayerId(localPlayer),
+                                                              name ? std::optional(game::Text(name)) : std::nullopt);
             }
             recorder->Sample();
         });
@@ -145,7 +145,8 @@ void Install() {
     std::call_once(once, [] { game::Hook(Tick, TickHook, originalTick); });
 }
 
-void Begin(Object *newApp, const std::string &outFolder, const std::string &newSource, std::optional<std::string> folder) {
+void Begin(Object *newApp, const std::string &outFolder, const std::string &newSource,
+           std::optional<std::string> folder) {
     ::hades::game::LockGuard guard(lock);
     app = game::Handle(newApp);
     file = (fs::path(outFolder) / "live" / "home.json").string();
@@ -189,8 +190,9 @@ void End() {
         Guarded([] {
             std::string json = Write(false);
             if (sessionFolder && fs::is_directory(*sessionFolder)) {
-                std::string path =
-                    (fs::path(*sessionFolder) / ("home-" + std::to_string(SolarSystemId.Read<int64_t>(system.Get())) + ".json")).string();
+                std::string path = (fs::path(*sessionFolder) /
+                                    ("home-" + std::to_string(SolarSystemId.Read<int64_t>(system.Get())) + ".json"))
+                                       .string();
                 WriteWhole(path, json);
             }
         });
@@ -223,7 +225,7 @@ bool SpeedingUp() {
 }
 void SetPlannedScan(std::optional<scan_preview::Planned> planned) {
     ::hades::game::LockGuard guard(lock);
-    plannedScan = std::move(planned);
+    plannedScan = planned;
 }
 std::optional<scan_preview::Planned> PlannedScan() {
     ::hades::game::LockGuard guard(lock);

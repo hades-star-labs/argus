@@ -1,6 +1,6 @@
-// The parts of the pilot's game rules the allow list's checks use (tap.cpp), each in a namespace of its own: the strategic
-// artifact, warp lanes, the Miner's loadouts, the Shipment Drone, artifact trips and lane routes. The rest of each is
-// with the duty that uses it.
+// The parts of the pilot's game rules the allow list's checks use (tap.cpp), each in a namespace of its own: the
+// strategic artifact, warp lanes, the Miner's loadouts, the Shipment Drone, artifact trips and lane routes. The rest of
+// each is with the duty that uses it.
 #pragma once
 
 #include "game_objects.hpp"
@@ -111,8 +111,7 @@ int64_t Distance(objects::Vector2 from, const game::Refs &path);
 // The lanes a path jumps, as "the warp lane from hex a to hex b", for the log; none for no path or no jump.
 std::optional<std::string> Describe(game::Object *system, const std::optional<game::Refs> &path);
 // The client's own search (WarpLanePathfinding); none for none.
-std::optional<game::Refs> AcceleratedPath(game::Object *system, game::Object *start,
-                                                           game::Object *end);
+std::optional<game::Refs> AcceleratedPath(game::Object *system, game::Object *start, game::Object *end);
 }  // namespace lane_route
 
 }  // namespace hades::pilot

@@ -136,8 +136,8 @@ game::Refs Miners(Object *system, int64_t playerId) {
 game::Refs UsableSectors(Object *system, int64_t playerId) {
     game::Refs usable;
     for (Object *sector : AllSectors(system)) {
-        if ((SectorQ.Read<int>(sector) != 0 || SectorR.Read<int>(sector) != 0) && !game::Run<bool>(HasCerberus, sector) &&
-            game::Run<bool>(IsVisibleByPlayer, sector, playerId)) {
+        if ((SectorQ.Read<int>(sector) != 0 || SectorR.Read<int>(sector) != 0) &&
+            !game::Run<bool>(HasCerberus, sector) && game::Run<bool>(IsVisibleByPlayer, sector, playerId)) {
             usable.push_back(sector);
         }
     }
@@ -280,7 +280,8 @@ std::vector<Order> PlanMining(Object *system, Object *player, bool whenFull, boo
                        std::to_string(total) + " hydrogen";
     if (!reserved.empty()) {
         line += " outside hex" + Plural((int)reserved.size(), "", "es") + " ";
-        for (size_t i = 0; i < reserved.size(); i++) line += (i ? " and " : "") + std::to_string(HexNumber(reserved[i]));
+        for (size_t i = 0; i < reserved.size(); i++)
+            line += (i ? " and " : "") + std::to_string(HexNumber(reserved[i]));
         line += ", kept for speed-ups";
     }
     line += "; " + std::to_string(miners.size()) + " Miner" + Plural((int)miners.size(), "", "s");
@@ -463,7 +464,8 @@ void ChangeLoadout(const Send &send, Object *system, Object *ship, Object *desig
                         LoadoutSeen(name)});
 }
 
-MiningDuty::MiningDuty(Send send, std::optional<std::string> state) : MiningDuty(std::move(send), std::move(state), false) {}
+MiningDuty::MiningDuty(Send send, std::optional<std::string> state)
+    : MiningDuty(std::move(send), std::move(state), false) {}
 
 MiningDuty::MiningDuty(Send send, std::optional<std::string> state, bool forecast)
     : send_(std::move(send)), state_(std::move(state)), forecast_(forecast) {}
@@ -521,8 +523,8 @@ void MiningDuty::Step(Object *system, Object *player, utc::Ticks now) {
     int64_t playerId = PlayerId(player);
     game::Refs miners = Miners(system, playerId);
     bool anyIdle = std::any_of(miners.begin(), miners.end(), [](Object *miner) { return !MinerBusy(miner); });
-    std::vector<Order> orders = anyIdle && HydrogenToMine(system, player) ? PlanMining(system, player, true, true)
-                                                                          : std::vector<Order>{};
+    std::vector<Order> orders =
+        anyIdle && HydrogenToMine(system, player) ? PlanMining(system, player, true, true) : std::vector<Order>{};
     game::Refs unfitted;
     for (const Order &order : orders) {
         if (!fitted_.count(ObjectId(order.first))) unfitted.push_back(order.first);
@@ -581,7 +583,8 @@ void MiningDuty::Step(Object *system, Object *player, utc::Ticks now) {
             log::Line("LOCAL: the client would not send " + name);
         } else {
             auto boost = std::make_shared<game::Handle>(module);
-            expected.push_back({now + utc::Seconds(30), [boost] { return ActiveEffectTimer.Read<int>(boost->Get()) > 0; },
+            expected.push_back({now + utc::Seconds(30),
+                                [boost] { return ActiveEffectTimer.Read<int>(boost->Get()) > 0; },
                                 name + " running within 30 s"});
         }
         actAt_ = now + Pause();
@@ -647,7 +650,8 @@ void MiningDuty::Stop(Object *system, Object *player, utc::Ticks now, Expectatio
                                     if (DockedObjectId(ship) == buildingId) return true;
                                     auto *waypoints = Waypoints(ship);
                                     for (int i = 0; waypoints && i < waypoints->size; i++) {
-                                        if (FinalWaypointObjectId(waypoints->items->m_Items[i]) == buildingId) return true;
+                                        if (FinalWaypointObjectId(waypoints->items->m_Items[i]) == buildingId)
+                                            return true;
                                     }
                                     return false;
                                 },

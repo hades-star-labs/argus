@@ -23,14 +23,14 @@ void Check(const std::string &fixture, int seconds, bool trim) {
     CAPTURE(trim);
     auto golden = test::Golden();
     REQUIRE_MESSAGE(golden, "HADES_GOLDEN is not set");
-    std::string file = *golden + "/replay-" + fixture + "-" + std::to_string(seconds) + "-" + (trim ? "trimmed" : "whole") +
-                       ".json";
+    std::string file =
+        *golden + "/replay-" + fixture + "-" + std::to_string(seconds) + "-" + (trim ? "trimmed" : "whole") + ".json";
     REQUIRE_MESSAGE(std::filesystem::exists(file), file);
     auto login = test::Load(fixture);
     game::Object *system = login.system;
     auto *name = PlayerName.Read<game::String *>(login.player);
     pilot::replay::Recorder recorder(system, test::CurrentSubtick(system), test::PlayerId(login.player),
-                                       name ? std::optional<std::string>(game::Text(name)) : std::nullopt);
+                                     name ? std::optional<std::string>(game::Text(name)) : std::nullopt);
     for (int tick = 0; tick < seconds * test::TicksPerSecond; tick++) {
         test::Tick(system, 1);
         recorder.Sample();

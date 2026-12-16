@@ -38,7 +38,8 @@ int Remaining(game::Object *scanner) {
 
 // As C#'s ToString("ddd HH:mm:ss") of the time 13 hours on.
 std::string Nz(utc::Time time) {
-    std::time_t seconds = std::chrono::duration_cast<std::chrono::seconds>((time + utc::Minutes(13 * 60)).time_since_epoch()).count();
+    std::time_t seconds =
+        std::chrono::duration_cast<std::chrono::seconds>((time + utc::Minutes(13 * 60)).time_since_epoch()).count();
     std::tm parts{};
     gmtime_r(&seconds, &parts);
     char text[32];
@@ -60,8 +61,10 @@ Started StartedThenOffline() {
     auto [q, r] = test::Hex(12);
     game::Handle star(home_star::Copy(login.system));
     test::Tick(star.Get(), 8 * Tps);
-    test::FastForward(star.Get(), (int)std::chrono::duration_cast<std::chrono::seconds>(FirstLogin - DryRunLogout).count());
-    std::cout << "login " << Nz(FirstLogin) << ": counter " << home_star::Counter(star.Get()) << " after the catch-up" << std::endl;
+    test::FastForward(star.Get(),
+                      (int)std::chrono::duration_cast<std::chrono::seconds>(FirstLogin - DryRunLogout).count());
+    std::cout << "login " << Nz(FirstLogin) << ": counter " << home_star::Counter(star.Get()) << " after the catch-up"
+              << std::endl;
     test::Play(star.Get(), BeforeStart, [](double) {}, [] { return false; });
 
     game::Object *sector = test::Sector(star.Get(), q, r);
@@ -76,8 +79,9 @@ Started StartedThenOffline() {
     test::Play(star.Get(), StayAfterStart, [](double) {}, [] { return false; });
     utc::Time logout = FirstLogin + utc::Seconds(BeforeStart + StayAfterStart);
     int left = Remaining(scanner);
-    std::cout << "scan of hex 12 started for " << cost << " credits; logged out " << Nz(logout) << " with " << left / Tps
-              << " s to go, finishing by itself " << Nz(logout + utc::Seconds(left / (double)Tps)) << std::endl;
+    std::cout << "scan of hex 12 started for " << cost << " credits; logged out " << Nz(logout) << " with "
+              << left / Tps << " s to go, finishing by itself " << Nz(logout + utc::Seconds(left / (double)Tps))
+              << std::endl;
     return {login, std::move(star), scanner, logout};
 }
 
@@ -103,13 +107,15 @@ Late LateLogin(int hoursBefore, const std::optional<std::string> &keepResult = s
     CHECK(remaining >= hoursBefore * 3600 * Tps - Tps);
     CHECK(remaining <= hoursBefore * 3600 * Tps + Tps);
 
-    scan::ScanPlan plan = scan::PlanScanFinish(star, started.scanner, {q, r}, true, remaining, 0, scan::RescueCrystals,
-                                               std::string(scan::EmptySector), std::nullopt, std::nullopt, std::nullopt,
-                                               keepResult);
-    std::cout << "late login " << Nz(lateLogin) << ", " << hoursBefore << " h before the finish: counter " << plan.Counter
-              << ", " << plan.Options.size() << " windows within " << scan::RescueCrystals << " crystals" << std::endl;
+    scan::ScanPlan plan =
+        scan::PlanScanFinish(star, started.scanner, {q, r}, true, remaining, 0, scan::RescueCrystals,
+                             std::string(scan::EmptySector), std::nullopt, std::nullopt, std::nullopt, keepResult);
+    std::cout << "late login " << Nz(lateLogin) << ", " << hoursBefore << " h before the finish: counter "
+              << plan.Counter << ", " << plan.Options.size() << " windows within " << scan::RescueCrystals
+              << " crystals" << std::endl;
     auto options = plan.Options;
-    std::stable_sort(options.begin(), options.end(), [](const auto &a, const auto &b) { return a.FinishTick > b.FinishTick; });
+    std::stable_sort(options.begin(), options.end(),
+                     [](const auto &a, const auto &b) { return a.FinishTick > b.FinishTick; });
     for (const auto &option : options) {
         std::cout << "  " << (plan.Chosen == option ? "*" : " ") << " finish "
                   << Nz(lateLogin + utc::Seconds(option.FinishTick / (double)Tps)) << ", counter "
@@ -120,10 +126,12 @@ Late LateLogin(int hoursBefore, const std::optional<std::string> &keepResult = s
 }
 
 // Plays the star to the chosen finish, speeds the scan up there unless it finishes by itself, and returns the reveal.
-std::string CarryOut(const test::Login &login, game::Object *star, game::Object *scanner, const scan::ScanOption &chosen) {
+std::string CarryOut(const test::Login &login, game::Object *star, game::Object *scanner,
+                     const scan::ScanOption &chosen) {
     auto [q, r] = test::Hex(12);
     int finish = test::CurrentSubtick(star) + chosen.FinishTick;
-    test::Play(star, chosen.FinishTick / (double)Tps + 1, [](double) {}, [&] { return test::CurrentSubtick(star) >= finish; });
+    test::Play(
+        star, chosen.FinishTick / (double)Tps + 1, [](double) {}, [&] { return test::CurrentSubtick(star) >= finish; });
     if (!chosen.LeftAlone) {
         CHECK(test::SpeedUpCost(scanner) == chosen.Crystals);
         game::Handle command(test::NewSpeedUpUnlock(scanner));
@@ -195,6 +203,7 @@ TEST_CASE("LoggingInAfterTheFinishLetsTheCatchUpRevealTheHex") {
     int gap = Remaining(started.scanner) / Tps + 600;
     test::FastForward(started.star.Get(), gap);
     CHECK(test::SectorDataIndex(test::Sector(started.star.Get(), q, r)) >= 0);
-    std::cout << "late login " << Nz(started.logout + utc::Seconds(gap)) << ", 10 min after the finish: the catch-up revealed "
-              << home_star::Revealed(started.star.Get(), q, r) << std::endl;
+    std::cout << "late login " << Nz(started.logout + utc::Seconds(gap))
+              << ", 10 min after the finish: the catch-up revealed " << home_star::Revealed(started.star.Get(), q, r)
+              << std::endl;
 }

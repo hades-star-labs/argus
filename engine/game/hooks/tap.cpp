@@ -313,8 +313,8 @@ bool IsLaneLink(Object *system, Object *player, Object *link) {
     int64_t id = names::PlayerId(player);
     Object *hub = StaticObject(system, LinkSource.Read<int>(link));
     Object *other = StaticObject(system, LinkTarget.Read<int>(link));
-    return warp_lanes::IsLinkable(system, id, hub, other) && StoredHydrogenFP3(player) >= HydrogenCost.Read<int>(link) &&
-           IsValidForSolarSystem(link, system, id);
+    return warp_lanes::IsLinkable(system, id, hub, other) &&
+           StoredHydrogenFP3(player) >= HydrogenCost.Read<int>(link) && IsValidForSolarSystem(link, system, id);
 }
 
 // A module the game would activate now on one of the player's own Miners, in its Mining slot, that speeds mining, and
@@ -479,9 +479,8 @@ std::optional<std::string> CommandRefusal(Object *command, Object *system, Objec
                    "it shorter, at that route's hydrogen";
         }
     }
-    if (game::IsA(command, DepartNow) &&
-        (!IsOwnShipmentLeg(system, player, DepartShip.Read<int>(command)) ||
-         !IsValidForSolarSystem(command, system, id))) {
+    if (game::IsA(command, DepartNow) && (!IsOwnShipmentLeg(system, player, DepartShip.Read<int>(command)) ||
+                                          !IsValidForSolarSystem(command, system, id))) {
         return "only the account's own transports may depart now, on a leg to its own holders of shipments or, with "
                "an artifact, its research station";
     }

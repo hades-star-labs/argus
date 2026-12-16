@@ -102,7 +102,8 @@ std::vector<uint8_t> Read(const std::string &folder, int type, size_t index) {
         }
     }
     if (matches.size() <= index) {
-        throw std::runtime_error("no message " + std::to_string(type) + " number " + std::to_string(index) + " in " + folder);
+        throw std::runtime_error("no message " + std::to_string(type) + " number " + std::to_string(index) + " in " +
+                                 folder);
     }
     std::sort(matches.begin(), matches.end());
     std::ifstream file(matches[index], std::ios::binary);

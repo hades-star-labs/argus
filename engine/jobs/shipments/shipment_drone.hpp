@@ -36,7 +36,7 @@ game::Refs Sectors(game::Object *system, game::Object *from);
 // The sectors a drone launched in this one works once the lanes the pilot may link are linked, but for those left out
 // (none when leftOut is null).
 game::Refs SectorsLinked(game::Object *system, game::Object *from, int64_t playerId,
-                                          const std::vector<Pair> *leftOut = nullptr);
+                         const std::vector<Pair> *leftOut = nullptr);
 // The lanes the pilot may link that a drone launched in this sector needs linked for its work.
 std::vector<Pair> LinksFor(game::Object *system, int64_t playerId, game::Object *from, const Work &work);
 // The holders a drone works.

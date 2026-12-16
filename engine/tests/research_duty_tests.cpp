@@ -117,7 +117,8 @@ int CountLines(const test::CapturedLog &log, const std::string &part) {
 }
 
 std::string TempFolder() {
-    auto folder = std::filesystem::temp_directory_path() / ("research-payouts-" + std::to_string(std::random_device{}()));
+    auto folder =
+        std::filesystem::temp_directory_path() / ("research-payouts-" + std::to_string(std::random_device{}()));
     std::filesystem::create_directories(folder);
     return folder.string();
 }
@@ -293,7 +294,8 @@ TEST_CASE("OnlyWhatFitsIsCollectedOneArtifactAtATime") {
     Play(duty, login, twoReady, twoReady + Minutes5, stars, server);
     REQUIRE(sent.size() == 1);
     CHECK(game::IsA(sent[0].Get(), ClaimRewards));
-    CHECK(log.Contains("collecting 1 of 2 finished research at the research station (the credit storage has room for no more)"));
+    CHECK(log.Contains(
+        "collecting 1 of 2 finished research at the research station (the credit storage has room for no more)"));
     CHECK(Ready(star.Get(), test::PlayerId(login.player)) == 1);
     CHECK(Stored(login) == Cap(login) - 2800);
     CHECK(log.Contains("holding 1 finished research: it would bring " + std::to_string(Paid) +

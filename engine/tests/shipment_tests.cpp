@@ -48,9 +48,7 @@ std::set<int> Staged(const shipment_plan::Result &plan) {
     return staged;
 }
 
-game::Refs Jobs(game::List<game::Object *> *list) {
-    return list ? objects::ListItems(list, "jobs") : game::Refs{};
-}
+game::Refs Jobs(game::List<game::Object *> *list) { return list ? objects::ListItems(list, "jobs") : game::Refs{}; }
 
 void Fly(Planned &planned, ShipmentRun &run, double seconds) {
     game::Object *copy = planned.copy.Get();
@@ -145,7 +143,8 @@ TEST_CASE("RouteLoadsEachShipmentAtItsHolderKeepsWithinTheHoldAndEndsEmpty") {
         for (const auto &stop : route.Stops) {
             std::erase_if(aboard, [&](int uid) { return byUid.at(uid).Destination == stop.Node; });
             for (int uid : stop.Unload) {
-                CHECK_MESSAGE(aboard.erase(uid) == 1, uid << " is unloaded at node " << stop.Node << " without being aboard");
+                CHECK_MESSAGE(aboard.erase(uid) == 1,
+                              uid << " is unloaded at node " << stop.Node << " without being aboard");
             }
             for (int uid : stop.Load) {
                 CHECK(byUid.at(uid).Origin == stop.Node);
@@ -199,8 +198,9 @@ TEST_CASE("TheRunFliesThePlanOfflineAndDeliversEverything") {
     game::Object *copy = planned.copy.Get();
     std::vector<game::Handle> sent;
     std::vector<std::string> lines;
-    ShipmentRun run(planned.plan, test::Sender(copy, planned.login.player, &sent), [] { return utc::Seconds(1); },
-                    [&lines](const std::string &line) { lines.push_back(line); }, utc::Ticks::zero());
+    ShipmentRun run(
+        planned.plan, test::Sender(copy, planned.login.player, &sent), [] { return utc::Seconds(1); },
+        [&lines](const std::string &line) { lines.push_back(line); }, utc::Ticks::zero());
     Fly(planned, run, 20 * 60);
 
     CHECK_MESSAGE(run.Done(), "the run finished within 20 minutes");
@@ -226,8 +226,9 @@ TEST_CASE("EveryLegStartsWithDepartNow") {
     auto planned = Plan();
     game::Object *copy = planned.copy.Get();
     std::vector<game::Handle> sent;
-    ShipmentRun run(planned.plan, test::Sender(copy, planned.login.player, &sent), [] { return utc::Seconds(1); },
-                    [](const std::string &) {}, utc::Ticks::zero());
+    ShipmentRun run(
+        planned.plan, test::Sender(copy, planned.login.player, &sent), [] { return utc::Seconds(1); },
+        [](const std::string &) {}, utc::Ticks::zero());
     Fly(planned, run, 20 * 60);
 
     game::Refs legs;
@@ -245,11 +246,11 @@ TEST_CASE("EveryLegStartsWithDepartNow") {
 TEST_CASE("RunStopsWithALocalErrorWhenTheClientWillNotSend") {
     auto planned = Plan();
     std::vector<std::string> lines;
-    ShipmentRun run(planned.plan, [](game::Object *) { return false; }, [] { return utc::Seconds(1); },
-                    [&lines](const std::string &line) { lines.push_back(line); }, utc::Ticks::zero());
+    ShipmentRun run(
+        planned.plan, [](game::Object *) { return false; }, [] { return utc::Seconds(1); },
+        [&lines](const std::string &line) { lines.push_back(line); }, utc::Ticks::zero());
     Fly(planned, run, 2 * 60);
     CHECK(run.Done());
-    CHECK(std::any_of(lines.begin(), lines.end(), [](const std::string &line) {
-        return line.rfind("LOCAL: the client would not send", 0) == 0;
-    }));
+    CHECK(std::any_of(lines.begin(), lines.end(),
+                      [](const std::string &line) { return line.rfind("LOCAL: the client would not send", 0) == 0; }));
 }

@@ -23,8 +23,11 @@ struct Made {
 };
 
 Option Make(int rolls, Made made = {}) {
-    return Option{rolls,          made.leftAlone ? made.finish - 100 : 0, made.finish, made.leftAlone, made.crystals,
-                  made.result,    made.wanted,                            made.distance, std::nullopt};
+    return Option{rolls,         made.leftAlone ? made.finish - 100 : 0,
+                  made.finish,   made.leftAlone,
+                  made.crystals, made.result,
+                  made.wanted,   made.distance,
+                  std::nullopt};
 }
 
 std::optional<int> Choose(const std::vector<Option> &options, const std::optional<std::string> &want, bool strict,
@@ -47,24 +50,32 @@ TEST_CASE("WantedPlanetBeatsANearerSectorWithoutIt") {
 }
 
 TEST_CASE("StrictChoosesNothingWhenNoOptionHoldsTheWantedPlanet") {
-    std::vector<Option> options{Make(0, {.wanted = false, .distance = 100}), Make(1, {.wanted = false, .distance = 50})};
+    std::vector<Option> options{Make(0, {.wanted = false, .distance = 100}),
+                                Make(1, {.wanted = false, .distance = 50})};
     CHECK(!Choose(options, Gas, true, std::nullopt));
 }
 
 TEST_CASE("NotStrictFallsBackToTheNearestWhenNoOptionHoldsTheWantedPlanet") {
-    std::vector<Option> options{Make(0, {.wanted = false, .distance = 100}), Make(1, {.wanted = false, .distance = 50})};
+    std::vector<Option> options{Make(0, {.wanted = false, .distance = 100}),
+                                Make(1, {.wanted = false, .distance = 50})};
     CHECK(Choose(options, Gas, false, std::nullopt) == 1);
 }
 
 // Scan 8 (19 November 2026): a started --counter scan whose kept result was lost to a restart, and then kept the wrong
 // one, still takes the finish on its counter, 57 crystals where another empty sector costs 21.
 TEST_CASE("AStartedScanKeepsToItsCounterAfterLosingItsKeptResult") {
-    Option onCounter = Make(90, {.result = "SL1_1, no planet; Cerberus base 124", .distance = 124, .crystals = 57,
-                                 .leftAlone = false, .finish = 900});
-    Option cheaper = Make(97, {.result = "SL1_1, no planet; Cerberus base 948", .distance = 948, .crystals = 21,
-                               .leftAlone = false, .finish = 1000});
-    Option byItself = Make(100, {.result = "SL1_1, no planet; Cerberus base 2465", .distance = 2465, .crystals = 0,
-                                 .finish = 1100});
+    Option onCounter = Make(90, {.result = "SL1_1, no planet; Cerberus base 124",
+                                 .distance = 124,
+                                 .crystals = 57,
+                                 .leftAlone = false,
+                                 .finish = 900});
+    Option cheaper = Make(97, {.result = "SL1_1, no planet; Cerberus base 948",
+                               .distance = 948,
+                               .crystals = 21,
+                               .leftAlone = false,
+                               .finish = 1000});
+    Option byItself =
+        Make(100, {.result = "SL1_1, no planet; Cerberus base 2465", .distance = 2465, .crystals = 0, .finish = 1100});
     std::vector<Option> options{onCounter, cheaper, byItself};
     CHECK(Choose(options, std::nullopt, false, 90) == 90);
     CHECK(Choose(options, std::nullopt, false, 90, 948, cheaper.Result) == 90);
@@ -125,40 +136,65 @@ TEST_CASE("StartedScanDoesNotPayForANearerResultThanPlanned") {
 
 // Nothing changed: a free last-minute speed-up a little nearer the aim does not replace the finish it was started for.
 TEST_CASE("StartedScanKeepsTheFinishItWasStartedForWhenThePlanHolds") {
-    Option planned = Make(5, {.result = "SL1_0, gas_lv1; gas_lv1 400 at 10 degrees", .distance = 400, .crystals = 0,
-                              .leftAlone = true, .finish = 3000});
-    Option freeNearer = Make(4, {.result = "SL1_0, gas_lv1; gas_lv1 395 at 80 degrees", .distance = 395, .crystals = 0,
-                                 .leftAlone = false, .finish = 2990});
+    Option planned = Make(5, {.result = "SL1_0, gas_lv1; gas_lv1 400 at 10 degrees",
+                              .distance = 400,
+                              .crystals = 0,
+                              .leftAlone = true,
+                              .finish = 3000});
+    Option freeNearer = Make(4, {.result = "SL1_0, gas_lv1; gas_lv1 395 at 80 degrees",
+                                 .distance = 395,
+                                 .crystals = 0,
+                                 .leftAlone = false,
+                                 .finish = 2990});
     CHECK(Choose({freeNearer, planned}, std::nullopt, false, std::nullopt, 400, planned.Result) == 5);
 }
 
 // An extra roll moved the chosen location earlier: it pays to reach it rather than swap to a free one as near the aim.
 TEST_CASE("RescueGoesForTheChosenLocationBeforeAFreeOneAsNear") {
-    Option chosen = Make(5, {.result = "SL1_0, gas_lv1; gas_lv1 400 at 10 degrees", .distance = 400, .crystals = 30,
-                             .leftAlone = false, .finish = 2000});
-    Option freeAsNear = Make(6, {.result = "SL1_0, gas_lv1; gas_lv1 395 at 170 degrees", .distance = 395, .crystals = 0,
-                                 .leftAlone = true, .finish = 3000});
+    Option chosen = Make(5, {.result = "SL1_0, gas_lv1; gas_lv1 400 at 10 degrees",
+                             .distance = 400,
+                             .crystals = 30,
+                             .leftAlone = false,
+                             .finish = 2000});
+    Option freeAsNear = Make(6, {.result = "SL1_0, gas_lv1; gas_lv1 395 at 170 degrees",
+                                 .distance = 395,
+                                 .crystals = 0,
+                                 .leftAlone = true,
+                                 .finish = 3000});
     CHECK(Choose({freeAsNear, chosen}, std::nullopt, false, std::nullopt, 400, chosen.Result) == 5);
 }
 
 // Scan 7's case of one extra roll: the finish lands on counter 926, also empty, so the scan is left alone rather than
 // sped up for 8 crystals to reach counter 925's asteroid fields.
 TEST_CASE("RescueForAnEmptySectorTakesAnyEmptyResultAtTheLowestPrice") {
-    Option planned = Make(74, {.result = "SL1_2, no planet; first asteroid 2315 at -10 degrees", .crystals = 8,
-                               .leftAlone = false, .finish = 2000});
-    Option freeEmpty = Make(75, {.result = "SL1_2, no planet; first asteroid 1567 at -166 degrees", .crystals = 0,
-                                 .leftAlone = true, .finish = 3000});
-    Option paidBase = Make(73, {.result = "SL1_1, no planet, 1 Cerberus base", .wanted = false, .crystals = 11,
-                                .leftAlone = false, .finish = 1500});
-    CHECK(Choose({paidBase, planned, freeEmpty}, std::string("empty"), false, std::nullopt, std::nullopt, planned.Result) ==
-          75);
+    Option planned = Make(74, {.result = "SL1_2, no planet; first asteroid 2315 at -10 degrees",
+                               .crystals = 8,
+                               .leftAlone = false,
+                               .finish = 2000});
+    Option freeEmpty = Make(75, {.result = "SL1_2, no planet; first asteroid 1567 at -166 degrees",
+                                 .crystals = 0,
+                                 .leftAlone = true,
+                                 .finish = 3000});
+    Option paidBase = Make(73, {.result = "SL1_1, no planet, 1 Cerberus base",
+                                .wanted = false,
+                                .crystals = 11,
+                                .leftAlone = false,
+                                .finish = 1500});
+    CHECK(Choose({paidBase, planned, freeEmpty}, std::string("empty"), false, std::nullopt, std::nullopt,
+                 planned.Result) == 75);
 }
 
 TEST_CASE("RescueSwapsOnlyWhenTheChosenLocationIsOutOfReach") {
-    Option freeAsNear = Make(6, {.result = "SL1_0, gas_lv1; gas_lv1 395 at 170 degrees", .distance = 395, .crystals = 0,
-                                 .leftAlone = true, .finish = 3000});
-    Option nearer = Make(5, {.result = "SL1_0, gas_lv1; gas_lv1 100 at 20 degrees", .distance = 100, .crystals = 40,
-                             .leftAlone = false, .finish = 2000});
+    Option freeAsNear = Make(6, {.result = "SL1_0, gas_lv1; gas_lv1 395 at 170 degrees",
+                                 .distance = 395,
+                                 .crystals = 0,
+                                 .leftAlone = true,
+                                 .finish = 3000});
+    Option nearer = Make(5, {.result = "SL1_0, gas_lv1; gas_lv1 100 at 20 degrees",
+                             .distance = 100,
+                             .crystals = 40,
+                             .leftAlone = false,
+                             .finish = 2000});
     CHECK(Choose({nearer, freeAsNear}, std::nullopt, false, std::nullopt, 400,
                  std::string("SL1_0, gas_lv1; gas_lv1 400 at 10 degrees")) == 6);
 }
@@ -166,7 +202,10 @@ TEST_CASE("RescueSwapsOnlyWhenTheChosenLocationIsOutOfReach") {
 // Walking back in time from the scan's own finish: of two finishes at the same price, the later comes first.
 TEST_CASE("RescueAtTheSamePriceTakesTheLaterFinish") {
     std::vector<Option> options{
-        Make(6, {.result = "SL1_1, no planet, 1 Cerberus base", .wanted = false, .crystals = 0, .leftAlone = true,
+        Make(6, {.result = "SL1_1, no planet, 1 Cerberus base",
+                 .wanted = false,
+                 .crystals = 0,
+                 .leftAlone = true,
                  .finish = 3000}),
         Make(4, {.wanted = true, .crystals = 1, .leftAlone = false, .finish = 2500}),
         Make(5, {.wanted = true, .crystals = 1, .leftAlone = false, .finish = 2800}),
@@ -187,7 +226,10 @@ TEST_CASE("RescueTakesTheCheapestFinishAsGoodAsPlanned") {
 
 TEST_CASE("RescueNeedsTheWantedTypeBeforeCrystals") {
     std::vector<Option> options{
-        Make(6, {.result = "SL1_1, no planet, 1 Cerberus base", .wanted = false, .crystals = 0, .leftAlone = true,
+        Make(6, {.result = "SL1_1, no planet, 1 Cerberus base",
+                 .wanted = false,
+                 .crystals = 0,
+                 .leftAlone = true,
                  .finish = 3000}),
         Make(5, {.wanted = true, .crystals = 7, .leftAlone = false, .finish = 2900}),
         Make(4, {.wanted = true, .crystals = 3, .leftAlone = false, .finish = 2500}),
@@ -205,8 +247,12 @@ TEST_CASE("RescueWithNothingAsGoodAsPlannedTakesTheCheapestOfTheWantedType") {
 // The distance cannot be kept, and the free finish has the wrong type: it still pays, the least, for the wanted type.
 TEST_CASE("RescueOffTheAimStillPaysTheLeastForTheWantedType") {
     std::vector<Option> options{
-        Make(6, {.result = "SL1_1, no planet, 1 Cerberus base", .wanted = false, .distance = 300, .crystals = 0,
-                 .leftAlone = true, .finish = 3000}),
+        Make(6, {.result = "SL1_1, no planet, 1 Cerberus base",
+                 .wanted = false,
+                 .distance = 300,
+                 .crystals = 0,
+                 .leftAlone = true,
+                 .finish = 3000}),
         Make(5, {.wanted = true, .distance = 2000, .crystals = 20, .leftAlone = false, .finish = 2800}),
         Make(4, {.wanted = true, .distance = 900, .crystals = 90, .leftAlone = false, .finish = 1500}),
     };

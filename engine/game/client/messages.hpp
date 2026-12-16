@@ -28,8 +28,8 @@ private:
 extern const MessageClass RequestConnection, RequestConnectionResponse, KeepAlive, RequestCsv, ClientRequestsDisconnect,
     RequestNewAccount, RequestLogin, TryLoginWithSocialInfo, LoginResult, ValidateClientTurn, LinkToDeviceWithCode,
     LinkToDeviceWithCodeNoExistingAccount, FoundOtherBoundAccount, RequestNewLinkCode, NotifyClientOfLinkCode,
-    VisitSolarSystem, AskForWhiteStarStatus, AskForAllianceInfo, AddCommand, SolarSystemData, FullPlayerUpdate, SocialLoginFailed,
-    DisconnectForReason;
+    VisitSolarSystem, AskForWhiteStarStatus, AskForAllianceInfo, AddCommand, SolarSystemData, FullPlayerUpdate,
+    SocialLoginFailed, DisconnectForReason;
 
 // A message's bytes, as the game's own Package writes them.
 std::vector<uint8_t> Pack(game::Object *message);

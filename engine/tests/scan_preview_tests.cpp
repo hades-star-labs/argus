@@ -22,7 +22,8 @@ namespace utc = hades::pilot::utc;
 namespace {
 
 // The plan's first five scans, as schedule.json holds them.
-const char *const Schedule = R"([["A", 4, 3, 3], ["P", 7, 1, null], ["E", 12, 3, null], ["B", 26, 4, 12], ["P", 8, 1, null]])";
+const char *const Schedule =
+    R"([["A", 4, 3, 3], ["P", 7, 1, null], ["E", 12, 3, null], ["B", 26, 4, 12], ["P", 8, 1, null]])";
 
 Json Preview(const test::Login &login, const std::string &schedule,
              const std::optional<scan_preview::Planned> &planned = std::nullopt) {
@@ -70,7 +71,8 @@ TEST_CASE("PlanetUpgradesRaiseTheCapToTheLargestPayment") {
     for (const Json &upgrade : next.at("upgrades")) added += upgrade.at("storage").get<int>();
     int remaining = next.at("shortAfterUpgrades");
     CHECK(remaining == std::max(0, needed - cap - added));
-    CHECK_MESSAGE((cap >= needed || added > 0 || remaining > 0), "a cap below the payment needs upgrades or says what is short");
+    CHECK_MESSAGE((cap >= needed || added > 0 || remaining > 0),
+                  "a cap below the payment needs upgrades or says what is short");
 }
 
 TEST_CASE("TheLayoutIsTheGamesRevealAtTheCounterNow") {
@@ -106,7 +108,8 @@ TEST_CASE("ThePlannedScanIsShownAsThePlanRevealsIt") {
     auto centre = test::Centre(login.system, test::Sector(login.system, cell.first, cell.second));
     REQUIRE(layout.at("bases").size() == 1);
     const Json &station = layout.at("bases")[0];
-    double distance = std::sqrt(std::pow(station.at("x").get<int>() - centre.x, 2) + std::pow(station.at("y").get<int>() - centre.y, 2));
+    double distance = std::sqrt(std::pow(station.at("x").get<int>() - centre.x, 2) +
+                                std::pow(station.at("y").get<int>() - centre.y, 2));
     CHECK(std::nearbyint(distance) == 124);
     CHECK_MESSAGE(home_star::Counter(login.system) < 481765119, "the live star keeps its counter");
 }

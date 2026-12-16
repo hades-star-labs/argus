@@ -80,7 +80,9 @@ const game::ClassName LogicTransportItem{"Logic", "Logic", "LogicTransportItem"}
 const game::FieldName ShipmentUid{LogicTransportItem, "ShipmentUID"};
 const game::MethodName GetPremiumCurrency{names::LogicHumanPlayer, "get_PremiumCurrency", 0};
 
-Object *SectorAt(Object *system, int q, int r) { return game::Run<Object *>(GetSector, HexGrid.Read<Object *>(system), q, r); }
+Object *SectorAt(Object *system, int q, int r) {
+    return game::Run<Object *>(GetSector, HexGrid.Read<Object *>(system), q, r);
+}
 Object *Scanning(Object *building) { return Component(building, LogicSectorScannerComponent); }
 int Subtick(Object *system) { return game::Run<int>(GetCurrentSubtick, system); }
 
@@ -99,9 +101,11 @@ double Random() {
 }
 
 // Any work on a copy of the star, on a thread of its own below the client's priority (ScanJob.Aside).
-template <typename T> class Aside {
+template <typename T>
+class Aside {
 public:
-    template <typename F> explicit Aside(F make) {
+    template <typename F>
+    explicit Aside(F make) {
         auto promise = std::make_shared<std::promise<T>>();
         result_ = promise->get_future();
         game::GameThread([promise, make = std::move(make)]() mutable {
@@ -169,14 +173,17 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
     }
     Object *app = appHandle.Get();
     std::string tables = parts::KeepTables(state, outFolder);
-    Session session((fs::path(outFolder) / ("session-" + parts::UtcNow("%Y%m%d-%H%M%S") + "-scan-" + std::to_string(number))).string());
-    session.Note("watcher scan of hex " + std::to_string(hex) + WantText(want) + TowardText(towardLabel) + ", waiting up to " +
-                 std::to_string(waitMinutes) + " min, up to " + std::to_string(maxCrystals) + " crystals" +
-                 (request.Mining ? ", the Miner kept at work" : "") + (dryRun ? ", dry run" : "") + "; data tables in " + tables);
+    Session session(
+        (fs::path(outFolder) / ("session-" + parts::UtcNow("%Y%m%d-%H%M%S") + "-scan-" + std::to_string(number)))
+            .string());
+    session.Note("watcher scan of hex " + std::to_string(hex) + WantText(want) + TowardText(towardLabel) +
+                 ", waiting up to " + std::to_string(waitMinutes) + " min, up to " + std::to_string(maxCrystals) +
+                 " crystals" + (request.Mining ? ", the Miner kept at work" : "") + (dryRun ? ", dry run" : "") +
+                 "; data tables in " + tables);
     tap::Begin(&session, parts::Password(accounts.Get()));
     home_live::Begin(app, outFolder,
-                     "scan job: hex " + std::to_string(hex) + WantText(want) + TowardText(towardLabel) + (dryRun ? ", dry run" : "") +
-                         "; " + fs::path(session.Folder()).filename().string(),
+                     "scan job: hex " + std::to_string(hex) + WantText(want) + TowardText(towardLabel) +
+                         (dryRun ? ", dry run" : "") + "; " + fs::path(session.Folder()).filename().string(),
                      session.Folder());
     log::Line("connecting; recording to " + session.Folder());
     parts::ConnectAndLogIn(app, accounts.Get(), callbacks);
@@ -205,7 +212,9 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
     // Shipment runs share this login, since the account holds one at a time. Logged in, they leave the counter alone:
     // every shipment timer rolls it whether its holder is full or not.
     std::unique_ptr<ShipmentDuty> shipping =
-        request.Shipments ? std::make_unique<ShipmentDuty>(send, dryRun, true, !request.AllowPlanetArtifacts, parts::drones.load()) : nullptr;
+        request.Shipments
+            ? std::make_unique<ShipmentDuty>(send, dryRun, true, !request.AllowPlanetArtifacts, parts::drones.load())
+            : nullptr;
     parts::activeShipping = shipping.get();
     if (shipping) shipping->Begin(pace::HumanPause(LookAround));
     ResearchDuty research(send, dryRun, state);
@@ -311,7 +320,8 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
         if (!revealedResult && mining) mining->Step(system, player, elapsed());
         if (towardPlanet && !towardPoint) {
             // "star" aims at the star at the middle of the map, such as the edge of a ring 1 hex that faces it.
-            towardPoint = *towardPlanet == "star" ? std::optional(Vector2{0, 0}) : home_star::PlanetPosition(system, *towardPlanet);
+            towardPoint = *towardPlanet == "star" ? std::optional(Vector2{0, 0})
+                                                  : home_star::PlanetPosition(system, *towardPlanet);
             if (!towardPoint) {
                 log::Line("the star has no " + *towardPlanet + " to aim at");
                 result = 2;
@@ -341,7 +351,8 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                 log::Line(revealed == *progress.Planned ? "as planned" : "NOT as planned");
                 progress.Unreachable = revealed == *progress.Planned
                                            ? std::nullopt
-                                           : std::optional("hex " + std::to_string(hex) + " became " + revealed + ", not the planned " + *progress.Planned);
+                                           : std::optional("hex " + std::to_string(hex) + " became " + revealed +
+                                                           ", not the planned " + *progress.Planned);
                 revealedResult = revealed == *progress.Planned ? 0 : 3;
                 progress.Revealed = true;
                 if (shipping) {
@@ -372,21 +383,26 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
             fieldsCheckedAt = now;
             std::set<int> ids = FieldIds(system);
             if (fieldIds) {
-                fieldMinedOut |= std::any_of(fieldIds->begin(), fieldIds->end(), [&](int id) { return !ids.count(id); });
+                fieldMinedOut |=
+                    std::any_of(fieldIds->begin(), fieldIds->end(), [&](int id) { return !ids.count(id); });
             }
             fieldIds = ids;
         }
         int waitingNow = 0;
         for (const auto &[holder, item] : artifact_trip::OnHolders(system, playerId)) {
             int uid = ShipmentUid.Read<int>(item);
-            bool parked = progress.Brake && std::any_of(progress.Brake->Parks.begin(), progress.Brake->Parks.end(),
-                                                        [&](const artifact_brake::Park &park) { return park.ArtifactUid == uid; });
+            bool parked = progress.Brake &&
+                          std::any_of(progress.Brake->Parks.begin(), progress.Brake->Parks.end(),
+                                      [&](const artifact_brake::Park &park) { return park.ArtifactUid == uid; });
             if (!parked) waitingNow++;
         }
-        if (holderArtifacts >= 0 && waitingNow != holderArtifacts && (waitingNow > holderArtifacts || !(shipping && shipping->Flying()))) {
-            // The job never puts an artifact other than the strategic one on a holder, and takes one off only on a trip.
-            freeze.Surprise(waitingNow > holderArtifacts ? "an artifact came to a planet or moon"
-                                                         : "an artifact left a planet or moon with no trip of the job's",
+        if (holderArtifacts >= 0 && waitingNow != holderArtifacts &&
+            (waitingNow > holderArtifacts || !(shipping && shipping->Flying()))) {
+            // The job never puts an artifact other than the strategic one on a holder, and takes one off only on a
+            // trip.
+            freeze.Surprise(waitingNow > holderArtifacts
+                                ? "an artifact came to a planet or moon"
+                                : "an artifact left a planet or moon with no trip of the job's",
                             utc::Now(), mining.get());
         }
         if (plan && planIdentity != surprisedPlan && counter != plan->ExpectedCounter(now)) {
@@ -407,13 +423,15 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
             Object *besideSector = SectorAt(system, beside.first, beside.second);
             bool besideRunning = std::any_of(scanning.begin(), scanning.end(), [&](Object *building) {
                 Object *other = Scanning(building);
-                return other && ScanSectorQ.Read<int>(other) == beside.first && ScanSectorR.Read<int>(other) == beside.second;
+                return other && ScanSectorQ.Read<int>(other) == beside.first &&
+                       ScanSectorR.Read<int>(other) == beside.second;
             });
             std::string besideText = std::to_string(*alongsideHex);
             if (SectorDataIndex.Read<int>(besideSector) >= 0 || besideRunning) {
-                log::Line(alongsideSentAt ? "the scan of hex " + besideText + " has started alongside"
-                                          : "hex " + besideText + " is " + (besideRunning ? "being scanned" : "explored") +
-                                                " already; nothing to start alongside");
+                log::Line(alongsideSentAt
+                              ? "the scan of hex " + besideText + " has started alongside"
+                              : "hex " + besideText + " is " + (besideRunning ? "being scanned" : "explored") +
+                                    " already; nothing to start alongside");
                 alongsideDone = true;
                 progress.AlongsideHeld.reset();
             } else if (alongsideSentAt) {
@@ -424,9 +442,10 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
             } else {
                 std::optional<int> ownFinish;
                 if (plan && plan->Chosen) ownFinish = plan->Tick + plan->Chosen->FinishTick - Subtick(system);
-                std::optional<std::string> chosenResult = plan && plan->Chosen ? std::optional(plan->Chosen->Result) : std::nullopt;
-                auto [besideScanner, held] =
-                    AlongsideStart(system, player, beside, target, chosenResult, ownFinish, scanner != nullptr, progress.ScanCost);
+                std::optional<std::string> chosenResult =
+                    plan && plan->Chosen ? std::optional(plan->Chosen->Result) : std::nullopt;
+                auto [besideScanner, held] = AlongsideStart(system, player, beside, target, chosenResult, ownFinish,
+                                                            scanner != nullptr, progress.ScanCost);
                 if (held) {
                     if (held != alongsideHeld) {
                         log::Line("not starting the scan of hex " + besideText + " alongside yet: " + *held);
@@ -455,12 +474,14 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
             if (!busy) {
                 for (Object *building : scanning) {
                     Object *elsewhere = Scanning(building);
-                    int elsewhereHex = home_star::Number(ScanSectorQ.Read<int>(elsewhere), ScanSectorR.Read<int>(elsewhere));
+                    int elsewhereHex =
+                        home_star::Number(ScanSectorQ.Read<int>(elsewhere), ScanSectorR.Read<int>(elsewhere));
                     if (notedElsewhere.insert(elsewhereHex).second) {
-                        log::Line("the scan of hex " + std::to_string(elsewhereHex) + " runs with a scanner not next to hex " +
-                                  std::to_string(hex) + ", revealing at " +
-                                  utc::HourMinute(After(TicksForScout.Read<int>(elsewhere) / (double)TicksPerSecond())) +
-                                  "Z; this scan plans only finishes before then");
+                        log::Line(
+                            "the scan of hex " + std::to_string(elsewhereHex) +
+                            " runs with a scanner not next to hex " + std::to_string(hex) + ", revealing at " +
+                            utc::HourMinute(After(TicksForScout.Read<int>(elsewhere) / (double)TicksPerSecond())) +
+                            "Z; this scan plans only finishes before then");
                     }
                 }
             }
@@ -485,7 +506,8 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                 }
                 continue;
             }
-            std::optional<std::string> blocked = ArtifactsBlockStart(system, player, request.AllowPlanetArtifacts, shipping != nullptr);
+            std::optional<std::string> blocked =
+                ArtifactsBlockStart(system, player, request.AllowPlanetArtifacts, shipping != nullptr);
             if (blocked && !dryRun) {
                 // What holds the start back clears by itself (research frees a station slot, or the player moves the
                 // artifact), so the job keeps the scan and waits, with the alert (Unreachable) saying why.
@@ -519,8 +541,9 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                 if (auto building = ScannerBeingBuilt(system, playerId, sector)) {
                     auto [buildingObject, buildSeconds] = *building;
                     if (!scannerWaitNoted) {
-                        log::Line("the scanner next to hex " + std::to_string(hex) + " is done in " + std::to_string(buildSeconds / 60) +
-                                  " min, at " + utc::HourMinute(After(buildSeconds)) + "Z; no start before then");
+                        log::Line("the scanner next to hex " + std::to_string(hex) + " is done in " +
+                                  std::to_string(buildSeconds / 60) + " min, at " +
+                                  utc::HourMinute(After(buildSeconds)) + "Z; no start before then");
                         scannerWaitNoted = true;
                     }
                     idle = buildingObject;
@@ -534,10 +557,12 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
             if (wantCounter && counter > *wantCounter) {
                 log::Line("the counter is " + std::to_string(counter) + ", past " + std::to_string(*wantCounter) +
                           ": that finish can no longer come");
-                progress.Unreachable = "the counter is " + std::to_string(counter) + ", past the wanted " + std::to_string(*wantCounter);
+                progress.Unreachable =
+                    "the counter is " + std::to_string(counter) + ", past the wanted " + std::to_string(*wantCounter);
                 break;
             }
-            bool planDue = !plan || plan->Started || counter != plan->ExpectedCounter(now) || fieldMinedOut || artifactsMoved || freezeOver;
+            bool planDue = !plan || plan->Started || counter != plan->ExpectedCounter(now) || fieldMinedOut ||
+                           artifactsMoved || freezeOver;
             bool workFirst = planWait.Hold(planDue, plan.has_value() && shipping && shipping->Busy(), utc::Now());
             if (planDue) {
                 // A plan begun before the wait reads a star the work or the trip has since changed.
@@ -550,9 +575,11 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                         log::Line(counter != plan->ExpectedCounter(now)
                                       ? "the counter is " + std::to_string(counter) + " where the plan had " +
                                             std::to_string(plan->ExpectedCounter(now)) + "; planning again"
-                                  : artifactsMoved ? "an artifact came to or left a planet or moon, which changes its planet's rolls; planning again"
-                                  : freezeOver     ? "the surprise hold is over; planning again"
-                                                   : "an asteroid was mined out; planning again to see whether the Miner can stop");
+                                  : artifactsMoved ? "an artifact came to or left a planet or moon, which changes its "
+                                                     "planet's rolls; planning again"
+                                  : freezeOver
+                                      ? "the surprise hold is over; planning again"
+                                      : "an asteroid was mined out; planning again to see whether the Miner can stop");
                     }
                     fieldMinedOut = false;
                     artifactsMoved = false;
@@ -560,8 +587,8 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                     auto [scanTicks, scanCost] = ScanTimeAndCost(system, sector, readyTicks > 0 ? idle : nullptr);
                     progress.ScanCost = scanCost;
                     log::Line("planning the scan of hex " + std::to_string(hex) + " with the scanner in hex " +
-                              std::to_string(HexAt(system, Position(idle))) + ", for " + std::to_string(scanCost) + " credits and " +
-                              dotnet::Format(scanTicks / TicksPerSecond() / 3600.0, 1, true) + " h");
+                              std::to_string(HexAt(system, Position(idle))) + ", for " + std::to_string(scanCost) +
+                              " credits and " + dotnet::Format(scanTicks / TicksPerSecond() / 3600.0, 1, true) + " h");
                     plan.reset();
                     auto snapshot = std::make_shared<game::Handle>(home_star::Copy(system));
                     auto planScanner = std::make_shared<game::Handle>(idle);
@@ -569,21 +596,25 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                     int readyAt = readyTicks;
                     Braking braking = BrakingFor(progress, player);
                     std::optional<std::string> candidates;
-                    if (dryRun) candidates = (fs::path(outFolder) / "candidates" / fs::path(session.Folder()).filename()).string();
+                    if (dryRun)
+                        candidates =
+                            (fs::path(outFolder) / "candidates" / fs::path(session.Folder()).filename()).string();
                     std::optional<Vector2> aim = towardPoint;
-                    ScanRequest asked = request;
                     planning = std::make_unique<Aside<ScanPlan>>([=]() {
-                        ScanPlan made = PlanMinedTo(asked.Mining ? wantCounter : std::nullopt, [&](bool keepMining) {
+                        ScanPlan made = PlanMinedTo(request.Mining ? wantCounter : std::nullopt, [&](bool keepMining) {
                             return PlanScanFinish(snapshot->Get(), planScanner->Get(), target, false, scanTicks,
-                                                  waitMinutes * 60 * TicksPerSecond(), maxCrystals, want, aim, wantCounter,
-                                                  std::nullopt, std::nullopt, face, asked.Mining ? planPlayer->Get() : nullptr,
-                                                  readyAt, braking, keepMining, asked.Smile);
+                                                  waitMinutes * 60 * TicksPerSecond(), maxCrystals, want, aim,
+                                                  wantCounter, std::nullopt, std::nullopt, face,
+                                                  request.Mining ? planPlayer->Get() : nullptr, readyAt, braking,
+                                                  keepMining, request.Smile);
                         });
                         LogPlan(made, towardLabel);
                         if (candidates) {
                             LogExtraRolls(snapshot->Get(), planScanner->Get(), target, made, aim, towardLabel);
-                            WriteCandidates(snapshot->Get(), planPlayer->Get(), planScanner->Get(), target, made, face, *candidates);
-                            log::Line("the best " + std::to_string(std::min<int>(CandidatesShown, (int)made.Options.size())) +
+                            WriteCandidates(snapshot->Get(), planPlayer->Get(), planScanner->Get(), target, made, face,
+                                            *candidates);
+                            log::Line("the best " +
+                                      std::to_string(std::min<int>(CandidatesShown, (int)made.Options.size())) +
                                       " finishes are written in " + *candidates);
                         }
                         return made;
@@ -599,17 +630,22 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                 progress.Planned = plan->Chosen ? std::optional(plan->Chosen->Result) : std::nullopt;
                 progress.PlannedDistance = plan->Chosen ? plan->Chosen->Distance : std::nullopt;
                 progress.PlannedCrystals = plan->Chosen ? plan->Chosen->Crystals : 0;
-                progress.Unreachable =
-                    !plan->Chosen && !plan->MiningToTarget && wantCounter && WindowClosesBeforeAFinish(*plan, *wantCounter)
-                        ? std::optional("counter " + std::to_string(*wantCounter) +
-                                        " comes and goes before a scan started now could finish, and no speed-up within the crystals allowed reaches it")
-                        : std::nullopt;
-                if (!dryRun && !plan->Chosen && (want || wantCounter) && (!plan->Options.empty() || plan->MiningToTarget)) {
+                progress.Unreachable = !plan->Chosen && !plan->MiningToTarget && wantCounter &&
+                                               WindowClosesBeforeAFinish(*plan, *wantCounter)
+                                           ? std::optional("counter " + std::to_string(*wantCounter) +
+                                                           " comes and goes before a scan started now could finish, "
+                                                           "and no speed-up within the crystals allowed reaches it")
+                                           : std::nullopt;
+                if (!dryRun && !plan->Chosen && (want || wantCounter) &&
+                    (!plan->Options.empty() || plan->MiningToTarget)) {
                     // Every --wait window passes the wanted planet by: stay logged in and look again later, when rolls
                     // beyond this plan's reach come within it, or sooner if the counter departs from the plan.
                     wantReplanAt = elapsed() + WantReplanEvery;
-                    log::Line("planning again in " + dotnet::Whole(std::chrono::duration<double>(WantReplanEvery).count() / 60) +
-                              " min, at " + utc::HourMinute(utc::Now() + std::chrono::duration_cast<utc::Time::duration>(WantReplanEvery)) + "Z");
+                    log::Line(
+                        "planning again in " +
+                        dotnet::Whole(std::chrono::duration<double>(WantReplanEvery).count() / 60) + " min, at " +
+                        utc::HourMinute(utc::Now() + std::chrono::duration_cast<utc::Time::duration>(WantReplanEvery)) +
+                        "Z");
                     continue;
                 }
                 if (dryRun || !plan->Chosen) {
@@ -624,23 +660,27 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
             }
             // Just before the start, a fresh plan from the live star: a change that has not rolled the counter yet (a
             // Miner off the copy's course, say) passes the counter check, and would show only after the start.
-            if (checkedPlan != planIdentity && !dryRun && now - plan->Tick >= plan->Chosen->StartTick.value_or(0) - PreStartCheckTicks()) {
+            if (checkedPlan != planIdentity && !dryRun &&
+                now - plan->Tick >= plan->Chosen->StartTick.value_or(0) - PreStartCheckTicks()) {
                 auto began = std::chrono::steady_clock::now();
                 // Only as far as the chosen start, so the check tests that finish rather than choosing again from a
                 // window that has moved on and may hold another option.
                 int toStart = std::max(0, plan->Chosen->StartTick.value_or(0) - (now - plan->Tick)) + MarginTicks();
-                ScanPlan fresh = PlanScanFinish(system, idle, target, false, game::RunStatic<int>(UnlockTime, sector, system) * TicksPerSecond(),
-                                                toStart, maxCrystals, want, towardPoint, wantCounter, std::nullopt, std::nullopt, face,
-                                                request.Mining ? player : nullptr, readyTicks, BrakingFor(progress, player), plan->Mining,
-                                                request.Smile);
+                ScanPlan fresh = PlanScanFinish(system, idle, target, false,
+                                                game::RunStatic<int>(UnlockTime, sector, system) * TicksPerSecond(),
+                                                toStart, maxCrystals, want, towardPoint, wantCounter, std::nullopt,
+                                                std::nullopt, face, request.Mining ? player : nullptr, readyTicks,
+                                                BrakingFor(progress, player), plan->Mining, request.Smile);
                 double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
                 bool same = fresh.Chosen && fresh.Chosen->Result == plan->Chosen->Result &&
-                            std::abs(fresh.Tick + fresh.Chosen->FinishTick - (plan->Tick + plan->Chosen->FinishTick)) <= MarginTicks();
+                            std::abs(fresh.Tick + fresh.Chosen->FinishTick - (plan->Tick + plan->Chosen->FinishTick)) <=
+                                MarginTicks();
                 if (!same) {
-                    log::Line("the check before the start (" + dotnet::Format(took, 1, false) + " s) differs from the plan: " +
+                    log::Line("the check before the start (" + dotnet::Format(took, 1, false) +
+                              " s) differs from the plan: " +
                               (!fresh.Chosen ? std::string("no result")
-                                             : "finish " + std::to_string(fresh.Chosen->FinishTick / TicksPerSecond()) + " s from now: " +
-                                                   fresh.Chosen->Result) +
+                                             : "finish " + std::to_string(fresh.Chosen->FinishTick / TicksPerSecond()) +
+                                                   " s from now: " + fresh.Chosen->Result) +
                               "; planning again");
                     plan.reset();
                     continue;
@@ -677,11 +717,12 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                 if (!startRefusedAt) {
                     int cost = game::RunStatic<int>(UnlockCost, sector, system);
                     std::string credits = std::to_string(StoredCredits(player));
-                    log::Line("the game refused to start the scan, with " + credits + " of its " + std::to_string(cost) +
-                              " credits; trying again every " +
+                    log::Line("the game refused to start the scan, with " + credits + " of its " +
+                              std::to_string(cost) + " credits; trying again every " +
                               dotnet::Whole(std::chrono::duration<double>(StartRetryEvery).count()) +
                               " s while the planned counter can still come");
-                    progress.Unreachable = "the game refuses to start the scan, with " + credits + " of its " + std::to_string(cost) + " credits";
+                    progress.Unreachable = "the game refuses to start the scan, with " + credits + " of its " +
+                                           std::to_string(cost) + " credits";
                     startRefusedAt = elapsed();
                 }
                 startRetryAt = elapsed() + StartRetryEvery;
@@ -705,7 +746,8 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
             continue;
         }
         bool brakeNow = brakeAfterRun && !(shipping && shipping->Flying());
-        bool replanDue = !plan || !plan->Started || counter != plan->ExpectedCounter(now) || fieldMinedOut || artifactsMoved || brakeNow || freezeOver;
+        bool replanDue = !plan || !plan->Started || counter != plan->ExpectedCounter(now) || fieldMinedOut ||
+                         artifactsMoved || brakeNow || freezeOver;
         bool waitForWork = planWait.Hold(replanDue, plan.has_value() && shipping && shipping->Busy(), utc::Now());
         bool replanHeld = replanDue && (fetchFirst || waitForWork);
         // While the plan waits (FetchHold, PlanWait), the plan in hand still speeds the scan up while the counter keeps
@@ -720,10 +762,12 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                     log::Line(counter != plan->ExpectedCounter(now)
                                   ? "the counter is " + std::to_string(counter) + " where the plan had " +
                                         std::to_string(plan->ExpectedCounter(now)) + "; planning again"
-                              : artifactsMoved ? "an artifact came to or left a planet or moon, which changes its planet's rolls; planning again"
-                              : fieldMinedOut  ? "an asteroid was mined out; planning again to see whether the Miner can stop"
-                              : freezeOver     ? "the surprise hold is over; planning again"
-                                               : "the shipment run is over; planning again for the brake");
+                              : artifactsMoved ? "an artifact came to or left a planet or moon, which changes its "
+                                                 "planet's rolls; planning again"
+                              : fieldMinedOut
+                                  ? "an asteroid was mined out; planning again to see whether the Miner can stop"
+                              : freezeOver ? "the surprise hold is over; planning again"
+                                           : "the shipment run is over; planning again for the brake");
                 }
                 fieldMinedOut = false;
                 artifactsMoved = false;
@@ -739,12 +783,12 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                 std::optional<std::string> keepResult = progress.Planned;
                 std::optional<int> steerTo = steerTarget;
                 std::optional<Vector2> aim = towardPoint;
-                ScanRequest asked = request;
                 planning = std::make_unique<Aside<ScanPlan>>([=]() {
-                    ScanPlan made = PlanMinedTo(asked.Mining ? steerTo : std::nullopt, [&](bool keepMining) {
-                        return PlanScanFinish(snapshot->Get(), planScanner->Get(), target, true, remaining, 0, RescueCrystals, want,
-                                              aim, wantCounter, keepDistance, keepResult, face,
-                                              asked.Mining ? planPlayer->Get() : nullptr, 0, braking, keepMining, asked.Smile);
+                    ScanPlan made = PlanMinedTo(request.Mining ? steerTo : std::nullopt, [&](bool keepMining) {
+                        return PlanScanFinish(snapshot->Get(), planScanner->Get(), target, true, remaining, 0,
+                                              RescueCrystals, want, aim, wantCounter, keepDistance, keepResult, face,
+                                              request.Mining ? planPlayer->Get() : nullptr, 0, braking, keepMining,
+                                              request.Smile);
                     });
                     LogPlan(made, towardLabel);
                     return made;
@@ -768,20 +812,23 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
             if (!progress.PlannedDistance && plan->Chosen) progress.PlannedDistance = plan->Chosen->Distance;
             progress.PlannedCrystals = plan->Chosen ? plan->Chosen->Crystals : 0;
             std::optional<std::string> chosenResult = plan->Chosen ? std::optional(plan->Chosen->Result) : std::nullopt;
-            progress.Unreachable = chosenResult == progress.Planned || plan->MiningToTarget
-                                       ? std::nullopt
-                                       : std::optional("the planned result can no longer come; left as it is, hex " + std::to_string(hex) +
-                                                       " becomes " + chosenResult.value_or("something unplanned"));
+            progress.Unreachable =
+                chosenResult == progress.Planned || plan->MiningToTarget
+                    ? std::nullopt
+                    : std::optional("the planned result can no longer come; left as it is, hex " + std::to_string(hex) +
+                                    " becomes " + chosenResult.value_or("something unplanned"));
             // Ahead of the counter it was started for at the finish: the brake takes the surplus out, for nothing,
-            // before any speed-up. Not while the Miner is kept at work, which happens only while the counter falls short
-            // without it (PlanMinedTo).
+            // before any speed-up. Not while the Miner is kept at work, which happens only while the counter falls
+            // short without it (PlanMinedTo).
             if (!dryRun && !plan->Mining && !progress.Brake && steerTarget) {
                 int brakeTo = *steerTarget;
-                int before = (int)std::count_if(plan->RollTicks.begin(), plan->RollTicks.end(), [&](int roll) { return roll < plan->ScanTicks; });
+                int before = (int)std::count_if(plan->RollTicks.begin(), plan->RollTicks.end(),
+                                                [&](int roll) { return roll < plan->ScanTicks; });
                 int surplus = plan->Counter + before - brakeTo;
                 if (surplus > 0 && shipping && shipping->Flying()) {
                     if (!brakeAfterRun) {
-                        log::Line("the counter would be " + std::to_string(surplus) + " past " + std::to_string(brakeTo) +
+                        log::Line("the counter would be " + std::to_string(surplus) + " past " +
+                                  std::to_string(brakeTo) +
                                   " at the finish: the brake waits for the shipment run under way");
                     }
                     brakeAfterRun = true;
@@ -789,12 +836,14 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                     if (auto brakePlan = artifact_brake::Choose(system, player, surplus, plan->ScanTicks, utc::Now())) {
                         std::string planets;
                         for (const auto &park : brakePlan->Parks) {
-                            planets += (planets.empty() ? "" : ", ") + ShipmentRun::Describe(system, StaticObject(system, park.PlanetId));
+                            planets += (planets.empty() ? "" : ", ") +
+                                       ShipmentRun::Describe(system, StaticObject(system, park.PlanetId));
                         }
-                        log::Line("the counter would be " + std::to_string(surplus) + " past " + std::to_string(brakeTo) +
-                                  " at the finish: braking, " +
-                                  (brakePlan->Parks.size() == 1 ? std::string("a level 1 artifact")
-                                                                : std::to_string(brakePlan->Parks.size()) + " level 1 artifacts") +
+                        log::Line("the counter would be " + std::to_string(surplus) + " past " +
+                                  std::to_string(brakeTo) + " at the finish: braking, " +
+                                  (brakePlan->Parks.size() == 1
+                                       ? std::string("a level 1 artifact")
+                                       : std::to_string(brakePlan->Parks.size()) + " level 1 artifacts") +
                                   " on " + planets + " by " + utc::HourMinute(brakePlan->ParkBy) + "Z until " +
                                   utc::HourMinute(brakePlan->PickupAt) + "Z");
                         StartBrake(state, progress, *brakePlan);
@@ -822,8 +871,8 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
             utc::Time roomNow = utc::Now();
             roomFor = planNumber;
             rooming = std::make_unique<Aside<std::vector<LeverOption>>>([=]() {
-                return SteerRoom(roomStar->Get(), roomPlayer->Get(), roomFinish, roomCounter, roomBrake, roomMining, roomMinerAtWork,
-                                 SteeringSpan, roomNow);
+                return SteerRoom(roomStar->Get(), roomPlayer->Get(), roomFinish, roomCounter, roomBrake, roomMining,
+                                 roomMinerAtWork, SteeringSpan, roomNow);
             });
         }
         if (rooming && rooming->Completed()) {
@@ -879,8 +928,8 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
 
 int ScanSector(const std::string &state, const std::string &outFolder, int hex, const std::optional<std::string> &want,
                const std::optional<std::vector<std::string>> &toward, int waitMinutes, int maxCrystals, bool dryRun,
-               bool shipments, std::optional<int> wantCounter, bool face, bool allowPlanetArtifacts, Callbacks &callbacks,
-               ScanProgress *progress, bool mining, std::optional<int> alongsideHex, bool smile) {
+               bool shipments, std::optional<int> wantCounter, bool face, bool allowPlanetArtifacts,
+               Callbacks &callbacks, ScanProgress *progress, bool mining, std::optional<int> alongsideHex, bool smile) {
     std::optional<scan::Hex> target = home_star::Cell(hex);
     if (!target) {
         log::Line("hex " + std::to_string(hex) + " is not in a home star (1 to 36)");
@@ -908,7 +957,8 @@ int ScanSector(const std::string &state, const std::string &outFolder, int hex, 
         return 2;
     }
     if (maxCrystals > MaxSpeedUpCrystals) {
-        log::Line("--max-crystals " + std::to_string(maxCrystals) + " is over the watcher's cap; using " + std::to_string(MaxSpeedUpCrystals));
+        log::Line("--max-crystals " + std::to_string(maxCrystals) + " is over the watcher's cap; using " +
+                  std::to_string(MaxSpeedUpCrystals));
         maxCrystals = MaxSpeedUpCrystals;
     }
     std::optional<std::string> towardLabel;
@@ -925,9 +975,9 @@ int ScanSector(const std::string &state, const std::string &outFolder, int hex, 
             towardLabel = "the middle of hexes " + joined;
         }
     }
-    ScanRequest request{hex,          *target,     want,        toward,    towardPlanet, towardCells, towardLabel,
-                        waitMinutes,  maxCrystals, dryRun,      shipments, wantCounter,  face,        allowPlanetArtifacts,
-                        mining,       alongsideHex, smile};
+    ScanRequest request{hex,         *target,      want,   toward,    towardPlanet, towardCells, towardLabel,
+                        waitMinutes, maxCrystals,  dryRun, shipments, wantCounter,  face,        allowPlanetArtifacts,
+                        mining,      alongsideHex, smile};
     ScanProgress own;
     ScanProgress &kept = progress ? *progress : own;
     // Logins end, at the latest at the server's six hour cut, and a long scan outlives them: like `run`, the job logs
@@ -948,8 +998,9 @@ int ScanSector(const std::string &state, const std::string &outFolder, int hex, 
             return 1;
         }
         failures = callbacks.LoggedIn() ? 0 : failures + 1;
-        parts::Seconds wait = program::IsMaintenance(reason) ? parts::Seconds(300)
-                                                             : parts::Seconds(std::min(5 * std::pow(2.0, failures), 600.0));
+        parts::Seconds wait = program::IsMaintenance(reason)
+                                  ? parts::Seconds(300)
+                                  : parts::Seconds(std::min(5 * std::pow(2.0, failures), 600.0));
         log::Line("connection ended (" + program::Describe(reason) + "); connecting again in " +
                   dotnet::Format(wait.count(), 7, true) + " s");
         parts::Wait(wait);
@@ -988,15 +1039,18 @@ void WriteCandidates(Object *system, Object *player, Object *scanner, scan::Hex 
         std::snprintf(file, sizeof file, "%02d.json", rank);
         {
             std::ofstream out(fs::path(folder) / file, std::ios::binary | std::ios::trunc);
-            out << home_view::Document(false, written, "candidate", {"candidate " + std::to_string(rank) + ": " + option.Result}, copy.Get(),
-                                       player, replay, names::SolarSystemId.Read<int64_t>(copy.Get()));
+            out << home_view::Document(false, written, "candidate",
+                                       {"candidate " + std::to_string(rank) + ": " + option.Result}, copy.Get(), player,
+                                       replay, names::SolarSystemId.Read<int64_t>(copy.Get()));
         }
         index.push_back({{"rank", rank},
                          {"file", file},
                          {"chosen", plan.Chosen && option == *plan.Chosen},
                          {"counter", plan.Counter + option.Rolls},
                          {"rolls", option.Rolls},
-                         {"start", option.StartTick ? Json(IsoSeconds(utc::AddSeconds(planned, *option.StartTick / (double)TicksPerSecond()))) : Json()},
+                         {"start", option.StartTick ? Json(IsoSeconds(utc::AddSeconds(
+                                                          planned, *option.StartTick / (double)TicksPerSecond())))
+                                                    : Json()},
                          {"finish", IsoSeconds(utc::AddSeconds(planned, option.FinishTick / (double)TicksPerSecond()))},
                          {"leftAlone", option.LeftAlone},
                          {"crystals", option.Crystals},

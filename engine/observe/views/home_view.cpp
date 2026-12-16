@@ -139,12 +139,13 @@ Json Shipments(Object *system, Object *holder, int64_t viewer) {
     if (!JobRefreshEnabled.Read<bool>(holder) || Owner(holder) != viewer) return Json();
     int most = IsRedStar(system) ? 4 : MaxShipments(holder);
     if (most <= 0) return Json();
-    int64_t picker = game::Run<bool>(PlayerHasAccess, system, viewer) ? viewer : game::Run<int64_t>(FirstPlayerWithAccess, system);
+    int64_t picker =
+        game::Run<bool>(PlayerHasAccess, system, viewer) ? viewer : game::Run<int64_t>(FirstPlayerWithAccess, system);
     int count = 0;
     bool crystal = false;
     for (Object *job : ListItems(TradeJobs(holder), "shipments")) {
         int64_t restrict = RestrictPickup(job);
-        if ((restrict != 0 && restrict != picker) || ItemArtifactField.Read<Object *>(job)) continue;
+        if ((restrict != 0 &&restrict != picker) || ItemArtifactField.Read<Object *>(job)) continue;
         if (Reward(job) > 0 && ResourceType(job) == 0) {
             count++;
         } else if (game::Run<bool>(IsPaidCrystalShipment, job)) {
@@ -152,7 +153,8 @@ Json Shipments(Object *system, Object *holder, int64_t viewer) {
             crystal = true;
         }
     }
-    bool blocked = !game::CallVirtual<bool>(holder, CanGenerateNow) || !game::CallVirtual<bool>(holder, CanGenerateForArtifacts);
+    bool blocked =
+        !game::CallVirtual<bool>(holder, CanGenerateNow) || !game::CallVirtual<bool>(holder, CanGenerateForArtifacts);
     return {count, most, crystal ? 1 : 0, blocked ? 1 : 0};
 }
 
@@ -169,7 +171,9 @@ Json Research(Object *building) {
         Object *artifact = ItemArtifactField.Read<Object *>(job);
         int state = ReadyToCollect.Read<bool>(item) ? 2 : UnderResearch.Read<bool>(item) ? 1 : 0;
         int researchTime = artifact ? TimeToResearch.Read<int>(artifact) : 0;
-        int secondsLeft = state == 2 ? 0 : state == 1 ? std::max(TicksLeft.Read<int>(item), 0) / ConstTicksPerSecond : researchTime;
+        int secondsLeft = state == 2   ? 0
+                          : state == 1 ? std::max(TicksLeft.Read<int>(item), 0) / ConstTicksPerSecond
+                                       : researchTime;
         rows.push_back({state, secondsLeft, (artifact ? ArtifactRSLevel.Read<int>(artifact) : -1) + 1,
                         artifact ? Json(game::EnumName(SlotTypes, ArtifactModuleType.Read<int>(artifact))) : Json(),
                         artifact ? CreditResearchReward.Read<int>(artifact) : 0, researchTime});
@@ -195,11 +199,13 @@ Json Building(Object *system, Object *building, int64_t viewer) {
     }
     Json construction, scan, laneRow;
     if (IsUnderConstruction(building)) {
-        construction = {game::Run<int>(RemainingBuildSeconds, building), game::Run<int>(TotalBuildSeconds, building), level + 2};
+        construction = {game::Run<int>(RemainingBuildSeconds, building), game::Run<int>(TotalBuildSeconds, building),
+                        level + 2};
     }
     int scoutTicks = scanner ? TicksForScout.Read<int>(scanner) : -1;
     if (scanner && scoutTicks >= 0) {
-        scan = {home_star::Number(ScanSectorQ.Read<int>(scanner), ScanSectorR.Read<int>(scanner)), scoutTicks / TicksPerSecond(), scanSeconds};
+        scan = {home_star::Number(ScanSectorQ.Read<int>(scanner), ScanSectorR.Read<int>(scanner)),
+                scoutTicks / TicksPerSecond(), scanSeconds};
     }
     if (lane) {
         int activation = ActivationTicks.Read<int>(lane);
@@ -224,10 +230,14 @@ Json Building(Object *system, Object *building, int64_t viewer) {
 Json Strategic(Object *system, int64_t viewer) {
     auto place = strategic_artifact::Find(system, viewer);
     Object *on = place.ship ? place.ship : place.holder ? place.holder : place.station;
-    return {{"where", place.ship ? "ship" : place.holder ? "holder" : place.station ? "station" : "missing"},
-            {"id", on ? Json(ObjectId(on)) : Json()},
-            {"hex", on ? Json(NumberAt(system, Position(on))) : Json()},
-            {"atResearchStation", place.station != nullptr || strategic_artifact::AtResearchStation(system, place.ship)}};
+    return {
+        {"where", place.ship      ? "ship"
+                  : place.holder  ? "holder"
+                  : place.station ? "station"
+                                  : "missing"},
+        {"id", on ? Json(ObjectId(on)) : Json()},
+        {"hex", on ? Json(NumberAt(system, Position(on))) : Json()},
+        {"atResearchStation", place.station != nullptr || strategic_artifact::AtResearchStation(system, place.ship)}};
 }
 
 // The HUD's numbers: the level and the share of it done, credits and hydrogen against their storage, the hourly
@@ -240,20 +250,22 @@ Json Player(Object *player) {
     int alliance = AllianceLevel.Read<int>(player);
     auto *name = PlayerName.Read<game::String *>(player);
     // Math.Round(value, 4), halves to even.
-    double share = to > from ? std::nearbyint((game::Run<int>(GetXP, xp) - from) / (double)(to - from) * 10000) / 10000 : 1.0;
-    return {{"name", name ? Json(game::Text(name)) : Json()},
-            {"level", level + 1},
-            {"xp", share},
-            {"credits", StoredCredits(player)},
-            {"creditCap", MaxBCStorage.Read<int>(economy)},
-            {"hydrogen", game::Run<int>(StoredFuelInt, economy)},
-            {"hydrogenCap", game::Run<int>(MaxFuelStorageInt, economy)},
-            {"creditsPerHour", game::RunStatic<int>(ModifyPassiveIncome, TotalBCPerHour.Read<int>(economy), alliance)},
-            {"hydrogenPerHour", game::RunStatic<int>(ModifyPassiveIncome, TotalFuelPerHour.Read<int>(economy), alliance)},
-            {"nextIncomeSeconds", game::Run<int>(SecondsToHourlyDrop, economy)},
-            {"crystals", game::Run<int>(GetPremiumCurrency, player)},
-            {"ships", ShipSlotsUsed.Read<int>(economy)},
-            {"shipSlots", MaxFleetSlots.Read<int>(economy)}};
+    double share =
+        to > from ? std::nearbyint((game::Run<int>(GetXP, xp) - from) / (double)(to - from) * 10000) / 10000 : 1.0;
+    return {
+        {"name", name ? Json(game::Text(name)) : Json()},
+        {"level", level + 1},
+        {"xp", share},
+        {"credits", StoredCredits(player)},
+        {"creditCap", MaxBCStorage.Read<int>(economy)},
+        {"hydrogen", game::Run<int>(StoredFuelInt, economy)},
+        {"hydrogenCap", game::Run<int>(MaxFuelStorageInt, economy)},
+        {"creditsPerHour", game::RunStatic<int>(ModifyPassiveIncome, TotalBCPerHour.Read<int>(economy), alliance)},
+        {"hydrogenPerHour", game::RunStatic<int>(ModifyPassiveIncome, TotalFuelPerHour.Read<int>(economy), alliance)},
+        {"nextIncomeSeconds", game::Run<int>(SecondsToHourlyDrop, economy)},
+        {"crystals", game::Run<int>(GetPremiumCurrency, player)},
+        {"ships", ShipSlotsUsed.Read<int>(economy)},
+        {"shipSlots", MaxFleetSlots.Read<int>(economy)}};
 }
 
 }  // namespace
@@ -269,7 +281,7 @@ Json State(Object *system, Object *player, double seconds) {
     Json sectorRows = Json::array();
     for (Object *sector : sectors) {
         int q = SectorQ.Read<int>(sector), r = SectorR.Read<int>(sector);
-        int state = game::Run<bool>(IsVisibleByPlayer, sector, owner)        ? Explored
+        int state = game::Run<bool>(IsVisibleByPlayer, sector, owner)       ? Explored
                     : game::Run<bool>(CanBeUnlocked, sector, system, owner) ? Scannable
                                                                             : Hidden;
         sectorRows.push_back({q, r, home_star::Number(q, r), state, home_star::SectorType(sector)});
@@ -308,7 +320,8 @@ Json State(Object *system, Object *player, double seconds) {
                          {"shipments", Shipments(system, moon, viewer)}});
     }
     for (Object *field : statics) {
-        if (game::IsA(field, LogicAsteroidField)) asteroids.push_back({ObjectId(field), game::Run<int>(HydroRemainingInteger, field, viewer)});
+        if (game::IsA(field, LogicAsteroidField))
+            asteroids.push_back({ObjectId(field), game::Run<int>(HydroRemainingInteger, field, viewer)});
     }
     game::Refs ships = SortedValues(SortedShips.Read<Object *>(system));
     Json miners = Json::array(), cargo = Json::array(), artifacts = Json::array(), drones = Json::array();
@@ -320,7 +333,9 @@ Json State(Object *system, Object *player, double seconds) {
                           {"text", mining::DescribeMiner(system, miner)},
                           {"program", mining::ProgramHexes(miner)},
                           {"busy", mining::MinerBusy(miner)},
-                          {"hydrogen", {CarriedHydrogen.Read<int>(mining) / FuelFPUnit(), game::Run<int>(TotalHydroCapacity, mining) / FuelFPUnit()}}});
+                          {"hydrogen",
+                           {CarriedHydrogen.Read<int>(mining) / FuelFPUnit(),
+                            game::Run<int>(TotalHydroCapacity, mining) / FuelFPUnit()}}});
     }
     for (Object *ship : ships) {
         if (Owner(ship) != viewer) continue;
@@ -336,14 +351,16 @@ Json State(Object *system, Object *player, double seconds) {
         if (Owner(ship) != viewer) continue;
         for (Object *job : ListItems(CarriedJobs.Read<game::List<Object *> *>(ship), "carried jobs")) {
             if (!IsArtifactButNotRelic(job)) continue;
-            artifacts.push_back({ObjectId(ship), ArtifactModuleType.Read<int>(ItemArtifactField.Read<Object *>(job)), SlotsUsed(job),
-                                 EverBoosted.Read<bool>(job) ? 1 : 0, strategic_artifact::Is(job) ? 1 : 0});
+            artifacts.push_back({ObjectId(ship), ArtifactModuleType.Read<int>(ItemArtifactField.Read<Object *>(job)),
+                                 SlotsUsed(job), EverBoosted.Read<bool>(job) ? 1 : 0,
+                                 strategic_artifact::Is(job) ? 1 : 0});
         }
     }
     for (Object *ship : ships) {
         Object *handler = AIHandler.Read<Object *>(ship);
         if (Owner(ship) != viewer || !handler || !game::IsA(handler, LogicShipmentDroneAIHandler)) continue;
-        drones.push_back({ObjectId(ship), HydroOnBoard.Read<int>(handler), DroneLifetimeTicks.Read<int>(ship) / TicksPerSecond()});
+        drones.push_back(
+            {ObjectId(ship), HydroOnBoard.Read<int>(handler), DroneLifetimeTicks.Read<int>(ship) / TicksPerSecond()});
     }
     return {{"t", seconds},
             {"counter", home_star::Counter(system)},

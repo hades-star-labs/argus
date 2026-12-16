@@ -239,7 +239,9 @@ Json State(Object *system, bool objects) {
     if (auto *list = Gates.Read<game::List<Object *> *>(data)) {
         for (Object *gate : ListItems(list, "Quantum Star gates")) {
             int id = GateObjectId.Read<int>(gate);
-            Json one = {{"id", id}, {"player", Player(GateMember.Read<Object *>(gate))}, {"boosts", GateBoosts.Read<bool>(gate)}};
+            Json one = {{"id", id},
+                        {"player", Player(GateMember.Read<Object *>(gate))},
+                        {"boosts", GateBoosts.Read<bool>(gate)}};
             if (Object *item = StaticObject(system, id)) {
                 one["storage"] = Storage(item);
                 if (Object *transfer = Component(item, TransferComponent)) {
@@ -255,7 +257,8 @@ Json State(Object *system, bool objects) {
     Json ice = nullptr;
     for (Object *item : StaticObjects(system)) {
         if (Object *boost = Component(item, BoostComponent)) {
-            ice = {{"id", ObjectId(item)}, {"max", BoostMax.Read<int>(boost)}, {"boosted", BoostCurrent.Read<int>(boost)}};
+            ice = {
+                {"id", ObjectId(item)}, {"max", BoostMax.Read<int>(boost)}, {"boosted", BoostCurrent.Read<int>(boost)}};
             break;
         }
     }
@@ -314,11 +317,15 @@ Json State(Object *system, bool objects) {
     if (objects) {
         Json statics = Json::array();
         for (Object *item : StaticObjects(system)) {
-            statics.push_back({{"id", ObjectId(item)}, {"class", game::ClassOf(item)}, {"owner", Owner(item)},
+            statics.push_back({{"id", ObjectId(item)},
+                               {"class", game::ClassOf(item)},
+                               {"owner", Owner(item)},
                                {"components", Components(item)}});
         }
         for (Object *ship : SortedValues(SortedShips.Read<Object *>(system))) {
-            statics.push_back({{"id", ObjectId(ship)}, {"class", game::ClassOf(ship)}, {"owner", Owner(ship)},
+            statics.push_back({{"id", ObjectId(ship)},
+                               {"class", game::ClassOf(ship)},
+                               {"owner", Owner(ship)},
                                {"components", Components(ship)}});
         }
         json["objects"] = statics;
@@ -359,19 +366,33 @@ Json KillTracker::Step(Object *system, std::optional<int64_t> at) {
         if (found == alive_.end()) {
             alive_[id] = {ShipName(ship), ShipUpgradeLevel.Read<int>(ship) + 1, Owner(ship), lastDamager, destroyed};
             if (!baseline && !destroyed && Jumpable(ship)) {
-                events.push_back({{"kind", "jump"}, {"time", now}, {"ship", alive_[id].name}, {"level", alive_[id].level},
-                                  {"owner", PlayerById(names, Owner(ship))}, {"by", nullptr}, {"cost", cost(ship)}});
+                events.push_back({{"kind", "jump"},
+                                  {"time", now},
+                                  {"ship", alive_[id].name},
+                                  {"level", alive_[id].level},
+                                  {"owner", PlayerById(names, Owner(ship))},
+                                  {"by", nullptr},
+                                  {"cost", cost(ship)}});
             }
             continue;
         }
         Seen &before = found->second;
         if (destroyed && !before.destroyed && before.owner != 0 && Jumpable(ship)) {
-            events.push_back({{"kind", "loss"}, {"time", now}, {"ship", before.name}, {"level", before.level},
-                              {"owner", PlayerById(names, before.owner)}, {"by", PlayerById(names, lastDamager)}});
+            events.push_back({{"kind", "loss"},
+                              {"time", now},
+                              {"ship", before.name},
+                              {"level", before.level},
+                              {"owner", PlayerById(names, before.owner)},
+                              {"by", PlayerById(names, lastDamager)}});
         }
         if (!destroyed && before.destroyed && Jumpable(ship)) {
-            events.push_back({{"kind", "refresh"}, {"time", now}, {"ship", before.name}, {"level", before.level},
-                              {"owner", PlayerById(names, before.owner)}, {"by", nullptr}, {"cost", cost(ship)}});
+            events.push_back({{"kind", "refresh"},
+                              {"time", now},
+                              {"ship", before.name},
+                              {"level", before.level},
+                              {"owner", PlayerById(names, before.owner)},
+                              {"by", nullptr},
+                              {"cost", cost(ship)}});
         }
         before.destroyed = destroyed;
         before.lastDamager = lastDamager;
@@ -381,7 +402,8 @@ Json KillTracker::Step(Object *system, std::optional<int64_t> at) {
     size_t vanished = 0;
     for (const auto &[id, ship] : alive_) vanished += seen.count(id) ? 0 : 1;
     if (vanished > MassVanish) {
-        for (auto it = alive_.begin(); it != alive_.end();) it = seen.count(it->first) ? std::next(it) : alive_.erase(it);
+        for (auto it = alive_.begin(); it != alive_.end();)
+            it = seen.count(it->first) ? std::next(it) : alive_.erase(it);
         // The ships of the new star come over the next steps: present, not jumped.
         baseline_ = true;
         return Json::array();
@@ -394,8 +416,12 @@ Json KillTracker::Step(Object *system, std::optional<int64_t> at) {
         const Seen &gone = it->second;
         // A ship no player damaged left some other way.
         if (gone.owner == 0 && gone.lastDamager != 0) {
-            events.push_back({{"kind", "kill"}, {"time", now}, {"ship", gone.name}, {"level", gone.level},
-                              {"owner", nullptr}, {"by", PlayerById(names, gone.lastDamager)}});
+            events.push_back({{"kind", "kill"},
+                              {"time", now},
+                              {"ship", gone.name},
+                              {"level", gone.level},
+                              {"owner", nullptr},
+                              {"by", PlayerById(names, gone.lastDamager)}});
         }
         it = alive_.erase(it);
     }
@@ -416,7 +442,8 @@ ApplyDamageCode originalShipDamage;
 ApplyDamageCode originalStationDamage;
 
 // The game's own code calls these, on the thread running the client's update. Nothing thrown here may reach it.
-int ShipDamageHook(Object *ship, int amount, Object *dealer, int weapon, bool ignoreShields, const game::MethodInfo *method) {
+int ShipDamageHook(Object *ship, int amount, Object *dealer, int weapon, bool ignoreShields,
+                   const game::MethodInfo *method) {
     int taken = originalShipDamage(ship, amount, dealer, weapon, ignoreShields, method);
     if (!counting || taken <= 0) return taken;
     try {
@@ -430,7 +457,8 @@ int ShipDamageHook(Object *ship, int amount, Object *dealer, int weapon, bool ig
     return taken;
 }
 
-int StationDamageHook(Object *station, int amount, Object *dealer, int weapon, bool ignoreShields, const game::MethodInfo *method) {
+int StationDamageHook(Object *station, int amount, Object *dealer, int weapon, bool ignoreShields,
+                      const game::MethodInfo *method) {
     int before = 0;
     try {
         before = StationHp.Read<int>(station) + StationShield.Read<int>(station);
@@ -465,7 +493,8 @@ const game::MethodName HandleAllianceInfo{AllianceInfoHandler, "HandleMessage", 
 const game::ClassName ByteBuffer{"Logic", "FlatBuffers", "ByteBuffer"};
 const game::MethodName NewByteBuffer{ByteBuffer, ".ctor", {"System.Byte[]"}};
 const game::ClassName AllianceSaveData{"Logic", "Logic", "LogicAllianceSaveData"};
-const game::MethodName GetRootAsAlliance{AllianceSaveData, "GetRootAsLogicAllianceSaveData", {"FlatBuffers.ByteBuffer"}};
+const game::MethodName GetRootAsAlliance{
+    AllianceSaveData, "GetRootAsLogicAllianceSaveData", {"FlatBuffers.ByteBuffer"}};
 const game::ClassName Alliance{"Logic", "Logic", "LogicAlliance"};
 const game::MethodName NewAlliance{Alliance, ".ctor", 0};
 const game::FieldName AllianceMembers{Alliance, "m_lstMembers"};
@@ -508,7 +537,8 @@ std::map<int64_t, int> ReadAllianceInfo(Object *message) {
     std::map<int64_t, int> found;
     for (Object *member : ListItems(AllianceMembers.Read<game::List<Object *> *>(alliance), "alliance members")) {
         Object *info = member ? MemberInfo.Read<Object *>(member) : nullptr;
-        if (info && InfoRSLevel.Read<uint8_t>(info) > 0) found[InfoPlayerId.Read<int64_t>(info)] = InfoRSLevel.Read<uint8_t>(info);
+        if (info && InfoRSLevel.Read<uint8_t>(info) > 0)
+            found[InfoPlayerId.Read<int64_t>(info)] = InfoRSLevel.Read<uint8_t>(info);
     }
     ::hades::game::LockGuard guard(levelsLock);
     for (const auto &[player, level] : found) levels[player] = level;
@@ -548,7 +578,8 @@ Json TakeDamage() {
     }
     Json json = Json::object();
     for (const auto &[player, tally] : taken) {
-        json[std::to_string(player)] = {{"toCerberus", tally.toCerberus}, {"toBases", tally.toBases}, {"received", tally.received}};
+        json[std::to_string(player)] = {
+            {"toCerberus", tally.toCerberus}, {"toBases", tally.toBases}, {"received", tally.received}};
     }
     return json;
 }

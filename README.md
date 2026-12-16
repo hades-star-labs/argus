@@ -173,6 +173,7 @@ flowchart LR
 | `make game-import FILE=<.xapk>`, `make game-files BUILD=<n>` | fetches and derives the game's files |
 | `make userland-image` | builds the Android userland image the pilot runs in |
 | `make pilot-build`, `make pilot-test` | builds and tests the pilot |
+| `make lint-cpp`, `make format-cpp` | clang-tidy and clang-format over the pilot |
 | `make pilot-fastforward SESSION=<folder>` | fast-forwards a recorded session offline |
 | `make check`, `make scan` | Go linting, vulnerabilities and tests; keys, tokens and players' names |
 | `make service-image`, `make service-up`, `make service-update` | builds, starts, and safely restarts the service |

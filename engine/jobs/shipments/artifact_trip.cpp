@@ -34,14 +34,17 @@ const game::ClassName LogicTechManager{"Logic", "Logic", "LogicTechManager"};
 const game::MethodName GetModuleBaseUnlockLevel{LogicTechManager, "GetModuleBaseUnlockLevel", 1};
 const game::MethodName GetPlayerId{names::LogicPlayer, "get_Id", 0};
 
-template <typename T> std::vector<T> Items(game::List<T> *list, const char *what) {
+template <typename T>
+std::vector<T> Items(game::List<T> *list, const char *what) {
     if (!list) throw std::invalid_argument(std::string("no list of ") + what);
     return std::vector<T>(list->items->m_Items, list->items->m_Items + list->size);
 }
 
-template <typename T> T At(game::List<T> *list, int index, const char *what) {
+template <typename T>
+T At(game::List<T> *list, int index, const char *what) {
     if (!list) throw std::invalid_argument(std::string("no list of ") + what);
-    if (index < 0 || index >= list->size) throw std::out_of_range(std::string("no entry ") + std::to_string(index) + " in " + what);
+    if (index < 0 || index >= list->size)
+        throw std::out_of_range(std::string("no entry ") + std::to_string(index) + " in " + what);
     return list->items->m_Items[index];
 }
 
@@ -164,7 +167,8 @@ int SlotsForTrips(Object *system, int64_t playerId) {
 }
 
 int HoldIn(Object *ship, Object *design, Object *player) {
-    int hold = At(JobCapacity.Read<game::List<int> *>(ShipData(ship)), ShipUpgradeLevel.Read<int>(ship), "job capacity");
+    int hold =
+        At(JobCapacity.Read<game::List<int> *>(ShipData(ship)), ShipUpgradeLevel.Read<int>(ship), "job capacity");
     auto *modules = ModuleDataList.Read<game::List<Object *> *>(Tables());
     Object *tech = game::Run<Object *>(GetTechManager, player);
     for (int index : Items(DesignModules.Read<game::List<int> *>(design), "design modules")) {
@@ -243,9 +247,11 @@ plan::Result Gather(Object *system, Object *player) {
 std::optional<std::string> WhyNotAllTaken(Object *system, Object *player) {
     int64_t playerId = PlayerId(player);
     auto all = OnHolders(system, playerId);
-    bool strategic = std::any_of(all.begin(), all.end(), [](auto &item) { return strategic_artifact::Is(item.second); });
+    bool strategic =
+        std::any_of(all.begin(), all.end(), [](auto &item) { return strategic_artifact::Is(item.second); });
     if (strategic && Gather(system, player).Routes.empty()) {
-        return "a level 1 artifact waits on a planet or moon, and no transport has room to gather it onto the block ship";
+        return "a level 1 artifact waits on a planet or moon, and no transport has room to gather it onto the block "
+               "ship";
     }
     game::Refs waiting;
     for (auto &[holder, artifact] : all) {
@@ -318,7 +324,8 @@ plan::Result Plan(Object *system, int64_t playerId, bool fromHolders, bool whenF
     // Artifacts already aboard, nearest the station first.
     game::Refs carrying;
     for (Object *ship : transports) {
-        if (ArtifactsAboard(ship) > 0 && DockedObjectId(ship) != ObjectId(station) && !strategic_artifact::Aboard(ship)) {
+        if (ArtifactsAboard(ship) > 0 && DockedObjectId(ship) != ObjectId(station) &&
+            !strategic_artifact::Aboard(ship)) {
             carrying.push_back(ship);
         }
     }
@@ -354,13 +361,15 @@ plan::Result Plan(Object *system, int64_t playerId, bool fromHolders, bool whenF
             // Only an empty transport fetches, so never the strategic artifact's, which could not take the artifact on.
             std::vector<Pairing> pairs;
             for (Object *ship : transports) {
-                if (used.count(ObjectId(ship)) || CarriedJobs(ship)->size != 0 || strategic_artifact::Aboard(ship)) continue;
+                if (used.count(ObjectId(ship)) || CarriedJobs(ship)->size != 0 || strategic_artifact::Aboard(ship))
+                    continue;
                 for (auto &item : waiting) {
                     if (!HasCapacity(ship, SlotsUsed(item.second))) continue;
                     int start = nodeOf(DockedObjectId(ship)), at = nodeOf(ObjectId(item.first));
-                    int64_t length = paths.D(start, at) >= plan::Unreachable || paths.D(at, stationNode) >= plan::Unreachable
-                                         ? plan::Unreachable
-                                         : paths.D(start, at) + paths.D(at, stationNode);
+                    int64_t length =
+                        paths.D(start, at) >= plan::Unreachable || paths.D(at, stationNode) >= plan::Unreachable
+                            ? plan::Unreachable
+                            : paths.D(start, at) + paths.D(at, stationNode);
                     if (length < plan::Unreachable) pairs.push_back({ship, item, start, at, length});
                 }
             }

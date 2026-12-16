@@ -30,7 +30,8 @@ const game::MethodName ApplicationConstructor{Application, ".ctor", 2};
 const game::MethodName ApplicationReceive{Application, "ReceiveMessage", 1};
 const game::FieldName CurrentSolarSystem{Application, "CurrentSolarSystem"};
 
-template <typename... A> void Dispatch(const std::string &name, A... arguments) {
+template <typename... A>
+void Dispatch(const std::string &name, A... arguments) {
     Object *instance = CallbacksInstance.Read<Object *>(nullptr);
     if (!instance) return;
     std::vector<void *> codes;

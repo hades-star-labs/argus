@@ -81,7 +81,8 @@ std::string Save(const Recording &kept) {
         Object *sector = list->items->m_Items[i];
         if (!sector) continue;
         auto centre = game::Run<objects::Vector2>(GetCenterPosition, sector, grid);
-        sectors.push_back({{"q", SectorQ.Read<int>(sector)}, {"r", SectorR.Read<int>(sector)}, {"x", centre.x}, {"y", centre.y}});
+        sectors.push_back(
+            {{"q", SectorQ.Read<int>(sector)}, {"r", SectorR.Read<int>(sector)}, {"x", centre.x}, {"y", centre.y}});
     }
     Json document = {{"star", star},
                      {"saved", utc::UnixMilliseconds(kept.saved)},
@@ -93,7 +94,9 @@ std::string Save(const Recording &kept) {
     {
         std::ofstream file(path + ".partial", std::ios::binary | std::ios::trunc);
         file << gzip::Stored(document.dump());
-        if (!file) throw fs::filesystem_error("could not write", fs::path(path + ".partial"), std::make_error_code(std::errc::io_error));
+        if (!file)
+            throw fs::filesystem_error("could not write", fs::path(path + ".partial"),
+                                       std::make_error_code(std::errc::io_error));
     }
     fs::rename(path + ".partial", path);
     return path;
@@ -156,8 +159,9 @@ void End(Object *system) {
             (*written)[done->visit] = path;
         } else {
             // Math.Round, halves to even.
-            log::Line("the " + std::to_string((int64_t)std::nearbyint(done->seconds / 60.0)) + " minutes away, fast-forwarded in " +
-                      std::to_string(done->steps) + " steps, written to " + fs::path(path).filename().string());
+            log::Line("the " + std::to_string((int64_t)std::nearbyint(done->seconds / 60.0)) +
+                      " minutes away, fast-forwarded in " + std::to_string(done->steps) + " steps, written to " +
+                      fs::path(path).filename().string());
         }
     } catch (const fs::filesystem_error &error) {
         log::Line(std::string("LOCAL: the time away was not written: ") + error.what());

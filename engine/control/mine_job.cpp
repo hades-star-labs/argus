@@ -85,7 +85,8 @@ const game::FieldName SectorR{LogicSector, "r"};
 const game::FieldName SortedShips{names::LogicSolarSystem, "SortedShips"};
 
 std::string HourMinute(utc::Time time) {
-    std::time_t seconds = std::chrono::system_clock::to_time_t(std::chrono::time_point_cast<std::chrono::system_clock::duration>(time));
+    std::time_t seconds =
+        std::chrono::system_clock::to_time_t(std::chrono::time_point_cast<std::chrono::system_clock::duration>(time));
     std::tm parts{};
     gmtime_r(&seconds, &parts);
     char text[16];
@@ -139,7 +140,8 @@ std::vector<mining::Order> Orders(const std::vector<HeldOrder> &held) {
 using HeldPairs = std::vector<std::pair<std::shared_ptr<game::Handle>, std::shared_ptr<game::Handle>>>;
 HeldPairs Hold(const std::vector<mining::Pair> &pairs) {
     HeldPairs held;
-    for (const auto &[a, b] : pairs) held.emplace_back(std::make_shared<game::Handle>(a), std::make_shared<game::Handle>(b));
+    for (const auto &[a, b] : pairs)
+        held.emplace_back(std::make_shared<game::Handle>(a), std::make_shared<game::Handle>(b));
     return held;
 }
 
@@ -156,13 +158,15 @@ std::optional<int> MineVisit(const std::string &state, const std::string &outFol
         return 1;
     }
     std::string tables = KeepTables(state, outFolder);
-    Session session((fs::path(outFolder) / ("session-" + UtcNow("%Y%m%d-%H%M%S") + "-mine-" + std::to_string(number))).string());
+    Session session(
+        (fs::path(outFolder) / ("session-" + UtcNow("%Y%m%d-%H%M%S") + "-mine-" + std::to_string(number))).string());
     session.Note(std::string("watcher mining visit") + (dryRun ? ", dry run" : "") + (mining ? "" : ", no mining") +
                  (shipments ? "" : ", no shipments") + "; data tables in " + tables);
     tap::Begin(&session, Password(accounts.Get()));
-    home_live::Begin(app.Get(), outFolder,
-                     std::string("mining job") + (dryRun ? ", dry run" : "") + "; " + fs::path(session.Folder()).filename().string(),
-                     session.Folder());
+    home_live::Begin(
+        app.Get(), outFolder,
+        std::string("mining job") + (dryRun ? ", dry run" : "") + "; " + fs::path(session.Folder()).filename().string(),
+        session.Folder());
     log::Line("connecting; recording to " + session.Folder());
     ConnectAndLogIn(app.Get(), accounts.Get(), callbacks);
 
@@ -232,7 +236,8 @@ std::optional<int> MineVisit(const std::string &state, const std::string &outFol
             }
         }
         if (!orders) {
-            std::vector<mining::Order> planned = mining && miningOn ? mining::PlanMining(system, player) : std::vector<mining::Order>{};
+            std::vector<mining::Order> planned =
+                mining && miningOn ? mining::PlanMining(system, player) : std::vector<mining::Order>{};
             orders = Hold(planned);
             if (mining) {
                 game::Refs programmed;
@@ -253,11 +258,13 @@ std::optional<int> MineVisit(const std::string &state, const std::string &outFol
             bool researchPending = researchDuty.Pending();
             // A restored loadout is waited for until it shows or its expectation runs out.
             std::string restoreSeen = mining::LoadoutSeen(miner_loadout::RedStar);
-            bool restorePending = std::any_of(expected.begin(), expected.end(),
-                                              [&](const mining::Expectation &entry) { return entry.What == restoreSeen; });
+            bool restorePending = std::any_of(expected.begin(), expected.end(), [&](const mining::Expectation &entry) {
+                return entry.What == restoreSeen;
+            });
             if (now < *leaveAt || (researchPending && now < *leaveAt + ResearchLeaveWait) || restorePending) continue;
             if (researchPending) log::Line("LOCAL: leaving with finished research still at the research station");
-            for (Object *miner : Miners(system, playerId)) log::Line("leaving; " + mining::DescribeMiner(system, miner));
+            for (Object *miner : Miners(system, playerId))
+                log::Line("leaving; " + mining::DescribeMiner(system, miner));
             break;
         }
 
@@ -266,7 +273,8 @@ std::optional<int> MineVisit(const std::string &state, const std::string &outFol
         if (mining && now >= mineActAt) {
             if (worn < wear.size()) {
                 auto &[ship, design] = wear[worn++];
-                mining::ChangeLoadout(send, system, ship->Get(), design->Get(), miner_loadout::Mining, owedState, dryRun, now, expected);
+                mining::ChangeLoadout(send, system, ship->Get(), design->Get(), miner_loadout::Mining, owedState,
+                                      dryRun, now, expected);
                 mineActAt = now + pace::HumanPause(BeforeOrder);
             } else if (given < orders->size()) {
                 const HeldOrder &order = (*orders)[given++];
@@ -352,10 +360,11 @@ std::optional<int> MineVisit(const std::string &state, const std::string &outFol
                         miningDone = noMorePrograms;
                     } else {
                         if (!minersIdle) programsDoneSince.reset();
-                        miningDone = dryRun ||
-                                     std::none_of(ready.begin(), ready.end(),
-                                                  [](const mining::Pair &entry) { return mining::MinerBusy(entry.first); }) ||
-                                     now >= boostUntil;
+                        miningDone =
+                            dryRun ||
+                            std::none_of(ready.begin(), ready.end(),
+                                         [](const mining::Pair &entry) { return mining::MinerBusy(entry.first); }) ||
+                            now >= boostUntil;
                     }
                 }
             }
@@ -381,7 +390,8 @@ std::optional<int> MineVisit(const std::string &state, const std::string &outFol
         if (restored < restores->size()) {
             if (now >= restoreAt) {
                 auto &[ship, design] = (*restores)[restored++];
-                mining::ChangeLoadout(send, system, ship->Get(), design->Get(), miner_loadout::RedStar, owedState, dryRun, now, expected);
+                mining::ChangeLoadout(send, system, ship->Get(), design->Get(), miner_loadout::RedStar, owedState,
+                                      dryRun, now, expected);
                 restoreAt = now + pace::HumanPause(BeforeOrder);
             }
             continue;
@@ -420,8 +430,8 @@ std::optional<int> MineVisitOnce(const std::string &state, const std::string &ou
     return MineVisit(state, outFolder, number, false, dryRun, mining, shipments, callbacks);
 }
 
-int Mine(const std::string &state, const std::string &outFolder, int everyMinutes, int jitterMinutes, bool once, bool dryRun,
-         bool mining, bool shipments, int firstInMinutes, Callbacks &callbacks) {
+int Mine(const std::string &state, const std::string &outFolder, int everyMinutes, int jitterMinutes, bool once,
+         bool dryRun, bool mining, bool shipments, int firstInMinutes, Callbacks &callbacks) {
     std::string loginInfo = (fs::path(state) / "login.info").string();
     if (!fs::exists(loginInfo)) {
         log::Line(loginInfo + " is missing: link an account first");
@@ -429,8 +439,10 @@ int Mine(const std::string &state, const std::string &outFolder, int everyMinute
     }
     // --first-in: the first visit later than now, such as after the account was opened on the phone.
     if (firstInMinutes > 0) {
-        log::Line("first visit in " + std::to_string(firstInMinutes) + " min, at " +
-                  HourMinute(utc::Now() + std::chrono::duration_cast<utc::Time::duration>(utc::Minutes(firstInMinutes))) + "Z");
+        log::Line(
+            "first visit in " + std::to_string(firstInMinutes) + " min, at " +
+            HourMinute(utc::Now() + std::chrono::duration_cast<utc::Time::duration>(utc::Minutes(firstInMinutes))) +
+            "Z");
         Wait(Seconds(firstInMinutes * 60.0));
     }
     for (int number = 1; !stopping; number++) {
@@ -448,9 +460,11 @@ int Mine(const std::string &state, const std::string &outFolder, int everyMinute
         double minutes = reason == 103 ? std::chrono::duration<double, std::ratio<60>>(InUseElsewhereWait).count()
                                        : everyMinutes + Random() * jitterMinutes;
         auto at = utc::Now() + std::chrono::duration_cast<utc::Time::duration>(utc::Minutes(minutes));
-        log::Line(reason == 103 ? "the account was logged in on another device; next visit in " +
-                                      std::to_string((int64_t)std::round(minutes / 60)) + " h, at " + HourMinute(at) + "Z"
-                                : "next visit in " + std::to_string((int64_t)std::round(minutes)) + " min, at " + HourMinute(at) + "Z");
+        log::Line(reason == 103
+                      ? "the account was logged in on another device; next visit in " +
+                            std::to_string((int64_t)std::round(minutes / 60)) + " h, at " + HourMinute(at) + "Z"
+                      : "next visit in " + std::to_string((int64_t)std::round(minutes)) + " min, at " + HourMinute(at) +
+                            "Z");
         home_live::Rewrite();
         Wait(Seconds(minutes * 60));
     }

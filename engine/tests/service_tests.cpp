@@ -177,7 +177,9 @@ int FreePort() {
 
 std::string Body(const service::Json &json) { return json.dump(); }
 
-service::ServiceRequests Saved(const fs::path &state) { return service::ServiceRequests::Load((state / "service.json").string()); }
+service::ServiceRequests Saved(const fs::path &state) {
+    return service::ServiceRequests::Load((state / "service.json").string());
+}
 
 // Clears the flags the API sets when the test ends, as the C# test's finally does.
 struct ResetFlags {
@@ -210,8 +212,8 @@ TEST_CASE("TheApiAndTheViewerAnswer") {
     CHECK(status->body.find("\"duties\"") != std::string::npos);
 
     CHECK(client.Post("/api/scan", Body({{"hex", 40}}), json)->status == 400);
-    CHECK(client.Post("/api/scan", Body({{"hex", 26}, {"toward", {"26"}}, {"face", true}, {"dryRun", true}}), json)->status ==
-          202);
+    CHECK(client.Post("/api/scan", Body({{"hex", 26}, {"toward", {"26"}}, {"face", true}, {"dryRun", true}}), json)
+              ->status == 202);
     CHECK_MESSAGE(service::TestStopping(), "asking for a scan ends the login under way");
     REQUIRE(Saved(state).Scan);
     CHECK(Saved(state).Scan->Hex == 26);

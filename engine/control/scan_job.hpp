@@ -43,9 +43,9 @@ struct ScanRequest {
 // progress: the caller's, when it needs to know how the scan went (the service).
 int ScanSector(const std::string &state, const std::string &outFolder, int hex, const std::optional<std::string> &want,
                const std::optional<std::vector<std::string>> &toward, int waitMinutes, int maxCrystals, bool dryRun,
-               bool shipments, std::optional<int> wantCounter, bool face, bool allowPlanetArtifacts, Callbacks &callbacks,
-               ScanProgress *progress = nullptr, bool mining = false, std::optional<int> alongsideHex = std::nullopt,
-               bool smile = false);
+               bool shipments, std::optional<int> wantCounter, bool face, bool allowPlanetArtifacts,
+               Callbacks &callbacks, ScanProgress *progress = nullptr, bool mining = false,
+               std::optional<int> alongsideHex = std::nullopt, bool smile = false);
 
 // Dry runs: the best CandidatesShown finishes in RankScans order, each written to `folder` as the home star viewer's
 // document of the star just after it (home_view.cpp), with index.json describing them, so they can be drawn with

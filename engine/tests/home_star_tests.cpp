@@ -98,8 +98,10 @@ TEST_CASE("AimingAtTwoHexesIsTheCornerAllThreeShare") {
         return Ring({one.first - other.first, one.second - other.second}) == 1;
     };
     int first = 0, second = 0;
-    for (int n = 1; n <= 36 && !first; n++) if (touch(4, n)) first = n;
-    for (int n = 1; n <= 36 && !second; n++) if (n != first && touch(4, n) && touch(first, n)) second = n;
+    for (int n = 1; n <= 36 && !first; n++)
+        if (touch(4, n)) first = n;
+    for (int n = 1; n <= 36 && !second; n++)
+        if (n != first && touch(4, n) && touch(first, n)) second = n;
     auto [q, r] = test::Hex(4);
     auto aim = home_star::Toward(login.system, q, r, {test::Hex(first), test::Hex(second)});
     REQUIRE(aim);
@@ -134,7 +136,8 @@ TEST_CASE("AimingAtThreeHexesIsTheAverageOfTheirCentres") {
 TEST_CASE("Hex4HoldsTheBlueStarAnomalyWhereScan5PutIt") {
     auto login = test::Load(test::Scan6);
     auto [q, r] = test::Hex(4);
-    CHECK(home_star::Revealed(login.system, q, r).rfind("SL0_4, no planet, Blue Star anomaly; Blue Star anomaly 2725 at 88 degrees", 0) == 0);
+    CHECK(home_star::Revealed(login.system, q, r)
+              .rfind("SL0_4, no planet, Blue Star anomaly; Blue Star anomaly 2725 at 88 degrees", 0) == 0);
     auto anomaly = home_star::AnomalyIn(login.system, q, r);
     REQUIRE(anomaly);
     CHECK(std::nearbyint(Between(*anomaly, CentreOf(login.system, 4))) == 2725);

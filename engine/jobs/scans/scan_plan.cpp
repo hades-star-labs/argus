@@ -190,7 +190,8 @@ ScanPlan PlanScanFinish(Object *system, Object *scanner, Hex target, bool starte
             // In the middle of its window where the scan's start allows; a window with no roll known after it, from
             // its start.
             int low = std::max(earliest, ready + scanTicks);
-            finish = latest == MaxInt ? low : std::clamp(earliest + (latest - earliest) / 2, low, std::min(latest, horizon));
+            finish =
+                latest == MaxInt ? low : std::clamp(earliest + (latest - earliest) / 2, low, std::min(latest, horizon));
             // Started only once the last roll the result needs has come, when the window leaves room for the whole
             // scan after it.
             if (!started && rolls > 0) {
@@ -233,9 +234,9 @@ ScanPlan PlanScanFinish(Object *system, Object *scanner, Hex target, bool starte
             }
         }
     }
-    plan.Chosen = ChooseScan(options, want, !started,
-                             wantCounter ? std::optional<int>(*wantCounter - counter) : std::nullopt, keep,
-                             started ? keepResult : std::nullopt, face);
+    plan.Chosen =
+        ChooseScan(options, want, !started, wantCounter ? std::optional<int>(*wantCounter - counter) : std::nullopt,
+                   keep, started ? keepResult : std::nullopt, face);
     plan.Options = std::move(options);
     plan.RollTicks = std::move(rollTicks);
     plan.Counter = counter;
@@ -256,8 +257,9 @@ std::vector<int> ForecastRolls(Object *system, int ticks, Object *miningPlayer, 
     if (mining && mineFields < MaxInt) fieldsAtStart = FieldIds(run.Get());
     std::optional<artifact_brake::Duty> braking;
     if (brake) {
-        braking.emplace(brake->first, home_star::CopySender(run.Get(), brake->second),
-                        [] { return BrakeForecastPause; }, [](const std::string &) {});
+        braking.emplace(
+            brake->first, home_star::CopySender(run.Get(), brake->second), [] { return BrakeForecastPause; },
+            [](const std::string &) {});
     }
     utc::Time start = from.value_or(utc::Now());
     int perSecond = TicksPerSecond();
@@ -267,7 +269,8 @@ std::vector<int> ForecastRolls(Object *system, int ticks, Object *miningPlayer, 
         game::Run<void>(SystemTick, run.Get());
         for (int roll = before; roll < home_star::Counter(run.Get()); roll++) rollTicks.push_back(tick);
         if (mining && tick == mineForTicks) mining->SetMore(false);
-        if (fieldsAtStart && mining->More() && tick % perSecond == 0 && MinedOut(run.Get(), *fieldsAtStart) >= mineFields) {
+        if (fieldsAtStart && mining->More() && tick % perSecond == 0 &&
+            MinedOut(run.Get(), *fieldsAtStart) >= mineFields) {
             mining->SetMore(false);
         }
         if (mining && tick % perSecond == 0) mining->Step(run.Get(), miningPlayer, utc::Seconds(tick / perSecond));
@@ -374,7 +377,8 @@ std::optional<ScanOption> ChooseScan(std::vector<ScanOption> options, const std:
         std::vector<ScanOption> asPlanned;
         if (keepDistance) {
             for (const ScanOption &option : candidates) {
-                if (option.Distance && *option.Distance <= *keepDistance + DistanceTolerance) asPlanned.push_back(option);
+                if (option.Distance && *option.Distance <= *keepDistance + DistanceTolerance)
+                    asPlanned.push_back(option);
             }
         }
         return cheapest(asPlanned.empty() ? candidates : asPlanned);
@@ -459,9 +463,9 @@ std::pair<int, int> ScanTimeAndCost(Object *system, Object *sector, Object *bein
 }
 
 std::pair<game::Ref, std::optional<std::string>> AlongsideStart(Object *system, Object *player, Hex beside, Hex target,
-                                                               const std::optional<std::string> &ownResult,
-                                                               std::optional<int> ownFinishTicks, bool ownStarted,
-                                                               int ownCost) {
+                                                                const std::optional<std::string> &ownResult,
+                                                                std::optional<int> ownFinishTicks, bool ownStarted,
+                                                                int ownCost) {
     int besideHex = home_star::Number(beside.first, beside.second);
     if (!ownResult || !ownFinishTicks) return {nullptr, std::string("this scan has no plan yet")};
     int ownFinish = *ownFinishTicks;
@@ -494,8 +498,9 @@ std::pair<game::Ref, std::optional<std::string>> AlongsideStart(Object *system, 
     if (!scanner) return {nullptr, "no idle scanner next to hex " + std::to_string(besideHex)};
     Object *scannerAt = game::Run<Object *>(GetClosestCell, Grid(system), Position(scanner));
     int sq = SectorQ.Read<int>(scannerAt), sr = SectorR.Read<int>(scannerAt);
-    if (!ownStarted && std::max(std::abs(sq - target.first),
-                                std::max(std::abs(sr - target.second), std::abs(sq + sr - target.first - target.second))) == 1) {
+    if (!ownStarted &&
+        std::max(std::abs(sq - target.first),
+                 std::max(std::abs(sr - target.second), std::abs(sq + sr - target.first - target.second))) == 1) {
         return {nullptr, "its scanner in hex " + std::to_string(home_star::Number(sq, sr)) + " is next to hex " +
                              std::to_string(home_star::Number(target.first, target.second)) +
                              ", so this scan's start would wait for it"};
@@ -561,8 +566,9 @@ std::optional<std::pair<game::Ref, int>> ScannerBeingBuilt(Object *system, int64
 std::optional<std::string> ArtifactsBlockStart(Object *system, Object *player, bool allowed, bool fetching) {
     auto waiting = artifact_trip::OnHolders(system, PlayerId(player));
     if (allowed || waiting.empty()) return std::nullopt;
-    std::optional<std::string> why = fetching ? artifact_trip::WhyNotAllTaken(system, player)
-                                              : std::optional<std::string>("shipments are off, and trips fly with them");
+    std::optional<std::string> why = fetching
+                                         ? artifact_trip::WhyNotAllTaken(system, player)
+                                         : std::optional<std::string>("shipments are off, and trips fly with them");
     if (!why) return std::nullopt;
     bool one = waiting.size() == 1;
     std::vector<std::string> where;
@@ -613,7 +619,8 @@ std::vector<LeverOption> SteerRoom(Object *system, Object *player, int finishTic
         int aroundSeconds = (int)std::chrono::duration_cast<std::chrono::seconds>(around).count();
         std::set<int> firingTicks;
         for (Object *planet : brakePlanets) {
-            for (int tick : artifact_brake::Firings(planet, finishTicks - aroundSeconds * perSecond)) firingTicks.insert(tick);
+            for (int tick : artifact_brake::Firings(planet, finishTicks - aroundSeconds * perSecond))
+                firingTicks.insert(tick);
         }
         std::vector<utc::Time> firings;
         for (int tick : firingTicks) firings.push_back(at(tick));
@@ -621,7 +628,8 @@ std::vector<LeverOption> SteerRoom(Object *system, Object *player, int finishTic
         for (const auto &park : brake->Parks) {
             Object *holder = StaticObject(system, park.PlanetId);
             auto *jobs = holder ? TradeJobs(holder) : nullptr;
-            for (int i = 0; jobs && i < jobs->size; i++) parked |= ShipmentUid(jobs->items->m_Items[i]) == park.ArtifactUid;
+            for (int i = 0; jobs && i < jobs->size; i++)
+                parked |= ShipmentUid(jobs->items->m_Items[i]) == park.ArtifactUid;
         }
         std::vector<utc::Time> pickups{now};
         for (utc::Time firing : firings) pickups.push_back(firing + around);
@@ -631,7 +639,8 @@ std::vector<LeverOption> SteerRoom(Object *system, Object *player, int finishTic
             bool sooner = pickup < brake->PickupAt;
             std::optional<utc::Time> differs;
             for (utc::Time firing : firings) {
-                if (sooner ? firing > pickup && firing < brake->PickupAt : firing > brake->PickupAt && firing < pickup) {
+                if (sooner ? firing > pickup && firing < brake->PickupAt
+                           : firing > brake->PickupAt && firing < pickup) {
                     differs = firing;
                     break;
                 }
@@ -645,15 +654,16 @@ std::vector<LeverOption> SteerRoom(Object *system, Object *player, int finishTic
             int reached = atFinish(changed, minerAtWork);
             if (reached != alone) {
                 options.push_back({reached, LeverBrake,
-                                   !sooner          ? "keep " + them + " on longer"
-                                   : !changed       ? std::string("call the brake off")
-                                                    : "pick " + them + " up sooner",
+                                   !sooner    ? "keep " + them + " on longer"
+                                   : !changed ? std::string("call the brake off")
+                                              : "pick " + them + " up sooner",
                                    *differs - around});
             }
         }
     } else if (!brake) {
         for (int surplus = 1; surplus <= span; surplus++) {
-            std::optional<artifact_brake::Plan> parking = artifact_brake::Choose(system, player, surplus, finishTicks, now);
+            std::optional<artifact_brake::Plan> parking =
+                artifact_brake::Choose(system, player, surplus, finishTicks, now);
             if (!parking) continue;
             int reached = atFinish(parking, minerAtWork);
             if (reached < alone) {
@@ -673,8 +683,9 @@ std::vector<LeverOption> SteerRoom(Object *system, Object *player, int finishTic
             int reached = atFinish(brake, true, spell);
             if (reached > alone) {
                 options.push_back({reached, LeverMiner,
-                                   spell >= finishTicks ? std::string("keep the Miner at work to the finish")
-                                                        : "keep the Miner at work for " + std::to_string(minutes) + " min",
+                                   spell >= finishTicks
+                                       ? std::string("keep the Miner at work to the finish")
+                                       : "keep the Miner at work for " + std::to_string(minutes) + " min",
                                    now + RoomRefresh + RoomRefresh});
             }
             if (spell >= finishTicks) break;
@@ -700,7 +711,9 @@ std::vector<LeverOption> SteerRoom(Object *system, Object *player, int finishTic
 void LogPlan(const ScanPlan &plan, const std::optional<std::string> &towardLabel) {
     utc::Time planned = utc::Now();
     int perSecond = TicksPerSecond();
-    auto at = [&](int ticks) { return utc::HourMinuteSecond(utc::AddSeconds(planned, ticks / (double)perSecond)) + "Z"; };
+    auto at = [&](int ticks) {
+        return utc::HourMinuteSecond(utc::AddSeconds(planned, ticks / (double)perSecond)) + "Z";
+    };
     log::Line("plan from counter " + std::to_string(plan.Counter) + (plan.Mining ? " with the Miner at work" : "") +
               ": " + std::to_string(plan.RollTicks.size()) + " rolls ahead" +
               (plan.RollTicks.empty() ? "" : ", the first at " + at(plan.RollTicks[0])));
@@ -709,7 +722,8 @@ void LogPlan(const ScanPlan &plan, const std::optional<std::string> &towardLabel
         std::string start = option.StartTick ? "start " + at(*option.StartTick) + ", " : "";
         std::string how = option.LeftAlone ? std::string("finishes by itself")
                                            : "sped up for " + std::to_string(option.Crystals) + " crystals";
-        std::string distance = option.Distance ? ", " + dotnet::Whole(*option.Distance) + " from " + towardLabel.value_or("") : "";
+        std::string distance =
+            option.Distance ? ", " + dotnet::Whole(*option.Distance) + " from " + towardLabel.value_or("") : "";
         std::string faceScore = option.Face ? ", face " + dotnet::Whole(*option.Face) : "";
         log::Line(std::string("  ") + (plan.Chosen && option == *plan.Chosen ? "*" : " ") + " finish " +
                   at(option.FinishTick) + " after " + std::to_string(option.Rolls) + " rolls: " + start + how +
@@ -730,7 +744,8 @@ void LogExtraRolls(Object *system, Object *scanner, Hex target, const ScanPlan &
     for (int extra = 1; extra <= ExtraRollsShown; extra++) {
         game::Handle copy(RevealedCopy(system, scanner, target, most + extra));
         std::optional<double> distance;
-        if (toward) distance = home_star::TargetDistance(copy.Get(), target.first, target.second, std::nullopt, *toward);
+        if (toward)
+            distance = home_star::TargetDistance(copy.Get(), target.first, target.second, std::nullopt, *toward);
         log::Line("    " + std::to_string(most + extra) + " rolls" +
                   (distance ? ", " + dotnet::Whole(*distance) + " from " + towardLabel.value_or("") : "") + ": " +
                   home_star::Revealed(copy.Get(), target.first, target.second));
@@ -773,8 +788,7 @@ void ScanProgress::Note(const ScanPlan &plan, int now) {
     NotedAt = at;
     CounterAtNote = plan.ExpectedCounter(now);
     PlannedCounter = plan.Chosen ? std::optional(plan.Counter + plan.Chosen->Rolls) : std::nullopt;
-    ScanTime = plan.Started ? std::nullopt
-                            : std::optional(utc::Seconds(plan.ScanTicks / (double)perSecond));
+    ScanTime = plan.Started ? std::nullopt : std::optional(utc::Seconds(plan.ScanTicks / (double)perSecond));
     NaturalFinish = plan.Started ? std::optional(utc::AddSeconds(at, seconds(plan.ScanTicks))) : std::nullopt;
     EarliestStart = plan.Started ? std::nullopt : std::optional(utc::AddSeconds(at, seconds(plan.EarliestStart)));
 }
@@ -833,8 +847,8 @@ std::optional<std::vector<std::optional<int>>> ScanProgress::ReachAround(utc::Ti
         double late = std::chrono::duration<double>(naturalFinish - *closes).count();
         int crystals = crystalsFor((int)std::ceil(late));
         reach[offset + span] = crystals > MaxSpeedUpCrystals ? std::nullopt
-                               : crystals > Crystals        ? std::optional(NotEnoughCrystals)
-                                                            : std::optional(crystals);
+                               : crystals > Crystals         ? std::optional(NotEnoughCrystals)
+                                                             : std::optional(crystals);
     }
     if (!NaturalFinish && Credits < ScanCost) {
         for (auto &entry : reach) entry = entry ? std::optional(NeedsCredits) : std::nullopt;
@@ -924,7 +938,8 @@ std::optional<artifact_brake::Plan> BrakeFromJson(const std::string &text) {
         brake.TransportId = json.value("TransportId", 0);
         if (json.contains("Parks") && json["Parks"].is_array()) {
             for (const auto &park : json["Parks"]) {
-                brake.Parks.push_back({park.value("PlanetId", 0), park.value("ArtifactUid", 0), park.value("Firings", 0)});
+                brake.Parks.push_back(
+                    {park.value("PlanetId", 0), park.value("ArtifactUid", 0), park.value("Firings", 0)});
             }
         }
         auto time = [&](const char *name) {
@@ -1043,7 +1058,8 @@ bool PlanWait::Hold(bool due, bool busy, utc::Time now) {
     if (now - *since_ < HoldLimit) return true;
     if (!over_) {
         log::Line("the shipment work is still under way after " +
-                  dotnet::Whole(std::chrono::duration<double, std::ratio<60>>(HoldLimit).count()) + " min: planning now");
+                  dotnet::Whole(std::chrono::duration<double, std::ratio<60>>(HoldLimit).count()) +
+                  " min: planning now");
         over_ = true;
     }
     return false;
@@ -1074,13 +1090,13 @@ std::optional<bool> SteerMiner(bool requestMining, const ScanPlan &plan, mining:
     bool held = plan.Mining && freeze.Holds(now);
     if (std::optional<bool>(plan.Mining) != atWork && target) {
         std::string steerTo = std::to_string(*target);
-        log::Line(plan.Mining
-                      ? "the counter falls short of " + steerTo + " by the finish with the Miner stopped: " +
-                            (held ? "the Miner is needed, but the surprise hold keeps it stopped until " +
-                                        utc::HourMinute(*freeze.Until()) + "Z"
-                                  : std::string("the Miner keeps at work"))
-                      : "the counter reaches " + steerTo + " by the finish with the Miner stopped now: stopping the Miner" +
-                            (mining ? "" : " (not in a dry run)"));
+        log::Line(plan.Mining ? "the counter falls short of " + steerTo + " by the finish with the Miner stopped: " +
+                                    (held ? "the Miner is needed, but the surprise hold keeps it stopped until " +
+                                                utc::HourMinute(*freeze.Until()) + "Z"
+                                          : std::string("the Miner keeps at work"))
+                              : "the counter reaches " + steerTo +
+                                    " by the finish with the Miner stopped now: stopping the Miner" +
+                                    (mining ? "" : " (not in a dry run)"));
     }
     if (mining) mining->SetMore(plan.Mining && !held);
     return plan.Mining;

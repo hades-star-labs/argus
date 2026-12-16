@@ -37,14 +37,13 @@ const game::MethodName CreateMessage{MessageGenerator, "createMessageFromType", 
 }  // namespace
 
 std::vector<uint8_t> Pack(game::Object *message) {
-    return game::PackWith((uint16_t)TypeOf(message), [&](game::Object *writer) { game::DirectVirtual<void>(message, Package, writer); });
+    return game::PackWith((uint16_t)TypeOf(message),
+                          [&](game::Object *writer) { game::DirectVirtual<void>(message, Package, writer); });
 }
 
 int TypeOf(const std::vector<uint8_t> &plain) { return plain.size() >= 2 ? (int)(plain[0] | (plain[1] << 8)) : -1; }
 
-int TypeOf(game::Object *message) {
-    return game::CallVirtual<int>(message, GetMessageType);
-}
+int TypeOf(game::Object *message) { return game::CallVirtual<int>(message, GetMessageType); }
 
 std::string NameOf(int type) {
     try {

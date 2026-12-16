@@ -32,7 +32,7 @@ struct Expectation {
 using Expectations = std::vector<Expectation>;
 using Send = std::function<bool(Object *command)>;
 using Order = std::pair<game::Ref, game::Refs>;  // a Miner and its program's sectors
-using Pair = std::pair<game::Ref, game::Ref>;                // a Miner and a module or a loadout
+using Pair = std::pair<game::Ref, game::Ref>;    // a Miner and a module or a loadout
 
 // Mining, or on its way somewhere, so still working through its program.
 bool MinerBusy(Object *miner);

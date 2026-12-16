@@ -68,8 +68,8 @@ bool Near(double expected, double actual, int decimals) {
     return std::nearbyint(expected * scale) == std::nearbyint(actual * scale);
 }
 
-// A face as home_star::FaceScore draws it: eyes 40 degrees either side of straight up, the mouth evenly along the bottom
-// arc as wide as the score expects for its number of fields.
+// A face as home_star::FaceScore draws it: eyes 40 degrees either side of straight up, the mouth evenly along the
+// bottom arc as wide as the score expects for its number of fields.
 std::vector<double> PerfectFace(int mouth) {
     double width = std::clamp(30.0 + 20 * mouth, 100.0, 160.0);
     std::vector<double> face{-40, 40};
@@ -115,7 +115,8 @@ Before BeforeScan8() {
     game::Handle star(home_star::Copy(login.system));
     auto [q, r] = test::Hex(12);
     Object *empty = nullptr;
-    for (Object *data : objects::ListItems(YellowStarSectors.Read<game::List<Object *> *>(objects::Tables()), "sectors")) {
+    for (Object *data :
+         objects::ListItems(YellowStarSectors.Read<game::List<Object *> *>(objects::Tables()), "sectors")) {
         game::String *name = game::Run<game::String *>(GetName, data);
         if (name && game::Text(name) == "SL1_2") {
             empty = data;
@@ -132,24 +133,27 @@ Before BeforeScan8() {
 Object *FirstScanner(Object *star, int64_t playerId) {
     for (Object *sector : AllSectors(star)) {
         for (Object *building : objects::SortedValues(SortedBuildings.Read<Object *>(sector))) {
-            if (objects::Owner(building) == playerId && test::Component(building, LogicSectorScannerComponent)) return building;
+            if (objects::Owner(building) == playerId && test::Component(building, LogicSectorScannerComponent))
+                return building;
         }
     }
     FAIL("no scanner");
     return nullptr;
 }
 
-scan::ScanPlan WriteCandidates(Object *star, Object *player, Object *scanner, scan::Hex target, int scanTicks, int waitTicks,
-                               std::optional<objects::Vector2> toward, bool face, const std::string &folder,
-                               bool smile = false) {
-    auto plan = scan::PlanScanFinish(star, scanner, target, false, scanTicks, waitTicks, 0, std::nullopt, toward,
-                                     std::nullopt, std::nullopt, std::nullopt, face, nullptr, 0, std::nullopt, true, smile);
+scan::ScanPlan WriteCandidates(Object *star, Object *player, Object *scanner, scan::Hex target, int scanTicks,
+                               int waitTicks, std::optional<objects::Vector2> toward, bool face,
+                               const std::string &folder, bool smile = false) {
+    auto plan =
+        scan::PlanScanFinish(star, scanner, target, false, scanTicks, waitTicks, 0, std::nullopt, toward, std::nullopt,
+                             std::nullopt, std::nullopt, face, nullptr, 0, std::nullopt, true, smile);
     scan::WriteCandidates(star, player, scanner, target, plan, face, folder);
     return plan;
 }
 
 Option Finish(int rolls, double distance, std::optional<double> face, int crystals = 0) {
-    return Option{rolls, 0, 1000 + rolls, crystals == 0, crystals, "result " + std::to_string(rolls), true, distance, face};
+    return Option{rolls, 0,        1000 + rolls, crystals == 0, crystals, "result " + std::to_string(rolls),
+                  true,  distance, face};
 }
 
 Json ReadJson(const std::filesystem::path &path) {
@@ -199,9 +203,7 @@ TEST_CASE("HexesTwentySixAndTwentySevenSmileWhereTheUprightFaceSeesNone") {
 }
 
 // Eight fields all round the centre with a gap only between the eyes: the mouth's corners reach up beside the eyes.
-TEST_CASE("ARingOfFieldsAroundTheCentreIsNoSmile") {
-    CHECK(Smile({44, 101, 133, 165, 218, 231, 263, 320}) > 50);
-}
+TEST_CASE("ARingOfFieldsAroundTheCentreIsNoSmile") { CHECK(Smile({44, 101, 133, 165, 218, 231, 263, 320}) > 50); }
 
 TEST_CASE("ASmileTiltedUpToSixtyDegreesScoresTheSameAndBeyondThatItIsNone") {
     // Hex 27's face is tilted 41.5 degrees right: 30 back leaves it 11.5 right, 25 on takes it to 66.5.
@@ -215,9 +217,7 @@ TEST_CASE("AMirroredSmileScoresTheSame") {
     CHECK(Near(Smile(Hex27), Smile(Mirror(Hex27)), 6));
 }
 
-TEST_CASE("FewerThanFiveFieldsHaveNoSmile") {
-    CHECK(!home_star::SmileScore({0, 90, 180, 270}));
-}
+TEST_CASE("FewerThanFiveFieldsHaveNoSmile") { CHECK(!home_star::SmileScore({0, 90, 180, 270})); }
 
 // Hexes 26 and 27 in a recorded login after both reveals, read from the star as the planner reads a revealed hex.
 TEST_CASE("TheRecordedHexesTwentySixAndTwentySevenSmileAndAPlanetHexHasNone") {
@@ -240,10 +240,11 @@ TEST_CASE("WithSmileEachFinishCarriesTheSmileOfItsReveal") {
     Object *star = before.star.Get();
     auto [q, r] = test::Hex(26);
     Object *scanner = FirstScanner(star, test::PlayerId(before.login.player));
-    auto plan = WriteCandidates(star, before.login.player, scanner, {q, r}, 3600 * Tps, 6 * 3600 * Tps, std::nullopt, true,
-                                folder.path.string(), true);
+    auto plan = WriteCandidates(star, before.login.player, scanner, {q, r}, 3600 * Tps, 6 * 3600 * Tps, std::nullopt,
+                                true, folder.path.string(), true);
     CHECK_MESSAGE(plan.Options.size() > 1, "more than one finish to compare");
-    CHECK(std::any_of(plan.Options.begin(), plan.Options.end(), [](const Option &option) { return option.Face.has_value(); }));
+    CHECK(std::any_of(plan.Options.begin(), plan.Options.end(),
+                      [](const Option &option) { return option.Face.has_value(); }));
     for (const auto &option : plan.Options) {
         game::Handle copy(home_star::Copy(star));
         for (int roll = 0; roll < option.Rolls; roll++) game::Run<Object *>(CreateNewRandom, copy.Get());
@@ -308,7 +309,8 @@ TEST_CASE("WithFaceTheFaceComesBeforeCrystalsAndAMissingFaceComesLast") {
 // A started scan keeps the result it was started for, whatever face another finish has.
 TEST_CASE("AStartedScanKeepsItsResultWhateverTheFaces") {
     std::vector<Option> options{Finish(1, 100, 30), Finish(2, 110, 5)};
-    auto chosen = scan::ChooseScan(options, std::nullopt, false, std::nullopt, std::nullopt, std::string("result 1"), true);
+    auto chosen =
+        scan::ChooseScan(options, std::nullopt, false, std::nullopt, std::nullopt, std::string("result 1"), true);
     REQUIRE(chosen);
     CHECK(chosen->Rolls == 1);
 }

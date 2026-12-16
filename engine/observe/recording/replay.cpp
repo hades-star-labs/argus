@@ -142,7 +142,8 @@ const game::ClassName LogicModuleData{"Logic", "Logic", "LogicModuleData"};
 const game::ClassName SlotTypes{LogicModuleData, "ModuleSlotType"};
 const game::FieldName WeaponSlot{SlotTypes, "Weapon"};
 const game::MethodName GetShieldStrength{LogicModuleData, "GetShieldStrength", 2};
-const game::MethodName GetEffectRadius{LogicModuleData, "GetEffectRadius", {"System.Int32", "Logic.LogicSolarSystem", "System.Int32"}};
+const game::MethodName GetEffectRadius{
+    LogicModuleData, "GetEffectRadius", {"System.Int32", "Logic.LogicSolarSystem", "System.Int32"}};
 const game::FieldName IsTeleport{LogicModuleData, "IsTeleport"};
 const game::MethodName IsDispatch{LogicModuleData, "IsDispatch", 0};
 const game::MethodName GetIsLeap{LogicModuleData, "get_IsLeap", 0};
@@ -150,16 +151,23 @@ const game::FieldName IsDestiny{LogicModuleData, "IsDestiny"};
 const game::FieldName LeapAOERange{LogicModuleData, "LeapAOERange"};
 const game::FieldName DispatchAOERange{LogicModuleData, "WSDispatchAOERange"};
 const game::FieldName AutoActivateHealth{LogicModuleData, "AutoActivateHealth"};
-const game::MethodName PrepSeconds{LogicModuleData, "GetSimpleActivationPrepInSeconds", {"Logic.LogicSolarSystem", "System.Int32"}};
-const game::MethodName EffectDurationX10{LogicModuleData, "GetEffectDurationx10", {"System.Int32", "Logic.LogicSolarSystem", "Logic.LogicModuleQuantumStatus"}};
-const game::MethodName ActivationDelay{LogicModuleData, "GetActivationDelay", {"System.Int32", "Logic.LogicSolarSystem", "Logic.LogicModuleQuantumStatus"}};
+const game::MethodName PrepSeconds{
+    LogicModuleData, "GetSimpleActivationPrepInSeconds", {"Logic.LogicSolarSystem", "System.Int32"}};
+const game::MethodName EffectDurationX10{LogicModuleData,
+                                         "GetEffectDurationx10",
+                                         {"System.Int32", "Logic.LogicSolarSystem", "Logic.LogicModuleQuantumStatus"}};
+const game::MethodName ActivationDelay{LogicModuleData,
+                                       "GetActivationDelay",
+                                       {"System.Int32", "Logic.LogicSolarSystem", "Logic.LogicModuleQuantumStatus"}};
 const game::FieldName IsAlphaShield{LogicModuleData, "IsAlphaShield"};
 const game::FieldName AOEOnDestroy{LogicModuleData, "ApplyAOEDamageOnDestroy"};
 const game::FieldName IsProjectileWeapon{LogicModuleData, "IsProjectileWeapon"};
 const game::FieldName IsPulse{LogicModuleData, "IsPulse"};
 const game::FieldName SyncedProjectile{LogicModuleData, "derived_ShowLogicSyncedProjectileOnClient"};
 const game::ClassName LogicCombatComponent{"Logic", "Logic", "LogicCombatComponent"};
-const game::MethodName AddAllValidTargets{LogicCombatComponent, "client_AddAllValidTargets", {"System.Collections.Generic.List<Logic.LogicGameObject>", "System.Int32"}};
+const game::MethodName AddAllValidTargets{LogicCombatComponent,
+                                          "client_AddAllValidTargets",
+                                          {"System.Collections.Generic.List<Logic.LogicGameObject>", "System.Int32"}};
 const game::FieldName TargetIds{LogicCombatComponent, "TargetIds"};
 const game::FieldName FrameCounters{LogicCombatComponent, "FrameCountersPerTarget"};
 const game::MethodName GetWeaponRange{LogicCombatComponent, "GetWeaponRange", 2};
@@ -177,7 +185,8 @@ const game::ClassName LogicProjectileData{"Logic", "Logic", "LogicProjectileData
 const game::MethodName ProjectileHP{LogicProjectileData, "GetHP", 2};
 const game::FieldName DisableTime{LogicProjectileData, "DisableTime"};
 const game::FieldName DamageRange{LogicProjectileData, "DamageRange"};
-const game::MethodName DamageWhenNeutralized{LogicProjectileData, "GetDamageWhenNeutralized", {"System.Int32", "Logic.LogicSolarSystem"}};
+const game::MethodName DamageWhenNeutralized{
+    LogicProjectileData, "GetDamageWhenNeutralized", {"System.Int32", "Logic.LogicSolarSystem"}};
 const game::FieldName DamageRangeNeutralized{LogicProjectileData, "DamageRangeWhenNeutralized"};
 const game::FieldName ImpactFX{LogicProjectileData, "ImpactFX"};
 const game::FieldName DestroyedFX{LogicProjectileData, "DestroyedFX"};
@@ -237,12 +246,14 @@ std::optional<std::vector<int>> IntItems(game::List<int> *list) {
 
 // The modules that draw a line to their target while charging (ClientCapitalShip.NotifyModuleInPrep).
 bool DrawsTargetLine(Object *data) {
-    return IsTeleport.Read<bool>(data) || game::Run<bool>(IsDispatch, data) || IsLeap(data) || IsDestiny.Read<bool>(data);
+    return IsTeleport.Read<bool>(data) || game::Run<bool>(IsDispatch, data) || IsLeap(data) ||
+           IsDestiny.Read<bool>(data);
 }
 
 game::Refs Sectors(Object *system) {
     game::Refs sectors;
-    for (Object *sector : ListItems(GridSectors.Read<game::List<Object *> *>(HexGrid.Read<Object *>(system)), "sectors")) {
+    for (Object *sector :
+         ListItems(GridSectors.Read<game::List<Object *> *>(HexGrid.Read<Object *>(system)), "sectors")) {
         if (sector) sectors.push_back(sector);
     }
     return sectors;
@@ -290,7 +301,9 @@ std::optional<int> PlanetLevel(Object *sector) {
 std::optional<std::string> StarModel(Object *system) {
     Object *star = StarField.Read<Object *>(system);
     Object *data = star ? Data(star) : nullptr;
-    auto models = Strings(data && game::IsA(data, LogicStarData) ? StarAppearanceModels.Read<game::Array<game::String *> *>(data) : nullptr);
+    auto models =
+        Strings(data && game::IsA(data, LogicStarData) ? StarAppearanceModels.Read<game::Array<game::String *> *>(data)
+                                                       : nullptr);
     if (models.empty()) return std::nullopt;
     if (IsRedStar(system)) {
         return models[std::clamp(SolarSystemGenLevel.Read<int>(system), 0, (int)models.size() - 1)];
@@ -318,7 +331,10 @@ std::optional<std::string> PlanetModel(Object *item) {
 }
 
 Recorder::Recorder(Object *system, int startSubtick, int64_t localPlayerId, std::optional<std::string> localName)
-    : system_(system), systemHandle_(system), startSubtick_(startSubtick), localPlayerId_(localPlayerId),
+    : system_(system),
+      systemHandle_(system),
+      startSubtick_(startSubtick),
+      localPlayerId_(localPlayerId),
       localName_(std::move(localName)) {
     flareup_ = FlareupWindow(system);
     for (Object *item : StaticObjects(system)) statics_.push_back(Describe(item, std::nullopt));
@@ -331,13 +347,15 @@ void Recorder::Lost(int shipId, int64_t lastDamager) {
 }
 
 void Recorder::Command(Object *command, bool ran) {
-    // LogicCommandActivateModule, LogicSetStaticObjectWaypointCommand and the like, without the Logic and Command parts.
+    // LogicCommandActivateModule, LogicSetStaticObjectWaypointCommand and the like, without the Logic and Command
+    // parts.
     std::string name = game::ClassOf(command);
     name = name.substr(name.find_last_of('.') + 1);
     auto strip = [&](const std::string &part, bool front) {
         if (name.size() < part.size()) return;
         if (front && name.compare(0, part.size(), part) == 0) name = name.substr(part.size());
-        if (!front && name.compare(name.size() - part.size(), part.size(), part) == 0) name.resize(name.size() - part.size());
+        if (!front && name.compare(name.size() - part.size(), part.size(), part) == 0)
+            name.resize(name.size() - part.size());
     };
     strip("Logic", true);
     strip("Command", true);
@@ -348,13 +366,14 @@ void Recorder::Command(Object *command, bool ran) {
     Object *ship = fleet ? objects::Ship(system_, *fleet) : nullptr;
     Object *module = ship && moduleId ? objects::FindModule(ship, *moduleId) : nullptr;
     std::optional<std::string> moduleName = module ? objects::NameOfData(objects::ModuleData(module)) : std::nullopt;
-    events_.push_back({{"t", Seconds()},
-                       {"kind", "command"},
-                       {"command", name},
-                       {"owner", player == 0 ? Json() : Json(Owner(player, player == localPlayerId_ ? "me" : "player"))},
-                       {"ship", fleet ? Json(*fleet) : Json()},
-                       {"module", moduleName ? Json(*moduleName) : Json()},
-                       {"ran", ran}});
+    events_.push_back(
+        {{"t", Seconds()},
+         {"kind", "command"},
+         {"command", name},
+         {"owner", player == 0 ? Json() : Json(Owner(player, player == localPlayerId_ ? "me" : "player"))},
+         {"ship", fleet ? Json(*fleet) : Json()},
+         {"module", moduleName ? Json(*moduleName) : Json()},
+         {"ran", ran}});
 }
 
 double Recorder::Seconds() const {
@@ -388,7 +407,8 @@ Recorder::StaticObject Recorder::Describe(Object *item, std::optional<double> ap
     }
     if (game::IsA(item, LogicPlanet)) {
         Object *planetData = game::Run<Object *>(GetPlanetData, item);
-        if (planetData && PlanetMaxHealth.Read<int>(planetData) > 0) described.maxHp = PlanetMaxHealth.Read<int>(planetData) * 10000;
+        if (planetData && PlanetMaxHealth.Read<int>(planetData) > 0)
+            described.maxHp = PlanetMaxHealth.Read<int>(planetData) * 10000;
         described.healthBar = LevelHasDestroyers(system_);
         described.size = game::Run<int>(GetPlanetSize, item);
     }
@@ -401,7 +421,8 @@ Recorder::StaticObject Recorder::Describe(Object *item, std::optional<double> ap
     if (isStation) {
         if (auto *weapons = CustomWeaponModules.Read<game::List<Object *> *>(item)) {
             std::vector<std::string> names;
-            for (Object *module : ListItems(weapons, "station weapons")) names.push_back(NameOfData(ModuleDataOf(module)).value_or(""));
+            for (Object *module : ListItems(weapons, "station weapons"))
+                names.push_back(NameOfData(ModuleDataOf(module)).value_or(""));
             described.weapons = names;
         }
         if (Object *target = VulnerableToPlayer.Read<Object *>(item)) {
@@ -467,7 +488,8 @@ Json Recorder::AreaShields() const {
             auto found = std::find(modules->begin(), modules->end(), module);
             index = found == modules->end() ? -1 : (int)(found - modules->begin());
         }
-        int full = game::Run<int>(GetShieldStrength, ModuleDataOf(module), ModuleLevelOf(module), game::Run<int>(GetStarType, system_));
+        int full = game::Run<int>(GetShieldStrength, ModuleDataOf(module), ModuleLevelOf(module),
+                                  game::Run<int>(GetStarType, system_));
         int left = full > 0 ? (int)std::nearbyint(100.0 * ShieldLifeRemaining.Read<int>(module) / full) : 0;
         rows.push_back({ObjectId(ship), index, left, DisableShieldTicks.Read<int>(module) > 0 ? 1 : 0});
     }
@@ -520,7 +542,8 @@ void Recorder::Turn() {
                             ? target
                             : current + (float)((delta > 0) - (delta < 0)) * turnPerTick;
     }
-    for (auto it = headings_.begin(); it != headings_.end();) it = present.count(it->first) ? std::next(it) : headings_.erase(it);
+    for (auto it = headings_.begin(); it != headings_.end();)
+        it = present.count(it->first) ? std::next(it) : headings_.erase(it);
 }
 
 void Recorder::TrackLanding(Object *rocket) {
@@ -571,7 +594,8 @@ void Recorder::TrackRockets() {
         int single = SingleTarget.Read<int>(rocket);
         Object *travel = game::Run<Object *>(ProjectileTravel, rocket);
         auto *waypoints = travel ? TravelWaypoints.Read<game::List<Waypoint> *>(travel) : nullptr;
-        bool dartMissed = single != -1 && !game::Run<Object *>(GetGameObjectById, system_, single) && waypoints && waypoints->size > 0;
+        bool dartMissed = single != -1 && !game::Run<Object *>(GetGameObjectById, system_, single) && waypoints &&
+                          waypoints->size > 0;
         bool landed = ProjectileHealth.Read<int>(rocket) > 0 && !dartMissed;
         auto disable = IntItems(DisableTime.Read<game::List<int> *>(data));
         auto range = IntItems(DamageRange.Read<game::List<int> *>(data));
@@ -602,7 +626,8 @@ void Recorder::TrackRockets() {
 // effect radius, Leap's and Dispatch's at the target at their area's radius; null for any other.
 Json Recorder::Threat(Object *module) const {
     Object *data = ModuleDataOf(module);
-    int radius = game::Run<int>(GetEffectRadius, data, ModuleLevelOf(module), system_, game::Run<int>(LightUpgradeLevel, module));
+    int radius = game::Run<int>(GetEffectRadius, data, ModuleLevelOf(module), system_,
+                                game::Run<int>(LightUpgradeLevel, module));
     if (IsTeleport.Read<bool>(data)) return Json();
     if (IsDestiny.Read<bool>(data)) return {{"kind", "destiny"}, {"radius", radius}};
     if (IsLeap(data)) return {{"kind", "leap"}, {"radius", LeapAOERange.Read<int>(data)}};
@@ -640,7 +665,8 @@ std::vector<std::vector<int>> Recorder::ShipFire(Object *ship) const {
     std::vector<std::vector<int>> rows;
     if (game::CallVirtual<bool>(ship, ShipIsDisabled) || game::Run<bool>(IsDoingSetup, ship)) return rows;
     Object *data = Data(ship);
-    if (data == game::Run<Object *>(GetBaseDestroyer, Tables()) || data == game::Run<Object *>(GetDarkDestroyer, Tables())) {
+    if (data == game::Run<Object *>(GetBaseDestroyer, Tables()) ||
+        data == game::Run<Object *>(GetDarkDestroyer, Tables())) {
         int docked = DockedObjectId(ship);
         if (docked != -1) rows.push_back({ObjectId(ship), docked, -1, -2});
         return rows;
@@ -735,7 +761,8 @@ std::optional<int> Recorder::WeaponRange(Object *ship) const {
 int Recorder::ShieldMax(Object *ship) const {
     Object *shield = game::Run<Object *>(GetInstalledShieldModule, ship);
     if (!shield || IsAlphaShield.Read<bool>(ModuleDataOf(shield))) return 0;
-    return game::Run<int>(GetShieldStrength, ModuleDataOf(shield), ModuleLevelOf(shield), game::Run<int>(GetStarType, system_));
+    return game::Run<int>(GetShieldStrength, ModuleDataOf(shield), ModuleLevelOf(shield),
+                          game::Run<int>(GetStarType, system_));
 }
 
 // The damage radius of a ship that blows up when destroyed (a Destroyer), or none.
@@ -793,25 +820,27 @@ void Recorder::Sample() {
                     bound = {SectorQ.Read<int>(sector), SectorR.Read<int>(sector)};
                 }
             }
-            ships_.push_back({id,
-                              {{"name", Optional(name)},
-                               {"level", upgrade + 1},
-                               {"owner", Owner(objects::Owner(ship), Kind(ship, name))},
-                               {"model", models.empty() ? Json() : Json(game::Text(models[std::min(level, (int)models.size() - 1)]))},
-                               {"scale", ModelScale.Read<int>(data)},
-                               {"drone", ShipIsDrone.Read<bool>(data)},
-                               {"maxHp", game::Run<int>(GetMaxHP, ship)},
-                               {"maxShield", ShieldMax(ship)},
-                               {"range", Optional(WeaponRange(ship))},
-                               {"modules", moduleNames},
-                               {"timers", timers},
-                               {"radii", radii},
-                               {"levels", levels},
-                               {"threats", threats},
-                               {"lines", lines},
-                               {"label", Json()},
-                               {"bound", bound},
-                               {"blast", Optional(BlastRadius(ship))}}});
+            ships_.push_back(
+                {id,
+                 {{"name", Optional(name)},
+                  {"level", upgrade + 1},
+                  {"owner", Owner(objects::Owner(ship), Kind(ship, name))},
+                  {"model",
+                   models.empty() ? Json() : Json(game::Text(models[std::min(level, (int)models.size() - 1)]))},
+                  {"scale", ModelScale.Read<int>(data)},
+                  {"drone", ShipIsDrone.Read<bool>(data)},
+                  {"maxHp", game::Run<int>(GetMaxHP, ship)},
+                  {"maxShield", ShieldMax(ship)},
+                  {"range", Optional(WeaponRange(ship))},
+                  {"modules", moduleNames},
+                  {"timers", timers},
+                  {"radii", radii},
+                  {"levels", levels},
+                  {"threats", threats},
+                  {"lines", lines},
+                  {"label", Json()},
+                  {"bound", bound},
+                  {"blast", Optional(BlastRadius(ship))}}});
         }
         Object *shield = game::Run<Object *>(GetInstalledShieldModule, ship);
         int flags = (game::CallVirtual<bool>(ship, ShipIsDisabled) ? FlagDisabled : 0) |
@@ -821,10 +850,16 @@ void Recorder::Sample() {
                     (game::Run<bool>(IsInvulnerable, ship) ? FlagInvulnerable : 0);
         Vector2 position = Position(ship);
         // Alpha Shield's strength is a fixed 999999 that damage never lowers, so its row carries 0.
-        int shieldLeft = !shield || IsAlphaShield.Read<bool>(ModuleDataOf(shield)) ? 0 : ShieldLifeRemaining.Read<int>(shield);
+        int shieldLeft =
+            !shield || IsAlphaShield.Read<bool>(ModuleDataOf(shield)) ? 0 : ShieldLifeRemaining.Read<int>(shield);
         auto shots = ShipFire(ship);
         for (const auto &shot : shots) fire.push_back(shot);
-        std::vector<int> row{id, position.x, position.y, game::Run<int>(GetCurrentHP, ship), shieldLeft, flags,
+        std::vector<int> row{id,
+                             position.x,
+                             position.y,
+                             game::Run<int>(GetCurrentHP, ship),
+                             shieldLeft,
+                             flags,
                              !shots.empty() && shots[0][3] == -1 ? shots[0][1] : -1};
         // A ship's route when it has waypoints: the ticks until it departs (-1 once moving), the travel time the
         // client prints on the first leg while it waits, then the x and y of each point the route passes.
@@ -857,7 +892,8 @@ void Recorder::Sample() {
     for (Object *ship : ships) {
         int index = 0;
         for (Object *module : Modules(ship).value_or(game::Refs{})) {
-            int prep = PrepTicks.Read<int>(module), effect = EffectTimer.Read<int>(module), cooldown = CooldownTimer.Read<int>(module);
+            int prep = PrepTicks.Read<int>(module), effect = EffectTimer.Read<int>(module),
+                cooldown = CooldownTimer.Read<int>(module);
             if (prep > 0 || effect > 0 || cooldown > 0) {
                 std::vector<int> row{ObjectId(ship), index, prep, effect, cooldown};
                 if (prep > 0 && DrawsTargetLine(ModuleDataOf(module))) {
@@ -877,8 +913,10 @@ void Recorder::Sample() {
         Vector2 position = Position(rocket);
         Object *data = game::Run<Object *>(GetProjectileData, rocket);
         int health = ProjectileHealth.Read<int>(rocket);
-        // Health and its full value as ClientProjectile.UpdateHealthBar takes it: the level's HP, or the health if higher.
-        int full = std::max(data ? game::Run<int>(ProjectileHP, data, ProjectileLevel.Read<int>(rocket), starType) : 0, health);
+        // Health and its full value as ClientProjectile.UpdateHealthBar takes it: the level's HP, or the health if
+        // higher.
+        int full = std::max(data ? game::Run<int>(ProjectileHP, data, ProjectileLevel.Read<int>(rocket), starType) : 0,
+                            health);
         int owner = Owner(objects::Owner(rocket), OwnerIsBot.Read<bool>(rocket) ? "bot" : Kind(rocket, std::nullopt));
         rockets.push_back({ObjectId(rocket), Optional(NameOfData(data)), position.x, position.y, owner, health, full});
         TrackLanding(rocket);

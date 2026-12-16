@@ -178,7 +178,8 @@ int SelfTest(const std::string &tables, const std::string &scratch) {
     Check("the game's Calculate32BitHash through the hook", hash == expected, std::to_string(hash));
 
     Stage("aes");
-    std::vector<uint8_t> key = FromHex("2b7e151628aed2a6abf7158809cf4f3c"), iv = FromHex("000102030405060708090a0b0c0d0e0f");
+    std::vector<uint8_t> key = FromHex("2b7e151628aed2a6abf7158809cf4f3c"),
+                         iv = FromHex("000102030405060708090a0b0c0d0e0f");
     std::vector<uint8_t> plain = FromHex("6bc1bee22e409f96e93d7e117393172a");
     std::vector<uint8_t> cipher = pilot::crypto::Aes(true, key, iv, plain);
     Check("AES-128-CBC, SP 800-38A F.2.1 block 1", Hex(cipher).substr(0, 32) == "7649abac8119b246cee98e9b12e9197d",
@@ -192,7 +193,8 @@ int SelfTest(const std::string &tables, const std::string &scratch) {
 
     Stage("rsa");
     std::vector<uint8_t> blob = pilot::crypto::NewKeyBlob();
-    Check("RSA public key blob", blob.size() == 148 && blob[0] == 6 && blob[1] == 2 && blob[8] == 'R' && blob[11] == '1',
+    Check("RSA public key blob",
+          blob.size() == 148 && blob[0] == 6 && blob[1] == 2 && blob[8] == 'R' && blob[11] == '1',
           std::to_string(blob.size()) + " bytes");
     std::vector<uint8_t> session = FromHex("00112233445566778899aabbccddeeff");
     Check("RSA PKCS#1 v1.5 round trip", pilot::crypto::DecryptWithKey(pilot::crypto::EncryptToKey(session)) == session);
@@ -262,20 +264,22 @@ int SelfTest(const std::string &tables, const std::string &scratch) {
         game::ByteArray *allowed = game::Run<game::ByteArray *>(getSendStream, connection, ask);
         std::vector<uint8_t> bytes = game::Bytes(allowed);
         int type = bytes.size() >= 4 ? (bytes[2] << 8 | bytes[3]) : -1;
-        Check("the send gate lets an allowed message through", allowed && (type == pilot::messages::AskForWhiteStarStatus.Type() ||
-                                                                             (bytes[3] << 8 | bytes[2]) == pilot::messages::AskForWhiteStarStatus.Type()),
-              std::to_string(bytes.size()) + " bytes: " + Hex(std::vector<uint8_t>(bytes.begin(), bytes.begin() + std::min<size_t>(bytes.size(), 8))));
+        Check("the send gate lets an allowed message through",
+              allowed && (type == pilot::messages::AskForWhiteStarStatus.Type() ||
+                          (bytes[3] << 8 | bytes[2]) == pilot::messages::AskForWhiteStarStatus.Type()),
+              std::to_string(bytes.size()) + " bytes: " +
+                  Hex(std::vector<uint8_t>(bytes.begin(), bytes.begin() + std::min<size_t>(bytes.size(), 8))));
         // The game frames the plain message with its length (2 bytes); messages::Pack (game::PackWith) is that message.
         std::vector<uint8_t> packed = pilot::messages::Pack(ask);
-        Check("messages::Pack is the game's own packing", bytes.size() > 2 && packed == std::vector<uint8_t>(bytes.begin() + 2, bytes.end()),
-              Hex(packed));
+        Check("messages::Pack is the game's own packing",
+              bytes.size() > 2 && packed == std::vector<uint8_t>(bytes.begin() + 2, bytes.end()), Hex(packed));
     }
 
     Stage("int list");
     {
         auto *list = reinterpret_cast<game::List<int32_t> *>(game::NewIntList({7, 11, 13}));
-        bool same = list && list->size == 3 && list->items && list->items->capacity == 3 && list->items->m_Items[0] == 7 &&
-                    list->items->m_Items[2] == 13;
+        bool same = list && list->size == 3 && list->items && list->items->capacity == 3 &&
+                    list->items->m_Items[0] == 7 && list->items->m_Items[2] == 13;
         Check("NewIntList", same, game::ClassOf(list));
     }
 
@@ -316,8 +320,10 @@ int main(int argc, char **argv) {
                 for (int i = 0; i < 16; i++) {
                     uint64_t w = words[i];
                     uintptr_t b = game::Base();
-                    if (w >= b && w < b + 0x4000000) std::printf(" @%llx", (unsigned long long)(w - b));
-                    else std::printf(" %llx", (unsigned long long)w);
+                    if (w >= b && w < b + 0x4000000)
+                        std::printf(" @%llx", (unsigned long long)(w - b));
+                    else
+                        std::printf(" %llx", (unsigned long long)w);
                 }
                 std::printf("\n");
             }
@@ -329,7 +335,8 @@ int main(int argc, char **argv) {
             // compare builds; keyscan --path <folder> lists files holding the key or IV, raw, in hex or in base64, and
             // exits 1 if any does.
             static const game::ClassName Connection{"client_lib", "client_lib", "ServerConnection"};
-            static const game::MethodName Constructor{Connection, ".ctor", {"client_lib.ServerConnectionManager", "System.Int32"}};
+            static const game::MethodName Constructor{
+                Connection, ".ctor", {"client_lib.ServerConnectionManager", "System.Int32"}};
             static const game::ClassName Tcp{"Logic", "Logic", "TcpConnection"};
             static const game::FieldName Current{Tcp, "CurrentEncryption"};
             static const game::ClassName Encryption{"Logic", "Logic", "LogicSymmetricalEncryption"};
@@ -358,7 +365,8 @@ int main(int argc, char **argv) {
                 int hits = 0, files = 0, skipped = 0;
                 std::error_code error;
                 namespace fs = std::filesystem;
-                for (fs::recursive_directory_iterator it(options["--path"], error), end; it != end; it.increment(error)) {
+                for (fs::recursive_directory_iterator it(options["--path"], error), end; it != end;
+                     it.increment(error)) {
                     if (error) {
                         skipped++;
                         error.clear();
@@ -378,7 +386,8 @@ int main(int argc, char **argv) {
                         }
                     }
                 }
-                std::printf("keyscan: %d of %d files hold the startup key or IV (%d entries unreadable)\n", hits, files, skipped);
+                std::printf("keyscan: %d of %d files hold the startup key or IV (%d entries unreadable)\n", hits, files,
+                            skipped);
                 std::fflush(nullptr);
                 _exit(hits || skipped ? 1 : 0);
             }
@@ -388,7 +397,8 @@ int main(int argc, char **argv) {
             SHA256(both.data(), both.size(), digest);
             char hex[13];
             for (int i = 0; i < 6; i++) std::snprintf(hex + 2 * i, 3, "%02x", digest[i]);
-            std::printf("startup encryption fingerprint %s (key %zu bytes, IV %zu bytes)\n", hex, key.size(), iv.size());
+            std::printf("startup encryption fingerprint %s (key %zu bytes, IV %zu bytes)\n", hex, key.size(),
+                        iv.size());
             std::fflush(nullptr);
             _exit(0);
         }

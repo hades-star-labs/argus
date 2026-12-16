@@ -279,7 +279,8 @@ std::string TypeName(Object *item) {
 
 std::vector<std::string> Strings(game::Array<game::String *> *array) {
     std::vector<std::string> items;
-    for (size_t i = 0; array && i < array->capacity; i++) items.push_back(array->m_Items[i] ? game::Text(array->m_Items[i]) : "");
+    for (size_t i = 0; array && i < array->capacity; i++)
+        items.push_back(array->m_Items[i] ? game::Text(array->m_Items[i]) : "");
     return items;
 }
 

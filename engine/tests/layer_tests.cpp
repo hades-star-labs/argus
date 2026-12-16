@@ -66,9 +66,9 @@ __attribute__((noinline)) void MakeGarbage(int megabytes) {
 }  // namespace
 
 TEST_CASE("The collector's mode is reported") {
-    MESSAGE("incremental collection: " << std::string(game::Runtime().gcIsIncremental() ? "yes" : "no")
-                                       << ", heap " << game::Runtime().gcHeapSize() << " bytes, "
-                                       << game::Runtime().gcUsedSize() << " in use");
+    MESSAGE("incremental collection: " << std::string(game::Runtime().gcIsIncremental() ? "yes" : "no") << ", heap "
+                                       << game::Runtime().gcHeapSize() << " bytes, " << game::Runtime().gcUsedSize()
+                                       << " in use");
 }
 
 TEST_CASE("Strings cross both ways") {
@@ -165,9 +165,8 @@ TEST_CASE("The star's own lists and dictionaries are read through the game's cod
     game::Invoke([&] { BNM::Class(keys).GetMethod("CopyTo", 2).cast<void>()[keys](ids, 0); });
     for (int i = 0; i < count; i++) {
         Object *info = nullptr;
-        bool found = game::Call([&] {
-            return dictionary.GetMethod("TryGetValue", 2).cast<bool>()[players](ids->m_Items[i], &info);
-        });
+        bool found = game::Call(
+            [&] { return dictionary.GetMethod("TryGetValue", 2).cast<bool>()[players](ids->m_Items[i], &info); });
         CHECK(found);
         CHECK(game::IsA(info, PlayerInfo));
     }

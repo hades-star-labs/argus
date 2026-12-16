@@ -91,7 +91,8 @@ void *originalLog, *originalUpdateFromMainThread, *originalUpdate, *originalTryN
     *originalDisconnect, *originalRestart, *originalFullPlayer, *originalStatus, *originalCsv, *originalInfo;
 
 // The hooks' own parts: a C++ exception stops here.
-template <typename F> void Part(const char *what, F &&code) {
+template <typename F>
+void Part(const char *what, F &&code) {
     try {
         code();
     } catch (const std::exception &error) {
@@ -214,8 +215,8 @@ void *originalGetSendStream;
 
 game::ByteArray *SendStreamHook(Object *connection, Object *message) {
     if (!tap::MaySend(message, false)) return nullptr;
-    [[clang::musttail]] return reinterpret_cast<game::ByteArray *(*)(Object *, Object *)>(originalGetSendStream)(connection,
-                                                                                                             message);
+    [[clang::musttail]] return reinterpret_cast<game::ByteArray *(*)(Object *, Object *)>(originalGetSendStream)(
+        connection, message);
 }
 
 void SocialLoginFailedThunk(Object *) { SocialLoginFailed(); }

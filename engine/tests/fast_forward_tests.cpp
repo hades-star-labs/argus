@@ -19,7 +19,8 @@ namespace fs = std::filesystem;
 TEST_CASE("ARecordedLoginsTimeAwayIsWrittenStepByStep") {
     REQUIRE(test::Available(test::AwayOn6625));
     auto login = test::Load(test::AwayOn6625);
-    fs::path copy = fs::temp_directory_path() / ("fastforward-" + std::to_string(std::random_device{}())) / test::AwayOn6625;
+    fs::path copy =
+        fs::temp_directory_path() / ("fastforward-" + std::to_string(std::random_device{}())) / test::AwayOn6625;
     fs::create_directories(copy);
     for (const auto &entry : fs::directory_iterator(fs::path(test::Watcher()) / test::AwayOn6625)) {
         if (entry.is_regular_file()) fs::copy_file(entry.path(), copy / entry.path().filename());
@@ -46,7 +47,8 @@ TEST_CASE("ARecordedLoginsTimeAwayIsWrittenStepByStep") {
 TEST_CASE("ARecordedLoginsRebuildAndReplayAreWritten") {
     REQUIRE(test::Available(test::AwayOn6625));
     auto login = test::Load(test::AwayOn6625);
-    fs::path copy = fs::temp_directory_path() / ("fastforward-" + std::to_string(std::random_device{}())) / test::AwayOn6625;
+    fs::path copy =
+        fs::temp_directory_path() / ("fastforward-" + std::to_string(std::random_device{}())) / test::AwayOn6625;
     fs::create_directories(copy);
     for (const auto &entry : fs::directory_iterator(fs::path(test::Watcher()) / test::AwayOn6625)) {
         if (entry.is_regular_file()) fs::copy_file(entry.path(), copy / entry.path().filename());

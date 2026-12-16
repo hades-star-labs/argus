@@ -43,7 +43,8 @@ shipment_plan::Result PlanWithRetries(game::Object *copy, int64_t playerId, cons
                                       const std::atomic<int> *cancel) {
     for (int most = shipment_plan::MaxShipments;; most -= 2) {
         try {
-            return shipment_plan::Plan(copy, playerId, most, std::chrono::system_clock::now() + PlanTime, drone, cancel);
+            return shipment_plan::Plan(copy, playerId, most, std::chrono::system_clock::now() + PlanTime, drone,
+                                       cancel);
         } catch (const shipment_plan::Canceled &limit) {
             if ((cancel && cancel->load() != 0) || most <= 2) throw;
             // The failed search's table and queue are freed as it unwinds, before the next search measures its own.

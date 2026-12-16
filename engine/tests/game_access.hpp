@@ -19,7 +19,7 @@ using Vector2 = hades::pilot::objects::Vector2;
 // Fixtures.Hex: a home star hex's axial cell.
 std::pair<int, int> Hex(int number);
 
-int64_t PlayerId(Object *player);  // LogicPlayer.Id
+int64_t PlayerId(Object *player);              // LogicPlayer.Id
 Object *Sector(Object *system, int q, int r);  // HexGrid.GetSector
 int SectorQ(Object *sector);
 int SectorR(Object *sector);
@@ -47,7 +47,7 @@ int StoredCredits(Object *player);
 int MaxCredits(Object *player);  // EconomyManager.MaxBCStorage
 // The server's payment for research: AddCredits up to the storage, as ArtifactResearch income.
 void PayResearch(Object *player, int amount);
-int MaxHydrogen(Object *player);  // EconomyManager.MaxFuelStorageInt
+int MaxHydrogen(Object *player);                // EconomyManager.MaxFuelStorageInt
 void FastForward(Object *system, int seconds);  // LogicSolarSystem.FastForwardSystem
 int SectorDataIndex(Object *sector);
 // A sender as the server would run each command at the latest the scan job allows it: the client's checks, ServerInit,
@@ -75,7 +75,7 @@ Vector2 Centre(Object *system, Object *sector);
 // LogicCommandSpeedUpSectorUnlock: a new one for a scanner, and its static cost in crystals.
 Object *NewSpeedUpUnlock(Object *scanner);
 int SpeedUpCost(Object *scanner);
-int UnlockCost(Object *sector, Object *system);  // LogicUnlockYellowStarSectorCommand.GetCost
+int UnlockCost(Object *sector, Object *system);            // LogicUnlockYellowStarSectorCommand.GetCost
 Object *NewUnlockSector(Object *sector, Object *scanner);  // a LogicUnlockYellowStarSectorCommand
 // The hex a static object stands in (HexGrid.GetClosestCell of its position).
 int HexOf(Object *system, Object *item);

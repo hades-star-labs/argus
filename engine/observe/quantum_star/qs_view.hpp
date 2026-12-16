@@ -26,8 +26,8 @@ service::Json State(game::Object *system, bool objects = false);
 // - loss: a player's Transport, Miner or Battleship turning DestroyedPendingJump (drones are not counted);
 // - jump: a player's Transport, Miner or Battleship new in the star; refresh: one destroyed and back
 //   (LogicCommandRefreshQSShip). Both carry the hydrogen it cost: the game's GetCorpStarJumpCostForShip, the Red Star
-//   table's QSJumpCosts for the ship type at the jumping player's own highest Red Star level (LogicPlayerInfo.RSLevel); none while the level is unknown, as it is for every
-//   player but the logged-in one.
+//   table's QSJumpCosts for the ship type at the jumping player's own highest Red Star level (LogicPlayerInfo.RSLevel);
+//   none while the level is unknown, as it is for every player but the logged-in one.
 // Ships in the star at the first step, or after the server replaced the star, are taken as present, not jumped.
 class KillTracker {
 public:

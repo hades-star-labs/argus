@@ -31,8 +31,8 @@ namespace artifact_trip = hades::pilot::artifact_trip;
 namespace shipment_drone = hades::pilot::shipment_drone;
 namespace miner_loadout = hades::pilot::miner_loadout;
 namespace lane_route = hades::pilot::lane_route;
-using hades::pilot::ShipmentRun;
 using game::Object;
+using hades::pilot::ShipmentRun;
 using Commands = tap::Commands;
 
 const game::FieldName CommandPlayer{names::LogicCommand, "m_playerId"};
@@ -177,14 +177,16 @@ Picked Ships() {
         if (objects::Owner(ship) != playerId) continue;
         bool mining = test::Component(ship, objects::LogicMiningComponent) != nullptr;
         if (!miner && mining) miner = ship;
-        if (!transport && objects::TradeCapacity(ship).second > 0 && !objects::IsDrone(ship) && !mining) transport = ship;
+        if (!transport && objects::TradeCapacity(ship).second > 0 && !objects::IsDrone(ship) && !mining)
+            transport = ship;
     }
     REQUIRE(miner);
     REQUIRE(transport);
     // A holder the transport can fly to directly: the game's own leg cost exists (no unexplored hex on the way).
     for (Object *item : test::StaticObjects(system)) {
-        if (objects::Owner(item) == playerId && objects::SupportsShipments(item) && !game::IsA(item, LogicAsteroidField) &&
-            objects::ObjectId(item) != objects::DockedObjectId(transport) && ValidLeg(system, login.player, transport, item)) {
+        if (objects::Owner(item) == playerId && objects::SupportsShipments(item) &&
+            !game::IsA(item, LogicAsteroidField) && objects::ObjectId(item) != objects::DockedObjectId(transport) &&
+            ValidLeg(system, login.player, transport, item)) {
             holder = item;
             break;
         }
@@ -411,8 +413,8 @@ TEST_CASE("OwnTransportMayFlyToOwnHolder") {
     CHECK(!Refused(Waypoint(picked.login.system, picked.transport, picked.holder)));
 }
 
-// A scan that keeps the Miner at work (--mining yes) may stop it by flying it to one of the account's own buildings that
-// is not a planet (MiningDuty.Stop); no other job may, and no Miner may fly to a planet.
+// A scan that keeps the Miner at work (--mining yes) may stop it by flying it to one of the account's own buildings
+// that is not a planet (MiningDuty.Stop); no other job may, and no Miner may fly to a planet.
 TEST_CASE("OnlyAScanThatMinesMayFlyTheMinerToOneOfItsBuildings") {
     KeepJobCommands keep;
     auto picked = Ships();
@@ -588,8 +590,9 @@ TEST_CASE("TheShipmentDroneMayBeLaunchedAndTheScanJobMayNotBoostAMiner") {
     Object *boost = ActivateModule.Get().CreateNewInstance();
     game::Handle held(boost);
     game::Run<void>(NewActivateModule, boost, miner, module, (Object *)nullptr);
-    CHECK(Refused(held) == "only the Shipment Drone of one of the account's own transports, or for the mining job an "
-                           "unlocked mining speed module on one of its own Miners, may be activated");
+    CHECK(Refused(held) ==
+          "only the Shipment Drone of one of the account's own transports, or for the mining job an "
+          "unlocked mining speed module on one of its own Miners, may be activated");
 }
 
 // Depart Now is allowed only on the account's own transports, as part of a shipment leg.

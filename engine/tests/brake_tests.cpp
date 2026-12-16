@@ -102,11 +102,13 @@ TEST_CASE("EachPlanetsTimerFiresWhenTheScheduleSays") {
     auto login = test::Load(test::StrategicAboard);
     int ticks = 3 * 3600 * Tps;
     std::map<int, std::vector<int>> expected;
-    for (game::Object *planet : Planets(login)) expected[objects::ObjectId(planet)] = artifact_brake::Firings(planet, ticks);
+    for (game::Object *planet : Planets(login))
+        expected[objects::ObjectId(planet)] = artifact_brake::Firings(planet, ticks);
     CHECK(std::any_of(expected.begin(), expected.end(), [](const auto &pair) { return !pair.second.empty(); }));
     game::Handle copy(home_star::Copy(login.system));
     auto timer = [&](int id) {
-        return TicksForNext.Read<int>(test::Component(test::StaticObject(copy.Get(), id), LogicShipmentGenerationComponent));
+        return TicksForNext.Read<int>(
+            test::Component(test::StaticObject(copy.Get(), id), LogicShipmentGenerationComponent));
     };
     std::map<int, std::vector<int>> seen;
     std::map<int, int> last;

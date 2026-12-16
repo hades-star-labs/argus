@@ -46,14 +46,16 @@ extern const game::ClassName LogicCommandSetMinerProgram;
 // A map and a set keyed by game object. An object's address is no key on a runtime whose collector moves objects
 // (game::Ref), so these keep references in the order they were added and find one by its address now. They hold a
 // handful (a star's sectors, planets, a hold's jobs): a search is a scan.
-template <typename V> class RefMap {
+template <typename V>
+class RefMap {
 public:
     using Entry = std::pair<game::Ref, V>;
     using iterator = typename std::vector<Entry>::iterator;
     iterator begin() { return entries_.begin(); }
     iterator end() { return entries_.end(); }
     iterator find(Object *key) {
-        return std::find_if(entries_.begin(), entries_.end(), [&](const Entry &entry) { return entry.first.Get() == key; });
+        return std::find_if(entries_.begin(), entries_.end(),
+                            [&](const Entry &entry) { return entry.first.Get() == key; });
     }
     size_t count(Object *key) { return find(key) == end() ? 0 : 1; }
     std::pair<iterator, bool> emplace(Object *key, V value) {
@@ -71,13 +73,15 @@ private:
 class RefSet {
 public:
     RefSet() = default;
-    template <typename It> RefSet(It first, It last) {
+    template <typename It>
+    RefSet(It first, It last) {
         for (; first != last; ++first) insert(*first);
     }
     game::Refs::const_iterator begin() const { return items_.begin(); }
     game::Refs::const_iterator end() const { return items_.end(); }
     size_t count(Object *item) const {
-        return std::any_of(items_.begin(), items_.end(), [&](const game::Ref &ref) { return ref.Get() == item; }) ? 1 : 0;
+        return std::any_of(items_.begin(), items_.end(), [&](const game::Ref &ref) { return ref.Get() == item; }) ? 1
+                                                                                                                  : 0;
     }
     bool insert(Object *item) {
         if (count(item)) return false;
@@ -91,7 +95,8 @@ private:
 
 // A game List<T>'s items, objects as references (game::Ref: the collector may move them), and one of them; both
 // throw for a null list, the second for an index out of range, as .NET throws.
-template <typename T> std::vector<game::Stored<T>> ListItems(game::List<T> *list, const char *what) {
+template <typename T>
+std::vector<game::Stored<T>> ListItems(game::List<T> *list, const char *what) {
     if (!list) throw std::invalid_argument(std::string("no list of ") + what);
     std::vector<game::Stored<T>> items;
     items.reserve(list->size);
@@ -99,7 +104,8 @@ template <typename T> std::vector<game::Stored<T>> ListItems(game::List<T> *list
     for (int i = 0; i < list->size; i++) items.emplace_back(list->items->m_Items[i]);
     return items;
 }
-template <typename T> T ListAt(game::List<T> *list, int index, const char *what) {
+template <typename T>
+T ListAt(game::List<T> *list, int index, const char *what) {
     if (!list) throw std::invalid_argument(std::string("no list of ") + what);
     if (index < 0 || index >= list->size) {
         throw std::out_of_range(std::string("no entry ") + std::to_string(index) + " in " + what);
@@ -108,7 +114,8 @@ template <typename T> T ListAt(game::List<T> *list, int index, const char *what)
 }
 // A game Dictionary<K, V>'s value for a key, or none, read from its entries as .NET lays them out (_buckets, _entries,
 // _count first; each entry its hash, next, key and value, a freed one with next below -1). Null for a null dictionary.
-template <typename K, typename V> std::optional<V> DictionaryGet(Object *dictionary, K key) {
+template <typename K, typename V>
+std::optional<V> DictionaryGet(Object *dictionary, K key) {
     std::optional<V> found;
     game::ForEachEntry<K, V>(dictionary, [&](K k, V v) {
         if (!found && k == key) found = v;
@@ -150,7 +157,7 @@ bool IsDrone(Object *ship);      // GetCapitalShipData().IsDrone
 std::pair<int, int> TradeCapacity(Object *ship);
 game::List<Object *> *CarriedJobs(Object *ship);  // m_lstCarriedJobs
 Object *FindModule(Object *ship, int moduleId);
-Object *TravelComponent(Object *ship);  // GetWaypointTravelComponent
+Object *TravelComponent(Object *ship);          // GetWaypointTravelComponent
 game::List<Waypoint> *Waypoints(Object *ship);  // its m_waypoints, or null
 int DockedObjectId(Object *ship);
 Object *ShipSystem(Object *ship);  // m_solarSystem
@@ -170,22 +177,22 @@ Object *ModuleData(Object *module);  // m_data
 
 // Shipments (LogicTransportItem) and their holders.
 game::List<Object *> *TradeJobs(Object *holder);  // m_lstTradeJobs, which may be null
-int Reward(Object *item);                          // ShipmentReward
-int Destination(Object *item);                     // ShipmentDestinationObjectId
-int ResourceType(Object *item);                    // ShipmentResourceType
+int Reward(Object *item);                         // ShipmentReward
+int Destination(Object *item);                    // ShipmentDestinationObjectId
+int ResourceType(Object *item);                   // ShipmentResourceType
 bool IsRelic(Object *item);
-int64_t RestrictPickup(Object *item);  // RestrictPickupToPlayerId
-int SlotsUsed(Object *item);           // GetSlotsUsed
-int MaxShipments(Object *holder);      // virtual GetMaxShipments
-int ShipmentSlotsUsed(Object *holder); // virtual GetCurrentShipmentSlotsUsed
+int64_t RestrictPickup(Object *item);     // RestrictPickupToPlayerId
+int SlotsUsed(Object *item);              // GetSlotsUsed
+int MaxShipments(Object *holder);         // virtual GetMaxShipments
+int ShipmentSlotsUsed(Object *holder);    // virtual GetCurrentShipmentSlotsUsed
 int FreeOutpostCapacity(Object *holder);  // LogicUnloadJobFromFleetCommand.GetFreeOutpostCapacity
 bool IsAsteroidField(Object *item);
 bool IsMoon(Object *item);
-Vector2 DockPosition(Object *item);    // GetDockPosition(0)
+Vector2 DockPosition(Object *item);      // GetDockPosition(0)
 int Distance(Vector2 from, Vector2 to);  // LogicVector2.distance
 bool PassesThroughEmptySector(Object *system, Vector2 from, Vector2 to);
 int FuelUsePer5000Distance(Object *ship);
-int FuelFPUnit();                      // LogicEconomyManager.FuelFPUnit
+int FuelFPUnit();  // LogicEconomyManager.FuelFPUnit
 bool IsTravelling(Object *travel);
 bool IsPreparingToDepart(Object *travel);
 // The ship's modules, a null for each empty slot; none when it has no slots.
@@ -203,7 +210,7 @@ std::string TypeName(Object *item);
 
 // LogicHumanPlayer and its economy.
 Object *Economy(Object *player);
-int StoredCredits(Object *player);       // EconomyManager.StoredBC
+int StoredCredits(Object *player);      // EconomyManager.StoredBC
 int StoredHydrogenFP3(Object *player);  // EconomyManager.StoredFuelFP3
 
 // LogicDataTables.

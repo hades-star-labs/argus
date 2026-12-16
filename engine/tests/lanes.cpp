@@ -41,7 +41,8 @@ game::Object *SectorOfHex(game::Object *system, int hex) {
 }
 
 game::Object *Hub(game::Object *system, int64_t playerId, int hex) {
-    game::Object *data = game::Run<game::Object *>(SpaceBuildingByName, objects::Tables(), game::NewString("WarpLaneHub"));
+    game::Object *data =
+        game::Run<game::Object *>(SpaceBuildingByName, objects::Tables(), game::NewString("WarpLaneHub"));
     game::Object *hub = LogicSpaceBuilding.Get().CreateNewInstance();
     game::Run<void>(NewBuilding, hub, data, true);
     game::Run<void>(SetPosition, hub, Centre(system, SectorOfHex(system, hex)));

@@ -110,13 +110,15 @@ Json Alerts() {
     const auto &either = scan ? scan : lastScan;
     if (either && either->Unreachable) alert("counter_unreachable", "fail", *either->Unreachable);
     if (scan && (scan->PlannedCrystals > 0 || scan->SpentCrystals > 0)) {
-        alert("crystals", "warn", "the scan plans " + std::to_string(scan->PlannedCrystals) + " crystals and has spent " +
-                                      std::to_string(scan->SpentCrystals));
+        alert("crystals", "warn",
+              "the scan plans " + std::to_string(scan->PlannedCrystals) + " crystals and has spent " +
+                  std::to_string(scan->SpentCrystals));
     }
     if (scan && scan->AlongsideHeld) alert("alongside_held", "warn", *scan->AlongsideHeld);
     if (scan && scan->FrozenUntil && *scan->FrozenUntil > utc::Now()) {
         alert("roll_freeze", "warn",
-              scan->FreezeWhy.value_or("") + ": the Miner is held stopped until " + utc::HourMinute(*scan->FrozenUntil) + "Z");
+              scan->FreezeWhy.value_or("") + ": the Miner is held stopped until " +
+                  utc::HourMinute(*scan->FrozenUntil) + "Z");
     }
     return alerts;
 }
@@ -159,7 +161,9 @@ Json Steering(Time now) {
         }
         Json room;
         if (auto most = scan->LeverRoom(now)) {
-            room = {{"brakeBack", most->BrakeBack}, {"brakeForward", most->BrakeForward}, {"minerForward", most->MinerForward}};
+            room = {{"brakeBack", most->BrakeBack},
+                    {"brakeForward", most->BrakeForward},
+                    {"minerForward", most->MinerForward}};
         }
         std::vector<Time> points = scan->RollsAt;
         for (Time action : scan->Actions()) points.push_back(action);
@@ -218,8 +222,8 @@ void StartHeartbeat(const std::string &path) {
                 WriteServiceState(path);
                 failed = false;
             } catch (const std::exception &error) {
-                if (!failed) log::Line(std::string("LOCAL: the service state for the metrics was not written: ") +
-                                       error.what());
+                if (!failed)
+                    log::Line(std::string("LOCAL: the service state for the metrics was not written: ") + error.what());
                 failed = true;
             }
             Time until = utc::Now() + HeartbeatEvery;
@@ -265,16 +269,17 @@ void RunScan(const std::string &state, const std::string &outFolder, const Servi
     const ScanSettings &settings = *asked.Scan;
     bool sendNothing = dryRun || settings.DryRun;
     Activity("scanning hex " + std::to_string(settings.Hex) + (settings.DryRun ? " (dry run)" : ""));
-    tap::SetHomeStarCommandTypes(sendNothing ? tap::Commands{} : tap::ScanJobCommands(asked.Shipments, settings.Mining));
+    tap::SetHomeStarCommandTypes(sendNothing ? tap::Commands{}
+                                             : tap::ScanJobCommands(asked.Shipments, settings.Mining));
     {
         ::hades::game::LockGuard guard(::hades::pilot::scan::progressLock);
         progress->StopReason.reset();
     }
     inGame = true;
-    int result = ::hades::pilot::scan::ScanSector(state, outFolder, settings.Hex, settings.Want, settings.Toward, settings.Wait,
-                                  settings.MaxCrystals, sendNothing, asked.Shipments, settings.Counter, settings.Face,
-                                  settings.AllowPlanetArtifacts, callbacks, progress.get(), settings.Mining,
-                                  settings.Alongside, settings.Smile);
+    int result = ::hades::pilot::scan::ScanSector(
+        state, outFolder, settings.Hex, settings.Want, settings.Toward, settings.Wait, settings.MaxCrystals,
+        sendNothing, asked.Shipments, settings.Counter, settings.Face, settings.AllowPlanetArtifacts, callbacks,
+        progress.get(), settings.Mining, settings.Alongside, settings.Smile);
     inGame = false;
     program::parts::activeShipping = nullptr;
     home_live::Rewrite();
@@ -301,7 +306,8 @@ void RunScan(const std::string &state, const std::string &outFolder, const Servi
     // A pause or a change of request; the loop decides what comes next.
     if (interrupted) return;
     // Revealed, refused, a dry run's plan written, or ended for good: the scan is over, and visits go on now.
-    log::Line(revealed ? "the scan of hex " + std::to_string(settings.Hex) + " is over (result " + std::to_string(result) + ")"
+    log::Line(revealed ? "the scan of hex " + std::to_string(settings.Hex) + " is over (result " +
+                             std::to_string(result) + ")"
                        : "the scan of hex " + std::to_string(settings.Hex) + " ended without a reveal (result " +
                              std::to_string(result) + ")");
     ChangeRequests([](ServiceRequests &r) { r.Scan = std::nullopt; }, false);
@@ -370,9 +376,11 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
     std::optional<Time> afterAbnormalEnd = PauseAfterAbnormalEnd(state, utc::Now());
     if (afterAbnormalEnd) {
         Time until = *afterAbnormalEnd;
-        ChangeRequests([&](ServiceRequests &r) {
-            if (!r.PausedUntil || *r.PausedUntil < until) r.PausedUntil = until;
-        }, true);
+        ChangeRequests(
+            [&](ServiceRequests &r) {
+                if (!r.PausedUntil || *r.PausedUntil < until) r.PausedUntil = until;
+            },
+            true);
     }
     std::ofstream(state + "/service.running") << utc::UnixSeconds(utc::Now()) << '\n';
     StartHttp(apiPort, viewPort, viewerFolder, outFolder);
@@ -427,7 +435,8 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
                 scanFlareWarned = true;
             }
             if (now < planned) {
-                Activity("scan of hex " + std::to_string(asked.Scan->Hex) + ": back in at " + utc::HourMinute(planned) + "Z");
+                Activity("scan of hex " + std::to_string(asked.Scan->Hex) + ": back in at " + utc::HourMinute(planned) +
+                         "Z");
                 ServiceWait(planned);
                 continue;
             }
@@ -442,7 +451,8 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
         }
         // The flare-up's schedule: read its timers, then watch it from just before its start (a scan comes first).
         if (!asked.QuantumUntil) {
-            std::optional<Time> peekDue = policy::FlarePeekDue(asked.FlareStart, asked.FlareEnd, asked.FlareReadAt, now);
+            std::optional<Time> peekDue =
+                policy::FlarePeekDue(asked.FlareStart, asked.FlareEnd, asked.FlareReadAt, now);
             if (peekDue && *peekDue <= now && now >= peekRetryAt) {
                 Activity("reading the Quantum Star's flare-up timers");
                 inGame = true;
@@ -452,18 +462,22 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
                 if (shutdown) break;
                 if (peeked.reload) continue;
                 if (peeked.timers) {
-                    auto [start, end] = policy::FlareFromTimers(peeked.timers->first, peeked.timers->second, *peeked.timersAt);
+                    auto [start, end] =
+                        policy::FlareFromTimers(peeked.timers->first, peeked.timers->second, *peeked.timersAt);
                     Time readAt = *peeked.timersAt;
-                    ChangeRequests([&](ServiceRequests &r) {
-                        r.FlareStart = start;
-                        r.FlareEnd = end;
-                        r.FlareReadAt = readAt;
-                    }, false);
-                    log::Line("flare-up: " + utc::DayHourMinute(start) + "Z to " + utc::DayHourMinute(end) + "Z, as read now");
+                    ChangeRequests(
+                        [&](ServiceRequests &r) {
+                            r.FlareStart = start;
+                            r.FlareEnd = end;
+                            r.FlareReadAt = readAt;
+                        },
+                        false);
+                    log::Line("flare-up: " + utc::DayHourMinute(start) + "Z to " + utc::DayHourMinute(end) +
+                              "Z, as read now");
                 } else {
                     peekRetryAt = utc::Now() + PeekRetry;
-                    log::Line("flare-up: the timers could not be read (" + program::Describe(peeked.lost) + "); trying again at " +
-                              utc::HourMinute(peekRetryAt) + "Z");
+                    log::Line("flare-up: the timers could not be read (" + program::Describe(peeked.lost) +
+                              "); trying again at " + utc::HourMinute(peekRetryAt) + "Z");
                 }
                 if (peeked.lost == 103) {
                     LoginAt(utc::Now() + utc::Minutes(10));
@@ -474,8 +488,8 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
             if (policy::FlareWatchDue(asked.FlareStart, asked.FlareEnd, now)) {
                 Time until = *asked.FlareEnd + policy::FlareWatchMargin;
                 ChangeRequests([&](ServiceRequests &r) { r.QuantumUntil = until; }, false);
-                log::Line("flare-up: it begins at " + utc::HourMinute(*asked.FlareStart) + "Z; watching the Quantum Star until " +
-                          utc::DayHourMinute(until) + "Z, with no home visits");
+                log::Line("flare-up: it begins at " + utc::HourMinute(*asked.FlareStart) +
+                          "Z; watching the Quantum Star until " + utc::DayHourMinute(until) + "Z, with no home visits");
                 LoginAt(now);
                 continue;
             }
@@ -504,10 +518,12 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
             }
             if (ended.flareOver) {
                 // The next flare-up's timers are read afresh.
-                ChangeRequests([](ServiceRequests &r) {
-                    r.QuantumUntil = std::nullopt;
-                    r.FlareStart = r.FlareEnd = r.FlareReadAt = std::nullopt;
-                }, false);
+                ChangeRequests(
+                    [](ServiceRequests &r) {
+                        r.QuantumUntil = std::nullopt;
+                        r.FlareStart = r.FlareEnd = r.FlareReadAt = std::nullopt;
+                    },
+                    false);
                 log::Line("the flare-up is over; home visits resume");
                 LoginAt(utc::Now());
                 continue;
@@ -517,15 +533,16 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
                 Time back = utc::Now() + (ended.lost == 103 ? utc::Minutes(10) : utc::Minutes(1));
                 if (program::parts::IsRefusal(ended.lost)) back = utc::Now() + utc::Minutes(60);
                 LoginAt(back);
-                log::Line("the Quantum Star watch lost its connection (" + program::Describe(ended.lost) + "); back at " +
-                          utc::HourMinute(back) + "Z");
+                log::Line("the Quantum Star watch lost its connection (" + program::Describe(ended.lost) +
+                          "); back at " + utc::HourMinute(back) + "Z");
             }
             continue;
         }
         if (now < planned) {
             // Woken sooner for a read of the flare-up's timers, or the watch's start.
             Time wake = planned;
-            std::optional<Time> peekDue = policy::FlarePeekDue(asked.FlareStart, asked.FlareEnd, asked.FlareReadAt, now);
+            std::optional<Time> peekDue =
+                policy::FlarePeekDue(asked.FlareStart, asked.FlareEnd, asked.FlareReadAt, now);
             if (peekDue) wake = std::min(wake, std::max(*peekDue, peekRetryAt));
             if (asked.FlareStart) {
                 Time watch = *asked.FlareStart - policy::FlareWatchLead;
@@ -541,8 +558,8 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
         tap::SetHomeStarCommandTypes(dryRun ? tap::Commands{} : tap::MineCommands);
         inGame = true;
         program::parts::miningOn = asked.Mining && !prep;
-        std::optional<int> reason =
-            program::parts::MineVisitOnce(state, outFolder, number++, dryRun, asked.Mining && !prep, asked.Shipments, callbacks);
+        std::optional<int> reason = program::parts::MineVisitOnce(state, outFolder, number++, dryRun,
+                                                                  asked.Mining && !prep, asked.Shipments, callbacks);
         program::parts::miningOn = asked.Mining;
         inGame = false;
         program::parts::activeShipping = nullptr;
@@ -562,9 +579,9 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
             log::Line("PROBLEM: the visit ended for good (" + program::Describe(reason) +
                       "); the service stays up and tries again in an hour");
         }
-        Time next = policy::NextVisit(
-            utc::Now(), utc::Minutes(DefaultMineEveryMinutes + NextDouble() * DefaultMineJitterMinutes),
-            ResearchDone(outFolder));
+        Time next = policy::NextVisit(utc::Now(),
+                                      utc::Minutes(DefaultMineEveryMinutes + NextDouble() * DefaultMineJitterMinutes),
+                                      ResearchDone(outFolder));
         {
             ::hades::game::LockGuard guard(lock);
             next = policy::FlareNextVisit(next, requests.FlareStart, utc::Now());

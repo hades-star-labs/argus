@@ -55,15 +55,18 @@ const game::FieldName ModuleDataList{LogicDataTables, "m_lstModuleData"};
 const game::ClassName LogicCapitalShipData{"Logic", "Logic", "LogicCapitalShipData"};
 const game::FieldName JobCapacity{LogicCapitalShipData, "_JobCapacity"};
 
-template <typename T> std::vector<T> Items(game::List<T> *list, const char *what) {
+template <typename T>
+std::vector<T> Items(game::List<T> *list, const char *what) {
     if (!list) throw std::invalid_argument(std::string("no list of ") + what);
     return std::vector<T>(list->items->m_Items, list->items->m_Items + list->size);
 }
 
 // List<T>[index], which throws ArgumentOutOfRangeException out of range.
-template <typename T> T At(game::List<T> *list, int index, const char *what) {
+template <typename T>
+T At(game::List<T> *list, int index, const char *what) {
     if (!list) throw std::invalid_argument(std::string("no list of ") + what);
-    if (index < 0 || index >= list->size) throw std::out_of_range(std::string("no entry ") + std::to_string(index) + " in " + what);
+    if (index < 0 || index >= list->size)
+        throw std::out_of_range(std::string("no entry ") + std::to_string(index) + " in " + what);
     return list->items->m_Items[index];
 }
 
@@ -108,7 +111,8 @@ Object *Carrier(Object *system, int64_t playerId) {
 
 Object *Live(Object *system, int64_t playerId) {
     for (Object *ship : SortedValues(SortedShips.Read<Object *>(system))) {
-        if (Owner(ship) == playerId && IsDrone(ship) && game::IsA(AIHandler.Read<Object *>(ship), DroneAIHandler)) return ship;
+        if (Owner(ship) == playerId && IsDrone(ship) && game::IsA(AIHandler.Read<Object *>(ship), DroneAIHandler))
+            return ship;
     }
     return nullptr;
 }
@@ -211,7 +215,9 @@ game::Refs Reach(Object *system, int64_t playerId) {
         }
     }
     starts.erase(std::remove(starts.begin(), starts.end(), nullptr), starts.end());
-    auto number = [](Object *sector) { return home_star::Number(SectorQ.Read<int>(sector), SectorR.Read<int>(sector)); };
+    auto number = [](Object *sector) {
+        return home_star::Number(SectorQ.Read<int>(sector), SectorR.Read<int>(sector));
+    };
     std::stable_sort(starts.begin(), starts.end(), [&](Object *a, Object *b) { return number(a) < number(b); });
     game::Refs best;
     for (Object *start : starts) {

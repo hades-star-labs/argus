@@ -8,14 +8,14 @@ using namespace hades;
 using game::Object;
 
 TEST_SUITE("aot guards") {
-TEST_CASE("A game method called on no object is refused as a NullReferenceException, and the process goes on") {
-    auto receive = test::ClientApplication.Get().GetMethod("ReceiveMessage", 1).cast<void>();
-    try {
-        game::Invoke([&] { receive[(Object *)nullptr]((Object *)nullptr); });
-        FAIL("no exception");
-    } catch (const game::GameException &error) {
-        CHECK(error.className == "System.NullReferenceException");
+    TEST_CASE("A game method called on no object is refused as a NullReferenceException, and the process goes on") {
+        auto receive = test::ClientApplication.Get().GetMethod("ReceiveMessage", 1).cast<void>();
+        try {
+            game::Invoke([&] { receive[(Object *)nullptr]((Object *)nullptr); });
+            FAIL("no exception");
+        } catch (const game::GameException &error) {
+            CHECK(error.className == "System.NullReferenceException");
+        }
+        CHECK(game::NewString("still running") != nullptr);
     }
-    CHECK(game::NewString("still running") != nullptr);
-}
 }

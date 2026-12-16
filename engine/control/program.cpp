@@ -590,5 +590,4 @@ std::string Describe(std::optional<int> reason) {
     return "code " + std::to_string(r);
 }
 
-
 }  // namespace hades::pilot::program

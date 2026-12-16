@@ -38,7 +38,8 @@ public:
     }
 
     // As HashSet.RemoveWhere: the matches removed in slot order.
-    template <typename F> int RemoveWhere(F match) {
+    template <typename F>
+    int RemoveWhere(F match) {
         int removed = 0;
         for (size_t slot = 0; slot < slots_.size(); slot++) {
             if (slots_[slot].used && match(slots_[slot].value)) {

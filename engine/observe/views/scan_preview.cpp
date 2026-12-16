@@ -190,10 +190,10 @@ game::Refs Candidates(const std::set<int> &used) {
 }
 
 std::string Kind(Object *row) {
-    return SectorBSAnomaly.Read<bool>(row)        ? "A"
-           : !PlanetTypes(row).empty()            ? "P"
-           : NumBases.Read<int>(row) > 0          ? "B"
-                                                  : "E";
+    return SectorBSAnomaly.Read<bool>(row) ? "A"
+           : !PlanetTypes(row).empty()     ? "P"
+           : NumBases.Read<int>(row) > 0   ? "B"
+                                           : "E";
 }
 
 // The layout last made, and what it was made for.
@@ -229,19 +229,22 @@ Json Layout(Object *system, int hex, std::optional<int> revealAt) {
     for (Object *item : added) {
         Vector2 at = Position(item);
         if (game::IsA(item, LogicPlanet)) {
-            planets.push_back({{"x", at.x}, {"y", at.y}, {"model", Text(replay::PlanetModel(item))},
+            planets.push_back({{"x", at.x},
+                               {"y", at.y},
+                               {"model", Text(replay::PlanetModel(item))},
                                {"size", game::Run<int>(GetPlanetSize, item)}});
         }
     }
     for (Object *item : added) {
         Vector2 at = Position(item);
-        if (game::IsA(item, LogicMoon)) moons.push_back({{"x", at.x}, {"y", at.y}, {"size", game::Run<int>(GetMoonSize, item)}});
+        if (game::IsA(item, LogicMoon))
+            moons.push_back({{"x", at.x}, {"y", at.y}, {"size", game::Run<int>(GetMoonSize, item)}});
     }
     for (Object *item : added) {
         Vector2 at = Position(item);
         if (game::IsA(item, LogicAsteroidField)) {
-            asteroids.push_back({{"x", at.x}, {"y", at.y},
-                                 {"hydro", game::Run<int>(HydroRemainingFP3, item, owner) / FuelFPUnit()}});
+            asteroids.push_back(
+                {{"x", at.x}, {"y", at.y}, {"hydro", game::Run<int>(HydroRemainingFP3, item, owner) / FuelFPUnit()}});
         }
     }
     for (Object *item : added) {
@@ -264,17 +267,21 @@ Json Layout(Object *system, int hex, std::optional<int> revealAt) {
         auto models = ListItems(ShipModels.Read<game::List<game::String *> *>(data), "ship models");
         Vector2 at = Position(ship);
         Json model = models.empty() ? Json() : Json(game::Text(models[std::min(level, (int)models.size() - 1)]));
-        ships.push_back({{"x", at.x}, {"y", at.y}, {"name", Text(NameOfData(data))}, {"level", level + 1},
-                         {"model", model}, {"scale", ModelScale.Read<int>(data)}});
+        ships.push_back({{"x", at.x},
+                         {"y", at.y},
+                         {"name", Text(NameOfData(data))},
+                         {"level", level + 1},
+                         {"model", model},
+                         {"scale", ModelScale.Read<int>(data)}});
     }
-    layout = {{"counter", counter}, {"planned", counter != now}, {"planets", planets}, {"moons", moons},
-              {"asteroids", asteroids}, {"bases", bases}, {"ships", ships}};
+    layout = {{"counter", counter}, {"planned", counter != now}, {"planets", planets},
+              {"moons", moons},     {"asteroids", asteroids},    {"bases", bases},
+              {"ships", ships}};
     return layout;
 }
 
-Json Describe(Object *system, Object *player, const game::Refs &buildings, int number,
-              const std::string &type, int hex, int scannerLevel, std::optional<int> buildHex,
-              const std::optional<Planned> &scanPlan) {
+Json Describe(Object *system, Object *player, const game::Refs &buildings, int number, const std::string &type, int hex,
+              int scannerLevel, std::optional<int> buildHex, const std::optional<Planned> &scanPlan) {
     int64_t owner = OwnerPlayerId.Read<int64_t>(system);
     Object *globals = Globals();
     game::Refs scanners;
@@ -316,8 +323,9 @@ Json Describe(Object *system, Object *player, const game::Refs &buildings, int n
         std::string state = !there ? "build" : IsUnderConstruction(there) ? "building" : "built";
         buildCost = !there ? game::RunStatic<int>(BuildingCost, scannerData, system, owner) : 0;
         int cost = !there ? buildCost : ListAt(Costs.Read<game::List<int> *>(scannerData), step, "scanner costs");
-        int seconds = !there ? game::RunStatic<int>(BuildingConstructionTime, scannerData, system, owner, false)
-                             : ListAt(ConstructionTimeSeconds.Read<game::List<int> *>(scannerData), step, "build times");
+        int seconds = !there
+                          ? game::RunStatic<int>(BuildingConstructionTime, scannerData, system, owner, false)
+                          : ListAt(ConstructionTimeSeconds.Read<game::List<int> *>(scannerData), step, "build times");
         int secondsLeft = there && IsUnderConstruction(there) ? game::Run<int>(RemainingBuildSeconds, there) : 0;
         scanner = {{"level", step + 1},
                    {"hex", site},
@@ -328,8 +336,10 @@ Json Describe(Object *system, Object *player, const game::Refs &buildings, int n
                    {"redStarLevel", ListAt(RSLevelReq.Read<game::List<int> *>(scannerData), step, "Red Star levels")}};
     }
     int scanStep = std::min(scannerLevel - 1, numLevels - 1);
-    int scanCost = scannerData ? ListAt(SectorUnlockCost.Read<game::List<int> *>(scannerData), scanStep, "scan costs") : 0;
-    int scanSeconds = scannerData ? ListAt(SectorUnlockTime.Read<game::List<int> *>(scannerData), scanStep, "scan times") : 0;
+    int scanCost =
+        scannerData ? ListAt(SectorUnlockCost.Read<game::List<int> *>(scannerData), scanStep, "scan costs") : 0;
+    int scanSeconds =
+        scannerData ? ListAt(SectorUnlockTime.Read<game::List<int> *>(scannerData), scanStep, "scan times") : 0;
 
     // The rows the scan can reveal, those of the planned type first.
     game::Refs candidates = Candidates(home_star::SectorsInUse(system));
@@ -361,8 +371,8 @@ Json Describe(Object *system, Object *player, const game::Refs &buildings, int n
     }
     objects::RefMap<int> levels;
     for (Object *planet : planets) {
-        levels[planet] = game::Run<int>(PlanetUpgradeLevel, planet) +
-                         (TicksLeftToColonizeOrUpgrade.Read<int>(planet) > 0 ? 1 : 0);
+        levels[planet] =
+            game::Run<int>(PlanetUpgradeLevel, planet) + (TicksLeftToColonizeOrUpgrade.Read<int>(planet) > 0 ? 1 : 0);
     }
     int levelCount = PlanetLevelsTable.Read<game::List<Object *> *>(Tables())->size;
     auto storage = [&](int level, Object *planet) {
@@ -412,7 +422,8 @@ Json Describe(Object *system, Object *player, const game::Refs &buildings, int n
         std::optional<std::string> planetModel;
         for (const std::string &name : types) {
             Object *planet = PlanetByName(name);
-            auto models = Strings(planet ? PlanetAppearanceModels.Read<game::Array<game::String *> *>(planet) : nullptr);
+            auto models =
+                Strings(planet ? PlanetAppearanceModels.Read<game::Array<game::String *> *>(planet) : nullptr);
             if (!models.empty()) {
                 planetModel = Lower(models[0]);
                 break;
@@ -427,7 +438,11 @@ Json Describe(Object *system, Object *player, const game::Refs &buildings, int n
                         {"baseModel", Text(baseModel)},
                         {"planetModel", Text(planetModel)}});
     }
-    std::string typeName = type == "P" ? "planet" : type == "B" ? "base" : type == "E" ? "empty" : type == "A" ? "anomaly" : type;
+    std::string typeName = type == "P"   ? "planet"
+                           : type == "B" ? "base"
+                           : type == "E" ? "empty"
+                           : type == "A" ? "anomaly"
+                                         : type;
     Json plannedJson;
     if (scanPlan) {
         plannedJson = {{"counter", scanPlan->Counter},
@@ -474,7 +489,8 @@ Json Next(Object *system, Object *player, const std::optional<std::string> &plan
         auto cell = home_star::Cell(hex);
         Object *sector = cell ? SectorAt(system, cell->first, cell->second) : nullptr;
         bool plannedHere = planned && planned->Hex == hex;
-        if (!sector || game::Run<bool>(IsVisibleByPlayer, sector, owner) || (scanning.count(hex) && !plannedHere)) continue;
+        if (!sector || game::Run<bool>(IsVisibleByPlayer, sector, owner) || (scanning.count(hex) && !plannedHere))
+            continue;
         std::optional<int> buildHex;
         if (entry.size() > 3 && entry.at(3).is_number()) buildHex = entry.at(3).get<int>();
         return Describe(system, player, buildings, FirstScan + (int)index, entry.at(0).get<std::string>(), hex,

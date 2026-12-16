@@ -95,7 +95,8 @@ TEST_CASE("ALaunchNeedsTheLaneOnlyWhenItsWorkReachesTheLinkedSector") {
     game::Object *centre = CentreHolder(system, player);
     game::Object *from = SectorOfHex(system, 1);
     CHECK(shipment_drone::LinksFor(system, player, from, WorkFor(system, player, centre, 1)).empty());
-    CHECK(shipment_drone::LinksFor(system, player, from, WorkFor(system, player, centre, 2)) == One(lane.hub, lane.other));
+    CHECK(shipment_drone::LinksFor(system, player, from, WorkFor(system, player, centre, 2)) ==
+          One(lane.hub, lane.other));
     // Nothing to link while the lane is active.
     test::SetHydrogen(lane.login.player, 5000);
     CHECK(Link(lane.login, lane.hub, lane.other));
@@ -141,11 +142,11 @@ TEST_CASE("TheOnlyTwoHubsNeverLinkedAreLinkedLikeALapsedLane") {
     CHECK(shipment_drone::LinksFor(system, player, from, WorkFor(system, player, centre, 2)) == One(first, second));
 }
 
-// The game refuses a link whose line crosses a hex no one has explored (LogicCommandLinkWarpGateHubs), so such a pair is
-// neither linked nor counted in the drone's reach.
+// The game refuses a link whose line crosses a hex no one has explored (LogicCommandLinkWarpGateHubs), so such a pair
+// is neither linked nor counted in the drone's reach.
 TEST_CASE("APairWhoseLineCrossesAnUnexploredHexIsNotLinked") {
-    // The 29 November star, whose own four hubs are linked: two new hubs in hexes 7 and 4 are its only two never linked,
-    // and the line between them runs through hex 1 and the centre.
+    // The 29 November star, whose own four hubs are linked: two new hubs in hexes 7 and 4 are its only two never
+    // linked, and the line between them runs through hex 1 and the centre.
     auto login = test::Load(test::LanesActive);
     game::Object *system = login.system;
     int64_t player = test::PlayerId(login.player);
@@ -153,7 +154,8 @@ TEST_CASE("APairWhoseLineCrossesAnUnexploredHexIsNotLinked") {
     game::Object *other = test::Hub(system, player, 4);
     CHECK_MESSAGE(warp_lanes::IsLinkable(system, player, hub, other), "linkable while every hex between is explored");
     ExploredByPlayers.Write<game::Object *>(SectorOfHex(system, 1), nullptr);
-    CHECK(game::RunStatic<bool>(PassesThroughEmptySector, system, objects::DockPosition(hub), objects::DockPosition(other)));
+    CHECK(game::RunStatic<bool>(PassesThroughEmptySector, system, objects::DockPosition(hub),
+                                objects::DockPosition(other)));
     CHECK(warp_lanes::FirstPair(system, player));
     CHECK(!warp_lanes::IsLinkable(system, player, hub, other));
     CHECK(warp_lanes::Linkable(system, player).empty());

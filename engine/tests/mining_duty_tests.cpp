@@ -67,7 +67,8 @@ std::vector<int> Live(const test::Login &login, int ticks, bool more = true) {
 
 game::Object *Miner(const test::Login &login) {
     for (game::Object *ship : test::Ships(login.system)) {
-        if (objects::Owner(ship) == test::PlayerId(login.player) && test::Component(ship, LogicMiningComponent)) return ship;
+        if (objects::Owner(ship) == test::PlayerId(login.player) && test::Component(ship, LogicMiningComponent))
+            return ship;
     }
     FAIL("no Miner");
     return nullptr;
@@ -116,7 +117,7 @@ TEST_CASE("AStoppedMinerStaysIdleAtOneOfTheAccountsBuildings") {
         game::Object *at = test::StaticObject(login.system, objects::DockedObjectId(miner));
         CHECK_MESSAGE((at && game::IsA(at, LogicSpaceBuilding) && objects::Owner(at) == test::PlayerId(login.player)),
                       "the Miner is at one of the account's buildings " << when << ", not "
-                                                                         << (at ? test::TypeName(at) : "nothing"));
+                                                                        << (at ? test::TypeName(at) : "nothing"));
     };
     Run(login.system, login.player, duty, 10 * 60 * Tps);
     stopped("after 10 minutes");
@@ -202,7 +203,8 @@ TEST_CASE("TheForecastChangesNothingButItsCopyAndLogsNothing") {
     };
     auto fields = [&] {
         int count = 0;
-        for (game::Object *item : test::StaticObjects(login.system)) count += game::IsA(item, LogicAsteroidField) ? 1 : 0;
+        for (game::Object *item : test::StaticObjects(login.system))
+            count += game::IsA(item, LogicAsteroidField) ? 1 : 0;
         return count;
     };
     int counter = home_star::Counter(login.system);

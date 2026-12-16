@@ -94,8 +94,8 @@ Time ScanReturn(const std::vector<Time> &rollsAt, std::optional<Time> finishAt, 
 
 // The stretches from now to the finish when the phone can hold the account for at least `shortest`: one opening now
 // and one just after each planned roll or action, each closing when ScanReturn would bring the service back.
-std::vector<std::pair<Time, Time>> PhoneWindows(const std::vector<Time> &points, std::optional<Time> finishAt,
-                                                Time now, Ticks shortest);
+std::vector<std::pair<Time, Time>> PhoneWindows(const std::vector<Time> &points, std::optional<Time> finishAt, Time now,
+                                                Ticks shortest);
 
 // A pause asked for until `until`; during a scan it ends early, in time for the next roll or the finish.
 Time PauseEnd(Time until, bool scanning, const std::vector<Time> &rollsAt, std::optional<Time> finishAt, Time now,
@@ -128,7 +128,8 @@ inline const Ticks FlareWatchMargin = utc::Minutes(15);
 // When the Quantum Star's timers should be read again: now with none read, or none read since the last flare-up
 // ended; while it is under way, never (the watch reads them); otherwise 12 h after the last read while the start is
 // over 36 h away, 3 h within 36 h, 1 h within 6 h, since players can rush the start earlier.
-std::optional<Time> FlarePeekDue(std::optional<Time> start, std::optional<Time> end, std::optional<Time> readAt, Time now);
+std::optional<Time> FlarePeekDue(std::optional<Time> start, std::optional<Time> end, std::optional<Time> readAt,
+                                 Time now);
 // The timers as read: a flare-up under way (ticksToConceal above 0) ends then and began a day before; otherwise the
 // next begins at ticksToReveal and lasts FlareLength.
 std::pair<Time, Time> FlareFromTimers(int ticksToReveal, int ticksToConceal, Time now);

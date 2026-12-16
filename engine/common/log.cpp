@@ -2,7 +2,6 @@
 
 #include <atomic>
 
-
 #include <ctime>
 #include <deque>
 #include <fstream>

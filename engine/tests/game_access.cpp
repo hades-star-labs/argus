@@ -80,7 +80,8 @@ void SetCredits(Object *player, int credits) {
     Object *economy = objects::Economy(player);
     int stored = game::Run<int>(StoredBC, economy);
     // ReportedIncomeType.Other is 2; LogicHydroSpendCategory.Other is 0.
-    game::Run<void>(AddCreditsMethod, economy, credits - stored, false, false, false, -1, 2, (int64_t)0, -1, true, (uint8_t)0);
+    game::Run<void>(AddCreditsMethod, economy, credits - stored, false, false, false, -1, 2, (int64_t)0, -1, true,
+                    (uint8_t)0);
 }
 
 void SetHydrogen(Object *player, int hydrogen) {
@@ -100,8 +101,8 @@ int HexOf(Object *system, Object *item) { return objects::HexAt(system, objects:
 Object *Component(Object *item, const game::ClassName &type) { return objects::Component(item, type); }
 
 void AddCredits(Object *player, int amount, int timestamp) {
-    game::Run<void>(AddCreditsMethod, objects::Economy(player), amount, false, false, false, timestamp, 2, (int64_t)0, -1, false,
-                    (uint8_t)0);
+    game::Run<void>(AddCreditsMethod, objects::Economy(player), amount, false, false, false, timestamp, 2, (int64_t)0,
+                    -1, false, (uint8_t)0);
 }
 
 int StoredCredits(Object *player) { return game::Run<int>(StoredBC, objects::Economy(player)); }
@@ -191,9 +192,7 @@ const game::ClassName LogicTransportItem{"Logic", "Logic", "LogicTransportItem"}
 BNM::Class TransportItemList() { return GenericList.Get().GetGeneric({LogicTransportItem.Get()}); }
 }  // namespace
 
-game::Refs Jobs(game::List<Object *> *list) {
-    return list ? objects::ListItems(list, "jobs") : game::Refs{};
-}
+game::Refs Jobs(game::List<Object *> *list) { return list ? objects::ListItems(list, "jobs") : game::Refs{}; }
 
 void AddJob(game::List<Object *> *list, Object *job) {
     auto add = TransportItemList().GetMethod("Add", 1).cast<void>();

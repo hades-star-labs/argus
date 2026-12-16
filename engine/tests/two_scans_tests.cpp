@@ -75,8 +75,8 @@ TEST_CASE("APlanForHex18TakesOnlyFinishesBeforeHex13IsRevealed") {
     int waitTicks = 48 * 3600 * test::TicksPerSecond;
     auto toward = home_star::PlanetPosition(alone, "desert_lv1");
 
-    auto planAlone = scan::PlanScanFinish(alone, scanner, {q, r}, false, scanTicks, waitTicks, 0, std::string("lava_lv2"),
-                                          toward, std::nullopt);
+    auto planAlone = scan::PlanScanFinish(alone, scanner, {q, r}, false, scanTicks, waitTicks, 0,
+                                          std::string("lava_lv2"), toward, std::nullopt);
     game::Object *scannerWith = test::StaticObject(withHex13, pilot::objects::ObjectId(scanner));
     auto planWith = scan::PlanScanFinish(withHex13, scannerWith, {q, r}, false, scanTicks, waitTicks, 0,
                                          std::string("lava_lv2"), toward, std::nullopt);
@@ -86,18 +86,24 @@ TEST_CASE("APlanForHex18TakesOnlyFinishesBeforeHex13IsRevealed") {
     int cut = reveal - scan::MarginTicks();
     CHECK(reveal >= 35 * 3600 * test::TicksPerSecond);
     CHECK(reveal <= 37 * 3600 * test::TicksPerSecond);
-    CHECK(std::any_of(planAlone.Options.begin(), planAlone.Options.end(), [&](const auto &option) { return option.FinishTick > cut; }));
+    CHECK(std::any_of(planAlone.Options.begin(), planAlone.Options.end(),
+                      [&](const auto &option) { return option.FinishTick > cut; }));
     for (const auto &option : planWith.Options) CHECK(option.FinishTick <= cut);
-    // Up to hex 13's reveal, the scan there changes nothing the plan for hex 18 sees: every window that closes on a roll
-    // before it is the same. The reveal is a roll of its own, so the window it closes ends there.
-    int rollsBefore = (int)std::count_if(planAlone.RollTicks.begin(), planAlone.RollTicks.end(), [&](int tick) { return tick < reveal; });
+    // Up to hex 13's reveal, the scan there changes nothing the plan for hex 18 sees: every window that closes on a
+    // roll before it is the same. The reveal is a roll of its own, so the window it closes ends there.
+    int rollsBefore = (int)std::count_if(planAlone.RollTicks.begin(), planAlone.RollTicks.end(),
+                                         [&](int tick) { return tick < reveal; });
     REQUIRE((int)planWith.RollTicks.size() >= rollsBefore);
-    CHECK(std::equal(planAlone.RollTicks.begin(), planAlone.RollTicks.begin() + rollsBefore, planWith.RollTicks.begin()));
+    CHECK(
+        std::equal(planAlone.RollTicks.begin(), planAlone.RollTicks.begin() + rollsBefore, planWith.RollTicks.begin()));
     std::vector<scan::ScanOption> before, beforeWith;
-    for (const auto &option : planAlone.Options) if (option.Rolls < rollsBefore) before.push_back(option);
-    for (const auto &option : planWith.Options) if (option.Rolls < rollsBefore) beforeWith.push_back(option);
+    for (const auto &option : planAlone.Options)
+        if (option.Rolls < rollsBefore) before.push_back(option);
+    for (const auto &option : planWith.Options)
+        if (option.Rolls < rollsBefore) beforeWith.push_back(option);
     CHECK(before == beforeWith);
-    CHECK(std::any_of(planWith.Options.begin(), planWith.Options.end(), [](const auto &option) { return option.HasWanted; }));
+    CHECK(std::any_of(planWith.Options.begin(), planWith.Options.end(),
+                      [](const auto &option) { return option.HasWanted; }));
 }
 
 // Scan 12's job asked to start hex 13 alongside (--alongside 13), on the dry run's login with hex 13 not yet scanned.

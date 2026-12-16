@@ -48,7 +48,8 @@ game::Object *Owned(const test::Login &login, const std::string &description) {
     game::Object *found = nullptr;
     int count = 0;
     for (game::Object *item : test::StaticObjects(login.system)) {
-        if (objects::Owner(item) == test::PlayerId(login.player) && ShipmentRun::Describe(login.system, item) == description) {
+        if (objects::Owner(item) == test::PlayerId(login.player) &&
+            ShipmentRun::Describe(login.system, item) == description) {
             found = item;
             count++;
         }
@@ -102,7 +103,8 @@ TEST_CASE("TheClientsMoveGoesThroughTheLaneWhereItIsShorter") {
     CHECK(Composite(move->Command.Get()) == std::vector<int>{865, 850, objects::ObjectId(station)});
     REQUIRE(move->Path);
     game::Object *path = PathList(*move->Path);
-    CHECK(game::RunStatic<int>(FuelForPath, transport, path, -1, Discount(transport, login.system, station)) == move->FuelFP3);
+    CHECK(game::RunStatic<int>(FuelForPath, transport, path, -1, Discount(transport, login.system, station)) ==
+          move->FuelFP3);
     int straight = StraightFuel(login.system, transport, station);
     CHECK_MESSAGE(move->FuelFP3 < straight, move->FuelFP3 << " through the lane against " << straight << " straight");
     CHECK(lane_route::Describe(login.system, move->Path) == "the warp lane from hex 1 to hex 2");
@@ -188,10 +190,12 @@ TEST_CASE("TheRunFliesItsLegsThroughTheLanes") {
     REQUIRE(!plan.Routes.empty());
     std::vector<game::Handle> sent;
     std::vector<std::string> lines;
-    ShipmentRun run(plan, test::Sender(copy.Get(), login.player, &sent), [] { return utc::Seconds(1); },
-                    [&lines](const std::string &line) { lines.push_back(line); }, utc::Ticks::zero());
-    test::Play(copy.Get(), 20 * 60, [&](double seconds) { run.Step(copy.Get(), utc::Seconds(seconds)); },
-               [&] { return run.Done(); });
+    ShipmentRun run(
+        plan, test::Sender(copy.Get(), login.player, &sent), [] { return utc::Seconds(1); },
+        [&lines](const std::string &line) { lines.push_back(line); }, utc::Ticks::zero());
+    test::Play(
+        copy.Get(), 20 * 60, [&](double seconds) { run.Step(copy.Get(), utc::Seconds(seconds)); },
+        [&] { return run.Done(); });
 
     CHECK_MESSAGE(run.Done(), "the run finished within 20 minutes");
     for (const auto &line : lines) {

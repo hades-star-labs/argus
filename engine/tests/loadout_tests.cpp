@@ -82,7 +82,8 @@ TEST_CASE("SavedLoadoutsAreFoundByNameAsTheGameComparesNamesAndForTheShipsTypeOn
     CHECK(miner_loadout::Saved(player, saved.miner, miner_loadout::Mining) == spaced);
 }
 
-// Both loadouts are ones the game would put on the Miner: every module unlocked, and no more of a slot type than it has.
+// Both loadouts are ones the game would put on the Miner: every module unlocked, and no more of a slot type than it
+// has.
 TEST_CASE("TheTestLoadoutsAreOnesTheGameAccepts") {
     auto saved = test::Saved();
     CHECK(game::Run<bool>(IsValidDesignForPlayer, saved.mining, saved.login.player));
@@ -116,7 +117,8 @@ TEST_CASE("AFitThatIsNeitherLoadoutIsLeftAloneAndDropsARestoreOwed") {
 TEST_CASE("WithoutBothLoadoutsSavedNothingChanges") {
     auto saved = test::Saved();
     test::PutOn(saved.login, saved.miner, saved.redStar);
-    test::RemoveDesigns(saved.login.player, [](Object *design) { return test::DesignName(design) == miner_loadout::Mining; });
+    test::RemoveDesigns(saved.login.player,
+                        [](Object *design) { return test::DesignName(design) == miner_loadout::Mining; });
     auto choice = miner_loadout::BeforeWork(saved.login.player, saved.miner, false);
     CHECK(choice.step == Step::None);
     REQUIRE(choice.why);
@@ -137,7 +139,8 @@ TEST_CASE("AfterWorkRestoresOnlyWhatTheJobChanged") {
 
 TEST_CASE("ARestoreOwedWithNoRedStarLoadoutSavedIsDropped") {
     auto saved = test::Saved();
-    test::RemoveDesigns(saved.login.player, [](Object *design) { return test::DesignName(design) == miner_loadout::RedStar; });
+    test::RemoveDesigns(saved.login.player,
+                        [](Object *design) { return test::DesignName(design) == miner_loadout::RedStar; });
     CHECK(miner_loadout::AfterWork(saved.login.player, saved.miner, true).step == Step::Forget);
 }
 
@@ -194,7 +197,8 @@ TEST_CASE("AMinerWhoseMiningBoostIsRunningKeepsItsFit") {
     auto saved = test::Saved();
     test::PutOn(saved.login, saved.miner, saved.redStar);
     ActiveEffectTimer.Write<int>(SlotZero(saved.miner), 60 * Tps);
-    CHECK(mining::PlanMiningLoadouts(saved.login.system, saved.login.player, {saved.miner}, state.folder, false).empty());
+    CHECK(
+        mining::PlanMiningLoadouts(saved.login.system, saved.login.player, {saved.miner}, state.folder, false).empty());
 }
 
 TEST_CASE("AFlyingMinerKeepsItsFitAndTheGameAgrees") {

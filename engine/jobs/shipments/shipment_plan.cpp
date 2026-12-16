@@ -1,13 +1,15 @@
 // The game's rules the plan keeps:
-// - A transport loads only while docked at the shipment's holder, instantly in a home star (Globals.AllShipmentInstaLoadYS),
-//   up to its hold (HasTransportCapacity); it delivers a shipment on reaching the shipment's destination, at any stop of
-//   its route, by itself (OnReachedStaticObject, DeliverJobs).
+// - A transport loads only while docked at the shipment's holder, instantly in a home star
+// (Globals.AllShipmentInstaLoadYS),
+//   up to its hold (HasTransportCapacity); it delivers a shipment on reaching the shipment's destination, at any stop
+//   of its route, by itself (OnReachedStaticObject, DeliverJobs).
 // - A leg may not cross a hex no one has explored (PassesThroughEmptySector); such a trip goes by way of other holders,
 //   the cheapest way round (Floyd's shortest paths over the legs that are allowed).
 // - Every shipment in the run is loaded. Each is then delivered, or unloaded at a holder nearer its destination for a
-//   later run (LogicUnloadJobFromFleetCommand, within the holder's room, GetFreeOutpostCapacity) when that costs less: an
-//   unloaded shipment is charged the hydrogen of a later trip straight from there to its destination.
-// - With Rush in a home star, a leg costs RushYSHydroDc percent less while the transport carries a shipment bound for the
+//   later run (LogicUnloadJobFromFleetCommand, within the holder's room, GetFreeOutpostCapacity) when that costs less:
+//   an unloaded shipment is charged the hydrogen of a later trip straight from there to its destination.
+// - With Rush in a home star, a leg costs RushYSHydroDc percent less while the transport carries a shipment bound for
+// the
 //   leg's stop (LogicCapitalShip.IsRushActive, LogicSetStaticObjectWaypointCommand.GetFuelCostFP3FromCustomOrigin).
 // - With DroneStaging (ShipmentDrone), the Shipment Drone's work in its reach is left to it, and with Stage a shipment
 //   bound for the reach from outside is unloaded at a holder in the reach that is not its destination, for the drone to
@@ -15,9 +17,10 @@
 //   none fills. With the Regrouped layout the run also moves the reach's own shipments into their destination's groups.
 //   Those moves come last under MaxShipments. Their credits come with the drone, not the run.
 // - A transport carrying an artifact for the research station flies no shipments (CarriesArtifact). Docked at the
-//   research station, it hands the artifact over by itself once a slot there is free (LogicCapitalShip.DeliverArtifacts),
-//   which happens when finished research is collected (ResearchDuty), so it waits there. The strategic artifact goes to
-//   no research station; aboard for good, it only takes room. Cargo a run cannot move takes room from a transport's hold.
+//   research station, it hands the artifact over by itself once a slot there is free
+//   (LogicCapitalShip.DeliverArtifacts), which happens when finished research is collected (ResearchDuty), so it waits
+//   there. The strategic artifact goes to no research station; aboard for good, it only takes room. Cargo a run cannot
+//   move takes room from a transport's hold.
 //
 // The search finds one transport's cheapest run by A* over where it is and how many of each group of interchangeable
 // shipments are waiting, aboard or done (Search): its estimate of what is left never overstates the cost, so the result
@@ -108,8 +111,7 @@ void CheckCancel(const std::atomic<int> *cancel) {
 //   that saves the drone a trip.
 class DroneGroups {
 public:
-    DroneGroups(Object *system, const DroneStaging &drone, const game::Refs &reach)
-        : system_(system), drone_(drone) {
+    DroneGroups(Object *system, const DroneStaging &drone, const game::Refs &reach) : system_(system), drone_(drone) {
         for (Object *item : reach) {
             int id = ObjectId(item);
             if (room_.count(id)) throw std::invalid_argument("a holder is in the drone's reach twice");
@@ -119,7 +121,8 @@ public:
         for (Object *holder : reach) {
             for (Object *job : Jobs(holder)) {
                 if (!shipment_drone::IsWork(holder, job, drone.Reach)) continue;
-                count_[{ObjectId(holder), Destination(job)}] = Count(ObjectId(holder), Destination(job)) + SlotsUsed(job);
+                count_[{ObjectId(holder), Destination(job)}] =
+                    Count(ObjectId(holder), Destination(job)) + SlotsUsed(job);
             }
         }
     }
@@ -156,7 +159,7 @@ public:
     // whole lot for a destination joins another holder's lot for it when that saves the drone a trip and the other
     // has room, the smallest lots first, into the biggest. The room a move frees is not counted until the run.
     std::vector<std::pair<game::Ref, int>> Regroup(const game::Refs &reach,
-                                                  const std::function<bool(Object *)> &movable) {
+                                                   const std::function<bool(Object *)> &movable) {
         std::vector<std::pair<game::Ref, int>> moves;
         if (drone_.Layout != DroneLayout::Regrouped) return moves;
         for (int destination : drone_.Reach) {
@@ -165,7 +168,8 @@ public:
                 merged = false;
                 game::Refs lots;
                 for (Object *holder : reach) {
-                    if (ObjectId(holder) != destination && Count(ObjectId(holder), destination) > 0) lots.push_back(holder);
+                    if (ObjectId(holder) != destination && Count(ObjectId(holder), destination) > 0)
+                        lots.push_back(holder);
                 }
                 std::stable_sort(lots.begin(), lots.end(), [&](Object *a, Object *b) {
                     int countA = Count(ObjectId(a), destination), countB = Count(ObjectId(b), destination);
@@ -251,9 +255,9 @@ std::vector<Shipment> PickForRun(const std::vector<Shipment> &waiting, int keep,
     };
     auto adds = [&](const Shipment &shipment) {
         return from(shipment.Origin) +
-               (calls.count(shipment.Destination) ? 0
-                                                  : std::min(paths.D(shipment.Origin, shipment.Destination),
-                                                             from(shipment.Destination)));
+               (calls.count(shipment.Destination)
+                    ? 0
+                    : std::min(paths.D(shipment.Origin, shipment.Destination), from(shipment.Destination)));
     };
     std::vector<Shipment> picked;
     for (bool moves : {false, true}) {
@@ -266,9 +270,9 @@ std::vector<Shipment> PickForRun(const std::vector<Shipment> &waiting, int keep,
             int64_t bestAdds = adds(left[0]);
             for (size_t i = 1; i < left.size(); i++) {
                 int64_t value = adds(left[i]);
-                if (value < bestAdds || (value == bestAdds && (left[i].Reward > left[best].Reward ||
-                                                               (left[i].Reward == left[best].Reward &&
-                                                                left[i].Uid < left[best].Uid)))) {
+                if (value < bestAdds ||
+                    (value == bestAdds && (left[i].Reward > left[best].Reward ||
+                                           (left[i].Reward == left[best].Reward && left[i].Uid < left[best].Uid)))) {
                     best = i;
                     bestAdds = value;
                 }
@@ -463,7 +467,8 @@ private:
                        g.StartedAt == startedAt && g.OnlyAtDestination == s.OnlyAtDestination && g.Aboard == aboard;
             });
             if (same == groups.end()) {
-                groups.push_back(Group{s.Origin, s.Destination, s.Slots, startedAt, s.OnlyAtDestination, aboard, {}, {}});
+                groups.push_back(
+                    Group{s.Origin, s.Destination, s.Slots, startedAt, s.OnlyAtDestination, aboard, {}, {}});
                 same = groups.end() - 1;
             }
             same->Uids.push_back(s.Uid);
@@ -523,9 +528,10 @@ private:
                 for (size_t y = x + 1; y < groups.size(); y++) {
                     const Group &other = groups[y];
                     if (waitingOf(code, other) > 0) {
-                        int64_t both = std::min(
-                            p.D(node, group.Origin) + p.D(group.Origin, other.Origin) + p.D(other.Origin, other.Destination),
-                            p.D(node, other.Origin) + p.D(other.Origin, group.Origin) + p.D(group.Origin, group.Destination));
+                        int64_t both = std::min(p.D(node, group.Origin) + p.D(group.Origin, other.Origin) +
+                                                    p.D(other.Origin, other.Destination),
+                                                p.D(node, other.Origin) + p.D(other.Origin, group.Origin) +
+                                                    p.D(group.Origin, group.Destination));
                         most = std::max(most, both);
                     }
                 }
@@ -559,7 +565,8 @@ private:
                 if (aboardOf(code, group) > 0) {
                     found.Add(group.Destination);
                     for (int node = 0; node < (int)freeRoom_.size() && !group.OnlyAtDestination; node++) {
-                        if (freeRoom_[node] > 0 && p.D(node, group.Destination) < p.D(group.StartedAt, group.Destination)) {
+                        if (freeRoom_[node] > 0 &&
+                            p.D(node, group.Destination) < p.D(group.StartedAt, group.Destination)) {
                             found.Add(node);
                         }
                     }
@@ -633,8 +640,8 @@ private:
         auto grow = [&] {
             int64_t capacity = (int64_t)table.Capacity();
             int64_t free = MemoryLimit - queue.Bytes() - table.Bytes();
-            int64_t most = std::min(free * 95 / 100 / TableBytesPerState,
-                                    MemoryLimit / (TableBytesPerState + QueueBytesPerState));
+            int64_t most =
+                std::min(free * 95 / 100 / TableBytesPerState, MemoryLimit / (TableBytesPerState + QueueBytesPerState));
             int64_t target = most >= 4 * capacity ? 2 * capacity : most;
             size_t slots = table.Slots();
             while ((int64_t)((slots * 2) / 4 * 3) <= target) slots *= 2;
@@ -822,7 +829,8 @@ int RushDiscount(Object *system, Object *ship) {
     auto *discounts = RushYSHydroDc.Read<game::List<int> *>(ModuleData(rush));
     int level = ModuleLevel(rush);
     if (!discounts) throw std::invalid_argument("a Rush module has no hydrogen discounts");
-    if (level < 0 || level >= discounts->size) throw std::out_of_range("a Rush module's level has no hydrogen discount");
+    if (level < 0 || level >= discounts->size)
+        throw std::out_of_range("a Rush module's level has no hydrogen discount");
     return discounts->items->m_Items[level];
 }
 
@@ -843,10 +851,10 @@ Paths FindPaths(Object *system, const game::Refs &nodes, const std::function<boo
             std::optional<game::Refs> lanes;
             if (a != b) lanes = lane_route::AcceleratedPath(system, nodes[a], nodes[b]);
             bool allowed = a == b || lanes || !PassesThroughEmptySector(system, docks[a], docks[b]);
-            paths.Distance[at(a, b)] = a == b      ? 0
-                                       : !allowed  ? Unreachable
-                                       : lanes     ? lane_route::Distance(docks[a], *lanes)
-                                                   : Distance(docks[a], docks[b]);
+            paths.Distance[at(a, b)] = a == b     ? 0
+                                       : !allowed ? Unreachable
+                                       : lanes    ? lane_route::Distance(docks[a], *lanes)
+                                                  : Distance(docks[a], docks[b]);
             paths.Next[at(a, b)] = allowed ? b : -1;
         }
     }
@@ -872,7 +880,7 @@ bool CarriesArtifact(Object *ship) {
 }
 
 std::pair<std::optional<std::string>, std::optional<std::string>> Readiness(Object *system, int64_t playerId,
-                                                                           const DroneStaging *drone) {
+                                                                            const DroneStaging *drone) {
     game::Refs holders = Holders(system, playerId);
     int waiting = 0;
     for (Object *holder : holders) {
@@ -898,8 +906,8 @@ std::pair<std::optional<std::string>, std::optional<std::string>> Readiness(Obje
         hold = std::max(hold, total - strategic);
     }
     if (hold == 0 && withArtifacts > 0) {
-        return {std::nullopt, "every transport carries an artifact for the research station (" +
-                                  std::to_string(withArtifacts) + ")"};
+        return {std::nullopt,
+                "every transport carries an artifact for the research station (" + std::to_string(withArtifacts) + ")"};
     }
     int full = 0;
     for (Object *holder : holders) {
@@ -911,7 +919,8 @@ std::pair<std::optional<std::string>, std::optional<std::string>> Readiness(Obje
                 std::nullopt};
     }
     return {std::nullopt, std::to_string(waiting) + " slot" + (waiting == 1 ? "" : "s") +
-                              " of shipments wait, under a hold of " + std::to_string(hold) + ", and no holder is full"};
+                              " of shipments wait, under a hold of " + std::to_string(hold) +
+                              ", and no holder is full"};
 }
 
 Result Plan(Object *system, int64_t playerId, int maxShipments,
@@ -950,8 +959,8 @@ Result Plan(Object *system, int64_t playerId, int maxShipments,
             !travel || IsTravelling(travel) || IsPreparingToDepart(travel) || routeOf() > 0) {
             continue;
         }
-        transports.push_back({ship, nodeOf(DockedObjectId(ship)), room, FuelUsePer5000Distance(ship),
-                              RushDiscount(system, ship)});
+        transports.push_back(
+            {ship, nodeOf(DockedObjectId(ship)), room, FuelUsePer5000Distance(ship), RushDiscount(system, ship)});
     }
     Result result;
     result.Nodes = nodes;
@@ -976,7 +985,8 @@ Result Plan(Object *system, int64_t playerId, int maxShipments,
     objects::RefMap<int> regroup;
     if (groups) {
         for (auto &[job, to] : groups->Regroup(reachHolders, movable)) {
-            if (!regroup.emplace(job, to).second) throw std::invalid_argument("An item with the same key has already been added.");
+            if (!regroup.emplace(job, to).second)
+                throw std::invalid_argument("An item with the same key has already been added.");
         }
     }
     std::set<int> regrouped;
@@ -988,7 +998,8 @@ Result Plan(Object *system, int64_t playerId, int maxShipments,
         for (Object *job : Jobs(holder)) {
             if (movable(job)) jobs.push_back(job);
         }
-        std::stable_sort(jobs.begin(), jobs.end(), [](Object *a, Object *b) { return ShipmentUid(a) < ShipmentUid(b); });
+        std::stable_sort(jobs.begin(), jobs.end(),
+                         [](Object *a, Object *b) { return ShipmentUid(a) < ShipmentUid(b); });
         for (Object *job : jobs) {
             int uid = ShipmentUid(job);
             int destination = nodeOf(Destination(job));
@@ -1111,8 +1122,10 @@ Result Plan(Object *system, int64_t playerId, int maxShipments,
                 if (droneStop.at(uid) != stop.Node) continue;
                 stop.Unload.push_back(uid);
                 carried.Remove(uid);
-                if (regrouped.count(uid)) result.DroneRegrouped++;
-                else result.DroneStaged++;
+                if (regrouped.count(uid))
+                    result.DroneRegrouped++;
+                else
+                    result.DroneStaged++;
                 if (stagedForDrone.insert(uid).second) result.DroneStagedUids.push_back(uid);
             }
             for (int uid : stop.Load) {

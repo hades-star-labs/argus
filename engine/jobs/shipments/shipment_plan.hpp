@@ -106,7 +106,7 @@ bool CarriesArtifact(game::Object *ship);
 
 // The reason to fly (first), or none with the reason not to (second).
 std::pair<std::optional<std::string>, std::optional<std::string>> Readiness(game::Object *system, int64_t playerId,
-                                                                           const DroneStaging *drone = nullptr);
+                                                                            const DroneStaging *drone = nullptr);
 
 // maxShipments caps the run; past the deadline, or once cancel is set, the search gives up (Canceled).
 Result Plan(game::Object *system, int64_t playerId, int maxShipments = MaxShipments,

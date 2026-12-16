@@ -100,11 +100,13 @@ game::ByteArray *Transform(bool encrypt, game::Object *self, game::ByteArray *da
         std::vector<uint8_t> iv = game::Bytes(EncryptionIv.Read<game::ByteArray *>(self));
         return game::NewBytes(Aes(encrypt, key, iv, game::Bytes(data)));
     } catch (const std::exception &error) {
-        log::Line(std::string("LOCAL: ") + (encrypt ? "encrypting" : "decrypting") + " a message failed: " + error.what());
+        log::Line(std::string("LOCAL: ") + (encrypt ? "encrypting" : "decrypting") +
+                  " a message failed: " + error.what());
         return nullptr;
     }
 }
-// Only TcpConnection.GetSendStream encrypts, after the send gate allowed the message: its plain bytes are recorded here.
+// Only TcpConnection.GetSendStream encrypts, after the send gate allowed the message: its plain bytes are recorded
+// here.
 game::ByteArray *EncryptHook(game::Object *self, game::ByteArray *data) {
     try {
         tap::RecordSent(game::Bytes(data));

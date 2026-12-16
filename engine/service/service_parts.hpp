@@ -20,8 +20,8 @@ inline const Ticks HoldLongest = utc::Minutes(10);
 extern std::recursive_mutex lock;
 extern ServiceRequests requests;
 extern std::string requestsPath;
-// The scan under way, which the scan job fills as it goes (holding ::hades::pilot::scan::progressLock while it does; readers hold it
-// too).
+// The scan under way, which the scan job fills as it goes (holding ::hades::pilot::scan::progressLock while it does;
+// readers hold it too).
 extern std::shared_ptr<::hades::pilot::scan::ScanProgress> scan;
 // The last scan once it is over, for its alerts, until another scan is asked for or cancelled.
 extern std::shared_ptr<::hades::pilot::scan::ScanProgress> lastScan;

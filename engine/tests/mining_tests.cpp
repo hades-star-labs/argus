@@ -181,7 +181,9 @@ TEST_CASE("ForRollsTheProgramStartsWhereAMinedFieldRollsSoonest") {
     REQUIRE(orders.size() == 1);
     game::Object *first = orders[0].second.at(0);
     CHECK_MESSAGE(Hydrogen(first, player) > 0, "the program starts in a sector holding hydrogen");
-    auto key = [](game::Object *sector) { return std::make_tuple(Missing(sector), TicksToNextAsteroid.Read<int>(sector)); };
+    auto key = [](game::Object *sector) {
+        return std::make_tuple(Missing(sector), TicksToNextAsteroid.Read<int>(sector));
+    };
     for (game::Object *other : AsteroidSectors(login)) {
         if (Hydrogen(other, player) <= 0) continue;
         CHECK_MESSAGE(key(first) <= key(other), "hex " << Number(first) << " comes before hex " << Number(other));
@@ -209,7 +211,8 @@ TEST_CASE("OnceItsProgramIsBareTheMinerGetsTheRichestSectorsLeft") {
     auto [miner, next] = more[0];
     CHECK(objects::ObjectId(miner) == objects::ObjectId(done[0].first));
     REQUIRE(!next.empty());
-    CHECK_MESSAGE(Hydrogen(next[0], test::PlayerId(login.player)) > 0, "the next program starts in a sector holding hydrogen");
+    CHECK_MESSAGE(Hydrogen(next[0], test::PlayerId(login.player)) > 0,
+                  "the next program starts in a sector holding hydrogen");
     CHECK(std::find(mined.begin(), mined.end(), next[0]) == mined.end());
     CHECK_MESSAGE(GameAccepts(login, miner, next), "the game accepts the next program");
 }

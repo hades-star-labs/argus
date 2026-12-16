@@ -342,12 +342,14 @@ TEST_CASE("TheGamesOwnTicksRunCommandsAndSendNoticesToOutcomes") {
     game::Run<void>(NewSetMinerProgram, program.Get(), miner, hades::pilot::objects::NewIntList(cells));
     REQUIRE_MESSAGE(test::Sender(login.system, login.player)(program.Get()), "the game accepts the program");
     int seen = lines;
-    test::Play(login.system, 6 * 3600, [](double) {}, [&] {
-        if (log::Count() == seen) return false;
-        seen = log::Count();
-        auto logged = log::Since(lines).second;
-        return AnyLine(logged, Contains("game notice: "));
-    });
+    test::Play(
+        login.system, 6 * 3600, [](double) {},
+        [&] {
+            if (log::Count() == seen) return false;
+            seen = log::Count();
+            auto logged = log::Since(lines).second;
+            return AnyLine(logged, Contains("game notice: "));
+        });
     auto logged = log::Since(lines).second;
     static const game::MethodName GetCommandType{names::LogicCommand, "GetCommandType", 0};
     int type = game::CallVirtual<int>(program.Get(), GetCommandType);
