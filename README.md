@@ -195,7 +195,7 @@ as it was while logged out. Time the service was down fills in the same way at t
 ## Claude skills
 
 `.claude/skills/`: `game-files` (fetch and check a build), `pilot` (change the C++), `service` (operate it), `metrics`
-(catch up, series, dashboards, proxy), `wiki` (build and check it) and `publish` (check, commit, push).
+(catch up, series, dashboards, proxy), `wiki` (build and check it), `lab` (simulate, compare, rebuild and replay) and `publish` (check, commit, push).
 
 ## Web pages
 

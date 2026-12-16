@@ -12,7 +12,7 @@ GO_RUN      := $(GO_DOCKER) $(GO_IMAGE)
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
 .PHONY: help go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
-        pilot-fastforward pilot-names pilot-keycheck keyscan scan harness-image game-data harness-build harness lab capture-build capture capture-test capture-record replay simulator viewer-art wiki-build wiki-parity wiki-scan wiki-up wiki-down lint-cpp format-cpp \
+        pilot-fastforward pilot-names pilot-keycheck keyscan scan harness-image game-data harness-build harness lab lab-tool capture-build capture capture-test capture-record replay simulator viewer-art wiki-build wiki-parity wiki-scan wiki-up wiki-down lint-cpp format-cpp \
         service-image service-up service-down service-update service-logs service catch-up metrics-up metrics-down dashboards-test \
         dashboards proxy-up proxy-trust status trial-up trial-down phone-pair game-pull game-import game-extract game-index game-files
 help:
@@ -51,6 +51,7 @@ help:
 	@echo "trial-down         remove the trial"
 	@echo "harness-build      build the harness that runs the game's own logic (MODE, ARGS: make harness)"
 	@echo "lab                play a simulated star with it (STAR, LEVEL, SEED, FLEET)"
+	@echo "lab-tool           compare strategies, try modules, report on stars (TOOL=..., ARGS=...; tools/README.md)"
 	@echo "capture-build      build the capture tool; capture-test checks it"
 	@echo "capture            run it on recordings (MODE=rebuild|decode|show ARGS=...)"
 	@echo "capture-record     record a game client on this machine (INTO=<folder>)"
@@ -189,7 +190,7 @@ harness-image:
 # The folder the harness and the capture tool read: the tables as the game names them, strategies and spawn plans.
 game-data:
 	mkdir -p $(GAME_DATA)/csv $(GAME_DATA)/strategies $(GAME_DATA)/spawn-plans
-	for table in $(SITE_DATA)/textassets/*.txt; do cp $$table $(GAME_DATA)/csv/$$(basename $$table .txt).csv; done
+	for table in $(SITE_DATA)/textassets/*.txt; do cp "$$table" "$(GAME_DATA)/csv/$$(basename "$$table" .txt).csv"; done
 	for from in harness/strategies data/strategies; do [ ! -d $$from ] || cp -R $$from/. $(GAME_DATA)/strategies/; done
 	[ ! -d data/spawn-plans ] || cp -R data/spawn-plans/. $(GAME_DATA)/spawn-plans/
 
@@ -218,6 +219,13 @@ LAB_SPAWNS = $(if $(wildcard data/spawn-plans/$(STAR)$(LEVEL).json),--spawns /da
 lab:
 	@$(MAKE) -s harness MODE=run ARGS="$(LEVEL) $(if $(filter drs,$(STAR)),1,0) $(SEED) --ships 3 --strategies $(LAB_STRATEGIES) $(LAB_SPAWNS) --replay /lab/$(LAB_RUN).json $(ARGS)"
 	@echo "watch it: make replay FILE=$(LAB)/$(LAB_RUN).json"
+
+# The lab's analysis (tools/README.md), such as TOOL=lab_compare ARGS='--level 11 --seeds 12345,1 --fleet rush'.
+lab-tool: game-data
+	mkdir -p $(LAB) data/strategies/drs/generated data/strategies/rs/generated $(GAME_DATA)/strategies/drs/generated $(GAME_DATA)/strategies/rs/generated
+	$(DOTNET_RUN) -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR)/tools/lab:/tools:ro -v $(LAB):/lab -v $(CAPTURES):/captures:ro \
+	  -v $(CURDIR)/data/strategies/drs/generated:/data/strategies/drs/generated -v $(CURDIR)/data/strategies/rs/generated:/data/strategies/rs/generated \
+	  $(HARNESS_IMAGE) python3 -I /tools/$(TOOL).py $(ARGS)
 
 # The capture tool on recordings (/captures): MODE=rebuild ARGS='--in /captures/<session> --star <id>', or decode, show.
 capture:

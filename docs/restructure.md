@@ -34,7 +34,7 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 4. The game-file pipeline: **done** (`pipeline/README.md`). For 66253 the library and name index come out identical
    to the staged files. Pulling from a phone is not yet tried on a device.
 5. Harness and capture: **done**, with byte-identical replays. Still to move: the simulator's bundle for a PHP host, and
-   the analysis tools. The site is **done**: the same pages as the old tree's generator, served by its own
+   the port checks and one-off measurements. The site is **done**: the same pages as the old tree's generator, served by its own
    container behind Caddy at `wiki.<domain>`. Its extraction steps still need `make` targets.
 6. Archive to `~/hades-archive` (its README): **done** for the IL2CPP layer, tools and stage, the C# bridge, the
    earlier archive and the loose top-level files. Code is copied, so the old tree still runs; it is archived whole
