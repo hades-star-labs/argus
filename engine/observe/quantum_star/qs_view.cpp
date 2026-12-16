@@ -10,7 +10,7 @@
 
 #include "utc.hpp"
 
-namespace hades::watcher::qs_view {
+namespace hades::pilot::qs_view {
 
 namespace {
 
@@ -553,4 +553,4 @@ Json TakeDamage() {
     return json;
 }
 
-}  // namespace hades::watcher::qs_view
+}  // namespace hades::pilot::qs_view

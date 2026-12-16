@@ -1,9 +1,9 @@
-// Game names several parts of the watcher share, and small reads on them.
+// Game names several parts of the pilot share, and small reads on them.
 #pragma once
 
 #include "game.hpp"
 
-namespace hades::watcher::names {
+namespace hades::pilot::names {
 
 namespace game = hades::game;
 
@@ -23,4 +23,4 @@ int64_t PlayerId(game::Object *player);
 int64_t HomeSolarSystemId(game::Object *player);
 int CurrentSubtick(game::Object *system);
 
-}  // namespace hades::watcher::names
+}  // namespace hades::pilot::names

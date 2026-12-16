@@ -1,6 +1,6 @@
-// The parts of the watcher's game rules the allow list's checks use (tap.cpp), each in a namespace named after the
-// C# class it ports: capture/StrategicArtifact.cs, and watcher/WarpLanes.cs, MinerLoadout.cs, ShipmentDrone.cs,
-// ArtifactTrip.cs and LaneRoute.cs. The rest of each comes with the duty that uses it.
+// The parts of the pilot's game rules the allow list's checks use (tap.cpp), each in a namespace of its own: the strategic
+// artifact, warp lanes, the Miner's loadouts, the Shipment Drone, artifact trips and lane routes. The rest of each is
+// with the duty that uses it.
 #pragma once
 
 #include "game_objects.hpp"
@@ -10,12 +10,12 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 namespace game = hades::game;
 
-// The strategic artifact: a Red Star level 1 artifact the user keeps aboard one of the watching account's transports
-// for good, to be parked on a planet when the scan counter should roll less (capture/StrategicArtifact.cs).
+// The strategic artifact: a Red Star level 1 artifact kept aboard one of the home account's transports for
+// good, to be parked on a planet when the scan counter should roll less.
 namespace strategic_artifact {
 bool Is(game::Object *item);
 bool Aboard(game::Object *ship);
@@ -30,7 +30,7 @@ Place Find(game::Object *system, int64_t playerId);
 bool AtResearchStation(game::Object *system, game::Object *ship);
 }  // namespace strategic_artifact
 
-// The account's warp lanes (watcher/WarpLanes.cs).
+// The account's warp lanes.
 namespace warp_lanes {
 game::Object *Lane(game::Object *item);
 // Linking these two hubs links again a lane of the player's that has lapsed: both the player's own and built, each
@@ -38,14 +38,14 @@ game::Object *Lane(game::Object *item);
 bool IsLapsedPair(int64_t playerId, game::Object *hub, game::Object *other);
 // The only two of the player's built hubs that have never been linked, the lower object ID first.
 std::optional<std::pair<game::Ref, game::Ref>> FirstPair(game::Object *system, int64_t playerId);
-// The watcher may link these two hubs: a lapsed lane of the player's or its first pair, either way round, that the
-// game itself would link.
+// The pilot may link these two hubs: a lapsed lane of the player's or its first pair, either way round, that the game
+// itself would link.
 bool IsLinkable(game::Object *system, int64_t playerId, game::Object *hub, game::Object *other);
 // The game's own check of the link (LogicCommandLinkWarpGateHubs.IsValidCommandForSolarSystem).
 bool GameLinks(game::Object *system, int64_t playerId, game::Object *hub, game::Object *other);
 using Pair = std::pair<game::Ref, game::Ref>;
 bool IsActive(game::Object *lane);
-// What the watcher may link: the player's lapsed lanes and its first pair, each once, the lower object ID first.
+// What the pilot may link: the player's lapsed lanes and its first pair, each once, the lower object ID first.
 std::vector<Pair> Linkable(game::Object *system, int64_t playerId);
 // The player's lapsed lanes, each pair once, the hub with the lower object ID first.
 std::vector<Pair> Lapsed(game::Object *system, int64_t playerId);
@@ -53,7 +53,7 @@ int Cost(const std::vector<Pair> &pairs);
 std::string Describe(game::Object *system, const Pair &pair);
 }  // namespace warp_lanes
 
-// The Miner's two saved loadouts (watcher/MinerLoadout.cs).
+// The Miner's two saved loadouts.
 namespace miner_loadout {
 inline const char *const Mining = "Mining";
 inline const char *const RedStar = "Red Star";
@@ -84,19 +84,19 @@ std::set<int> Owed(const std::string &state);
 void SetOwed(const std::string &state, int minerId, bool owed);
 }  // namespace miner_loadout
 
-// The Shipment Drone's loadouts on a transport (watcher/ShipmentDrone.cs).
+// The Shipment Drone's loadouts on a transport.
 namespace shipment_drone {
 inline const char *const Loadout = "Shipment Drone";
 inline const char *const ShipmentsLoadout = "Shipments";
 }  // namespace shipment_drone
 
-// Artifacts taken to the research station (watcher/ArtifactTrip.cs).
+// Artifacts taken to the research station.
 namespace artifact_trip {
 bool IsStation(game::Object *item, int64_t playerId);
 int ArtifactsAboard(game::Object *ship);
 }  // namespace artifact_trip
 
-// A move as the game's client makes it in a home star (watcher/LaneRoute.cs).
+// A move as the game's client makes it in a home star.
 namespace lane_route {
 // A move's waypoint command, its hydrogen and the hubs it passes through (none for a straight flight).
 struct Move {
@@ -110,9 +110,9 @@ std::optional<Move> For(game::Object *ship, game::Object *destination);
 int64_t Distance(objects::Vector2 from, const game::Refs &path);
 // The lanes a path jumps, as "the warp lane from hex a to hex b", for the log; none for no path or no jump.
 std::optional<std::string> Describe(game::Object *system, const std::optional<game::Refs> &path);
-// The client's own search (Client/WarpLanePathfinding.cs, in Assembly-CSharp.dll); none for none.
+// The client's own search (WarpLanePathfinding); none for none.
 std::optional<game::Refs> AcceleratedPath(game::Object *system, game::Object *start,
                                                            game::Object *end);
 }  // namespace lane_route
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

@@ -22,8 +22,8 @@ from pathlib import Path
 
 DS = {"type": "prometheus", "uid": "hades-vm"}
 OUT = Path(__file__).with_name("dashboards") / "hades-home.json"
-AWAY = "The star only reports while the watcher is in it: the server does not run the star while nobody is logged in."
-LAST_SEEN = "The value now while the watcher is in the star; otherwise the last value seen."
+AWAY = "The star only reports while the pilot is in it: the server does not run the star while nobody is logged in."
+LAST_SEEN = "The value now while the pilot is in the star; otherwise the last value seen."
 # The game's own colours (render.json palette: BluePreset, AOEColor, PurplePreset_Light, GreenPreset, YellowPreset,
 # RedPreset) stepped into the dark-surface lightness band and ordered so neighbouring series stay apart for colour-blind
 # readers: passes every check of the dataviz skill's validate_palette.js (dark, surface #0a1120). Six slots; series of
@@ -372,7 +372,7 @@ body.theme-dark, body.theme-dark button, body.theme-dark input {{ font-family: "
 </style>"""
 
 BANNER = (THEME + f'''<div class="hades-banner"><img src="{ART}dark_nebula_icon.png" alt="">'''
-          '''<div><div class="hades-title">ARGUS</div><div class="hades-sub">Home star · Hades' Star: Dark Nebula · the watcher's account</div></div></div>''')
+          '''<div><div class="hades-title">ARGUS</div><div class="hades-sub">Home star · Hades' Star: Dark Nebula · the home account</div></div></div>''')
 
 # The viewer's address behind the proxy (proxy/Caddyfile).
 VIEWER = '''<iframe class="hades-frame" src="https://viewer.argus.localhost/" title="Home star viewer"></iframe>'''
@@ -398,7 +398,7 @@ def build():
         ("Research ready", "Research%20icon.png", "sum(" + last('hades_research_artifacts{state="ready to collect"}') + ")", None),
     ], 0, 24, h=3, description=LAST_SEEN)
     d.next_line(3)
-    d.stat("Watcher", [("hades_home_live", "")], 0, 6, h=3, mappings=LIVE_STAT, description=AWAY)
+    d.stat("Pilot", [("hades_home_live", "")], 0, 6, h=3, mappings=LIVE_STAT, description=AWAY)
     d.stat("Random counter", [(f"{last('hades_home_counter')} or hades_watcher_last_counter", "")], 6, 6, h=3, description=LAST_SEEN)
     d.stat("Asteroid hydrogen", [(last("hades_home_asteroid_hydrogen"), "")], 12, 6, h=3, description=LAST_SEEN)
     d.stat("Asteroid fields", [(last("hades_home_asteroid_fields"), "fields"), (last("hades_home_asteroid_room"), "to grow")], 18, 6, h=3,
@@ -409,22 +409,22 @@ def build():
            description="Log lines marked PROBLEM: failed or unexpected results from the server or the game's client library, such as a "
                        "command skipped or refused, an effect that did not follow, a server error, or an exception the client library logged.")
     d.stat("Local issues", [("hades_watcher_local_issues_total", "")], 9, 3, h=3, color=WARNING,
-           description="Log lines marked LOCAL: the watcher's own hiccups, such as a shipment plan out of date or over its time limit, "
+           description="Log lines marked LOCAL: the pilot's own hiccups, such as a shipment plan out of date or over its time limit, "
                        "a home watch window reached late, or the process stalling.")
     d.stat("Counter last seen", [("tlast_over_time(hades_home_counter[30d]) * 1000 or hades_watcher_last_counter_timestamp_seconds * 1000", "")],
            12, 6, h=3, unit="dateTimeFromNow",
-           description="When the random counter was last seen: the watcher's last time in the star (its live file, or the star as a "
+           description="When the random counter was last seen: the pilot's last time in the star (its live file, or the star as a "
                        "login ended, which the backfill writes), else the last counter a job's log stated.")
     d.stat("Next login", [("hades_service_next_login_timestamp_seconds * 1000 or (hades_service_in_game == 1) * 0", "")],
            18, 6, h=3, unit="dateTimeFromNow", mappings=value_map([(0, "logged in", GOOD)]),
-           description="When the watcher service next logs in, as \"in 25 minutes\" (its hourly visit, sooner when research finishes, "
-                       "the scan's return, or the end of a pause), from its state file (watcher/Service.cs). Logged in while it is in "
+           description="When the service next logs in, as \"in 25 minutes\" (its hourly visit, sooner when research finishes, "
+                       "the scan's return, or the end of a pause), from its state file. Logged in while it is in "
                        "the star; empty while the service is down or idle.")
     d.next_line(3)
 
     d.row("Home star, live")
     d.html("Home star viewer", VIEWER, 0, 24, 18,
-           description="The home star viewer (viewer.argus.localhost): the star as the watcher sees it, "
+           description="The home star viewer (viewer.argus.localhost): the star as the pilot sees it, "
                        "live while it is in the star, otherwise as last seen. It needs that server running on this Mac.")
     d.next_line(18)
 
@@ -434,7 +434,7 @@ def build():
            description="The scan counter's brake: the level 1 artifact kept aboard a transport, to park on a planet, whose shipment timer "
                        "then skips its rolls. MISSING: it is on no ship, holder or research slot in the home star; bring one back from the "
                        "alt. AT THE RESEARCH STATION: its transport is docked there, and the station takes it into the first free slot, "
-                       "or it is in a slot already, to be researched in its turn; take it back out before then. The watcher collects no "
+                       "or it is in a slot already, to be researched in its turn; take it back out before then. The pilot collects no "
                        "research while its transport is docked there.")
     d.stat("Speed up: strategic Miner", [("hades_strategic_miner", "")], 6, 6, h=3, mappings=SPEED_UP, color_mode="background", no_value="no data",
            description="The scan counter's speed-up: the Miner, since an asteroid sector rolls the counter each time its regrowth timer "
@@ -465,7 +465,7 @@ def build():
                        "worked out from the latest plan every 15 s, the cheapest way first: free (started so it finishes there by "
                        "itself, or a running scan left alone); brake (the strategic artifact parked on a planet, or the one parked "
                        "picked up sooner or kept on longer); Miner (kept at work for a while, with --mining yes); a number of crystals "
-                       "for a speed-up (within the watcher's cap of 100); or out of reach. Only what can be paid for counts: needs "
+                       "for a speed-up (within the pilot's cap of 100); or out of reach. Only what can be paid for counts: needs "
                        "credits while the store holds less than the scan's cost before the start, not enough crystals for a speed-up "
                        "dearer than the crystals in store. The brake and the Miner are worked out on a copy of the star after each plan "
                        "and every 30 minutes, and drop out once their firings or fields are gone. Only the planned counter going out of "
@@ -546,7 +546,7 @@ def build():
                            ("hades_watcher_brake_rolls_total", "rolls braked"), ("hades_watcher_brakes_given_up_total", "brakes given up"),
                            ("hades_watcher_scan_speedups_total", "crystal speed-ups"), ("hades_watcher_scan_speedup_crystals_total", "crystals spent")],
            0, 24, h=3, color=TEXT,
-           description="How often the scan counter's levers have been used, counted from the watcher's log: the strategic Miner's programs "
+           description="How often the scan counter's levers have been used, counted from the pilot's log: the strategic Miner's programs "
                        "during scans (speed up) and its stops once the counter needed no more rolls, the strategic artifact's brakes and the rolls they set out to take out (slow down), brakes "
                        "given up, and the scans' crystal speed-ups and the crystals they cost.")
     d.next_line(3)
@@ -565,12 +565,12 @@ def build():
     d.stat("Free slots", [(f'sum({last("hades_research_free_slots")})', "")], 12, 4, color=SERIOUS, description=LAST_SEEN)
     d.stat("Credits waiting to collect", [(f'sum({last("hades_research_ready_credits")})', "")], 16, 4, color=GOOD, description=LAST_SEEN)
     d.stat("All research done", [(f'max({last("hades_research_done_timestamp_seconds")}) * 1000', "")], 20, 4, unit="dateTimeFromNow",
-           description="When the last artifact at the station will be researched, one at a time, as of the last time the watcher saw it.")
+           description="When the last artifact at the station will be researched, one at a time, as of the last time the pilot saw it.")
     d.next_line(4)
     d.series("Research slots", [('sum by (state) (hades_research_artifacts)', "{{state}}"), ("sum(hades_research_free_slots)", "free")],
              0, 8, style="area", stack=True, colours=["under research", "queued", "free"], status={"ready to collect": GOOD}, description="The station's slots over time, stacked: they always add up to its slot count. " + AWAY)
     d.bars("Artifacts by kind", [("hades_research_artifacts_by_kind", "{{state}}: Red Star {{level}} {{module}}")], 8, 8,
-           description="The artifacts at the station now. Empty while the watcher is away.")
+           description="The artifacts at the station now. Empty while the pilot is away.")
     d.series("Research time left", [("hades_research_seconds_left", "current artifact"), ("hades_research_queue_seconds", "whole queue")],
              16, 8, unit="s", step=False, description=AWAY)
     d.next_line(8)
@@ -581,15 +581,15 @@ def build():
                                 ("max by (rule) (hades_forecast_counter)", "forecast: {{rule}}")], 0, 12,
              dashed="forecast: .*", from_zero=False,
              colours=["live", "forecast: full planets roll", "forecast: full planets skip"], status={"last seen, while away": LIMIT},
-             description="Each step is a roll. " + AWAY + " The dashed lines are the full-planet test's forecast (tooling/dev/rolltest): "
-                         "the counter the watcher should see during each test login if the server rolls full planets, and if it skips them. "
+             description="Each step is a roll. " + AWAY + " The dashed lines are the full-planet test's forecast: "
+                         "the counter the pilot should see during each test login if the server rolls full planets, and if it skips them. "
                          "They draw in as each login runs, since points ahead of now cannot be stored.")
     d.series("Rolls by cause (per 5 minutes)", [(per_bucket("hades_watcher_roll_causes_total", "cause"), "{{cause}}")],
              12, 12, style="bars", stack=True, colours=["shipment", "shipment, all full", "asteroid regrowth", "unexplained"],
              description="From the watch-only job's log. 'shipment, all full' is a planet whose sources were all full when its timer fired.")
     d.next_line(8)
     d.series("Rolls per hour", [(per_bucket("hades_watcher_rolls_total"), "rolls")], 0, 12, h=6, style="bars")
-    d.timeline("Watcher in the home star", [("hades_home_live", "watcher")], 12, 12, h=6, mappings=LIVE)
+    d.timeline("Pilot in the home star", [("hades_home_live", "pilot")], 12, 12, h=6, mappings=LIVE)
     d.next_line(6)
 
     d.row("Economy")
@@ -644,7 +644,7 @@ def build():
              description="Stacked: the top of the stack is all the hydrogen in the star's asteroids. " + AWAY)
     d.next_line(8)
     d.bars("Hydrogen per asteroid", [("hades_asteroid_field_hydrogen", "{{field}}, hex {{hex}}")], 0, 8, h=7,
-           description="The fields now. Empty while the watcher is away, since fields come and go.")
+           description="The fields now. Empty while the pilot is away, since fields come and go.")
     d.series("Miner hydrogen aboard", [("hades_miner_hydrogen", "{{miner}}"), ("hades_miner_hold", "{{miner}} hold")], 8, 8, h=7)
     d.timeline("Miner state", [("hades_miner_state_code", "{{miner}}")], 16, 8, h=7, mappings=MINER)
     d.next_line(7)
@@ -666,27 +666,27 @@ def build():
     d.next_line(8)
     d.series("Hit points", [("hades_ship_hp", "{{ship}}"), ("hades_ship_hp_max", "{{ship}} most")], 0, 12, h=7)
     d.bars("Ships in the star", [("hades_home_ships", "{{type}} ({{owner}})")], 12, 12, h=7,
-           description="The ships now. Empty while the watcher is away.")
+           description="The ships now. Empty while the pilot is away.")
     d.next_line(7)
 
     d.row("Buildings and scans")
     d.bars("Building levels", [(last("hades_building_level"), "{{building}}")], 0, 8, description=LAST_SEEN)
     d.timeline("Buildings at work", [("hades_building_working", "{{building}}")], 8, 8, mappings=YES)
     d.bars("Scan progress", [("hades_scan_progress", "hex {{hex}}")], 16, 8, unit="percentunit", maximum=1,
-           description="Each scan in progress now. Empty while the watcher is away or nothing is being scanned.")
+           description="Each scan in progress now. Empty while the pilot is away or nothing is being scanned.")
     d.next_line(8)
     finish = "max by ({by}) (last_over_time((timestamp({metric}) + {metric})[30d:1m])) * 1000"
     d.stat("Scan finishes", [(finish.format(by="hex", metric="hades_scan_seconds_left"), "hex {{hex}}")], 0, 8, h=7, unit="dateTimeFromNow",
-           description="When each scan seen finishes, worked out from its time left, so it stays right while the watcher is away; in the past once done.")
+           description="When each scan seen finishes, worked out from its time left, so it stays right while the pilot is away; in the past once done.")
     d.stat("Construction finishes", [(finish.format(by="building", metric="hades_building_construction_seconds_left"), "{{building}}")],
            8, 8, h=7, unit="dateTimeFromNow",
            description="When each construction or upgrade seen finishes, worked out from its time left; in the past once done.")
     d.bars("Hexes by state", [(last("hades_home_hexes"), "{{state}}")], 16, 8, h=7, description=LAST_SEEN)
     d.next_line(7)
-    d.table("Explored hexes", last("hades_sector_info"), 0, 24, h=8, description="The hexes as the watcher last saw them while in the star.")
+    d.table("Explored hexes", last("hades_sector_info"), 0, 24, h=8, description="The hexes as the pilot last saw them while in the star.")
     d.next_line(8)
 
-    d.row("Watcher")
+    d.row("Pilot")
     d.series("Commands per hour, by outcome", [(per_bucket("hades_watcher_commands_total", "outcome"), "{{outcome}}")], 0, 12, style="bars", stack=True,
              colours=[], status={"ran": GOOD, "skipped": CRITICAL, "not scheduled": SERIOUS})
     d.series("Commands the game ran per hour, by command", [(per_bucket("hades_watcher_command_runs_total", "command"), "{{command}}")],
@@ -723,7 +723,7 @@ def build():
            0, 16, h=12)
     d.bars("Messages withheld or blocked", [("hades_session_withheld_messages", "withheld, {{watcher_job}}"),
                                             ("hades_session_blocked_messages", "blocked, {{watcher_job}}")], 16, 8, h=12,
-           description="Withheld: listed but not written by the recorder (logins and keys). Blocked: dropped by the watcher's allow list.")
+           description="Withheld: listed but not written by the recorder (logins and keys). Blocked: dropped by the pilot's allow list.")
     d.next_line(12)
     return d
 

@@ -1,5 +1,5 @@
 // How the scan job chooses among the finishes a plan reaches (scan::ChooseScan), and how a plan tracks the counter
-// (ScanPlan::ExpectedCounter). No game state: the options are made up (tooling/watcher-tests/ScanChoiceTests.cs).
+// (ScanPlan::ExpectedCounter). No game state: the options are made up.
 #include <doctest.h>
 
 #include "scan_plan.hpp"
@@ -8,7 +8,7 @@
 #pragma clang diagnostic ignored "-Wmissing-designated-field-initializers"
 #pragma clang diagnostic ignored "-Wmissing-field-initializers"
 
-using namespace hades::watcher;
+using namespace hades::pilot;
 using Option = scan::ScanOption;
 
 namespace {

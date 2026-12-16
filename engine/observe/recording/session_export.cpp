@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <fstream>
 
-namespace hades::watcher::session_export {
+namespace hades::pilot::session_export {
 
 namespace {
 
@@ -388,7 +388,7 @@ Json DescribePlayer(Object *player) {
     for (const auto &[index, status] : Entries<int, ModuleStatus>(ModuleInfos.Read<Object *>(tech))) {
         statuses.emplace_back(moduleName(index), status);
     }
-    // OrderBy with the default comparer, which with the watcher's invariant globalization compares ordinally.
+    // OrderBy with the default comparer, which with the pilot's invariant globalization compares ordinally.
     std::stable_sort(statuses.begin(), statuses.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
     Json modules = Json::array();
     for (const auto &[name, status] : statuses) {
@@ -495,4 +495,4 @@ void TryWritePlayer(const std::vector<uint8_t> &plain, const std::string &basePa
     }
 }
 
-}  // namespace hades::watcher::session_export
+}  // namespace hades::pilot::session_export

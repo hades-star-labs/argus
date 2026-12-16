@@ -1,7 +1,7 @@
 // The Miner's saved loadouts (miner_loadout) and the mining job's use of them (mining::PlanMiningLoadouts,
 // PlanRestoredLoadouts), on the scan 7 dry run's login: its Miner wears Mining Boost and Hydrogen Replicator, and
-// Artifact Boost is unlocked. The account had no saved loadouts then, so each test saves the two it needs on the player,
-// as the player would in the game (tooling/watcher-tests/LoadoutTests.cs).
+// Artifact Boost is unlocked. The account had no saved loadouts then, so each test saves the two it needs on the
+// player, as the player would in the game.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -16,11 +16,11 @@
 #include <random>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace miner_loadout = hades::watcher::miner_loadout;
-namespace mining = hades::watcher::mining;
+namespace objects = hades::pilot::objects;
+namespace miner_loadout = hades::pilot::miner_loadout;
+namespace mining = hades::pilot::mining;
 using game::Object;
-using Step = hades::watcher::miner_loadout::Step;
+using Step = hades::pilot::miner_loadout::Step;
 
 namespace {
 
@@ -37,7 +37,7 @@ const game::ClassName LogicPlanet{"Logic", "Logic", "LogicPlanet"};
 const game::ClassName Waypoint{"Logic", "Logic", "LogicSetStaticObjectWaypointCommand"};
 const game::MethodName FuelToNewWaypoint{Waypoint, "GetFuelCostFP3_FromEndOfRouteToNewWaypoint", 5};
 const game::MethodName NewWaypoint{Waypoint, ".ctor", 3};
-const game::FieldName PlayerIdField{watcher::names::LogicCommand, "m_playerId"};
+const game::FieldName PlayerIdField{pilot::names::LogicCommand, "m_playerId"};
 
 // A new state folder, removed when the test ends (LoadoutTests.Dispose).
 struct State {

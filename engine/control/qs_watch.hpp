@@ -1,7 +1,6 @@
-// The service's Quantum Star watch (docs/llm/active/plan-qs-metrics.md): a watch-only login that opens the
-// corporation's Quantum Star and stays, writing the star's document (qs_view) to <out>/live/qs.json every minute and
-// keeping a running copy of the star's log per flare-up in <out>/qs/, since the game keeps only the last 400 entries.
-// New code of the C++ watcher, with no C# counterpart.
+// The service's Quantum Star watch: a watch-only login that opens the corporation's Quantum Star and stays, writing the
+// star's document (qs_view) to <out>/live/qs.json every minute and keeping a running copy of the star's log per
+// flare-up in <out>/qs/, since the game keeps only the last 400 entries.
 #pragma once
 
 #include "callbacks.hpp"
@@ -11,7 +10,7 @@
 #include <optional>
 #include <string>
 
-namespace hades::watcher::qs_watch {
+namespace hades::pilot::qs_watch {
 
 struct Ended {
     // The reason the connection was lost, if it was.
@@ -41,4 +40,4 @@ service::Json MergeLog(const service::Json &kept, const service::Json &log);
 // The flare-up a document belongs to, as the UTC hour nearest its end (yyyymmdd-hh), or none between flare-ups.
 std::optional<std::string> FlareKey(const service::Json &document, utc::Time now);
 
-}  // namespace hades::watcher::qs_watch
+}  // namespace hades::pilot::qs_watch

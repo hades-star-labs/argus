@@ -1,5 +1,5 @@
-// The bridge's own diagnostics on the NativeAOT build (suite "aot diagnostics", run on request: watcher-cpp.sh
-// test-aot <version> --test-suite='aot diagnostics'), beside the unchanged tests.
+// The bridge's own diagnostics on the NativeAOT build (suite "aot diagnostics", run on request: tests/run.sh <version>
+// --test-suite='aot diagnostics'), beside the unchanged tests.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -20,23 +20,23 @@ using namespace hades;
 
 TEST_SUITE("aot diagnostics" * doctest::skip()) {
 
-// The watcher's own forecast of the Miner's rolls, as mining_duty_tests' TheForecastRolls... asks it, printed whole
-// (a count and a checksum), to compare one run with collections held off against one with the collector as it is:
-// equal, the forecast keeps nothing the collector moves.
+// The pilot's own forecast of the Miner's rolls, as mining_duty_tests' TheForecastRolls... asks it, printed whole (a
+// count and a checksum), to compare one run with collections held off against one with the collector as it is: equal,
+// the forecast keeps nothing the collector moves.
 TEST_CASE("TheWatchersForecastAlone") {
     constexpr int Tps = test::TicksPerSecond;
     auto login = test::Load(test::IdleMiner);
-    auto forecast = watcher::scan::ForecastRolls(login.system, 36 * 3600 * Tps, login.player);
+    auto forecast = pilot::scan::ForecastRolls(login.system, 36 * 3600 * Tps, login.player);
     uint64_t sum = std::accumulate(forecast.begin(), forecast.end(), uint64_t{0},
                                    [](uint64_t a, int b) { return a * 1000003 + (uint64_t)b; });
     MESSAGE("forecast: " << forecast.size() << " rolls, checksum " << sum);
 }
 
-// Whether the watcher's own thread may touch game memory in native mode (outside game::Entered) while another thread
-// allocates, and whether an address in its local variables stays good then. A second thread makes strings without
-// pause (collections, compactions); this thread makes its own string, keeps its address in a local only, and reads
-// the string's MethodTable and characters back directly, in native mode or inside Entered. Counts the reads that
-// came back wrong (the object moved or was collected under the address). Run with a small first generation
+// Whether the pilot's own thread may touch game memory in native mode (outside game::Entered) while another thread
+// allocates, and whether an address in its local variables stays good then. A second thread makes strings without pause
+// (collections, compactions); this thread makes its own string, keeps its address in a local only, and reads the
+// string's MethodTable and characters back directly, in native mode or inside Entered. Counts the reads that came back
+// wrong (the object moved or was collected under the address). Run with a small first generation
 // (DOTNET_GCgen0size=0x100000).
 namespace {
 struct Churn {
@@ -75,7 +75,7 @@ Outcome LocalsUnderChurn(bool managed, int rounds) {
     int wrong = 0, reads = 0, moved = 0;
     Churn churn;
     for (int r = 0; r < rounds; r++) {
-        std::string text = "the watcher's own string number " + std::to_string(r);
+        std::string text = "the pilot's own string number " + std::to_string(r);
         std::u16string expected(text.begin(), text.end());
         game::Ref witness(game::NewString("witness"));
         uintptr_t witnessAt = (uintptr_t)witness.Get();

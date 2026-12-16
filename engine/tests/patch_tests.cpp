@@ -1,7 +1,7 @@
-// The watcher's hooks on the game's own methods where the game itself calls them, as in a live login
-// (tooling/watcher-tests/PatchTests.cs): in the client's message handlers, its update and a star's tick, and on the
-// client's connection and receive threads. Each hook is installed by the watcher's own Install, as its jobs do, and
-// stays for the rest of the run; it acts only while a job has begun (home_live::Begin, tap::Begin).
+// The pilot's hooks on the game's own methods where the game itself calls them, as in a live login: in the client's
+// message handlers, its update and a star's tick, and on the client's connection and receive threads. Each hook is
+// installed by the pilot's own Install, as its jobs do, and stays for the rest of the run; it acts only while a job has
+// begun (home_live::Begin, tap::Begin).
 #include <doctest.h>
 
 #include "callbacks.hpp"
@@ -32,10 +32,10 @@
 namespace {
 
 namespace game = hades::game;
-namespace names = hades::watcher::names;
-namespace messages = hades::watcher::messages;
-namespace tap = hades::watcher::tap;
-namespace program = hades::watcher::program;
+namespace names = hades::pilot::names;
+namespace messages = hades::pilot::messages;
+namespace tap = hades::pilot::tap;
+namespace program = hades::pilot::program;
 namespace test = hades::test;
 namespace fs = std::filesystem;
 using namespace std::chrono_literals;
@@ -178,14 +178,13 @@ std::function<bool(const std::string &)> Contains(std::string part) {
 
 }  // namespace
 
-// The client connects, by its own connection thread, to a listener on this machine in place of the game's server.
-// What it sends goes through the allow list on that thread: the handshake and a keepalive pass, a new account's
-// request is dropped. What the listener sends back is decrypted on the client's receive thread and recorded, then
-// handled by the client's own handlers: a failed social login, which calls the watcher's callback given to
-// ConnectToGameServer, then the server turning the client away, which the client answers by trying the next server,
-// and the watcher ends the connection there instead. Past the handshake the connection takes a key made here, as the
-// client does from the server's answer, so the listener reads and writes the client's messages without the client's
-// startup key.
+// The client connects, by its own connection thread, to a listener on this machine in place of the game's server. What
+// it sends goes through the allow list on that thread: the handshake and a keepalive pass, a new account's request is
+// dropped. What the listener sends back is decrypted on the client's receive thread and recorded, then handled by the
+// client's own handlers: a failed social login, which calls the pilot's callback given to ConnectToGameServer, then the
+// server turning the client away, which the client answers by trying the next server, and the pilot ends the connection
+// there instead. Past the handshake the connection takes a key made here, as the client does from the server's answer,
+// so the listener reads and writes the client's messages without the client's startup key.
 TEST_CASE("TheClientsOwnSendsAndReceivesGoThroughTheTap") {
     if (!test::Available(test::MineVisit)) return;
     auto login = test::Load(test::MineVisit);
@@ -193,10 +192,10 @@ TEST_CASE("TheClientsOwnSendsAndReceivesGoThroughTheTap") {
     fs::path folder = fs::temp_directory_path() / ("patches-" + RandomGuid());
     fs::create_directories(folder);
     game::Handle savedCallbacks(names::CallbacksInstance.Read<game::Object *>(nullptr));
-    hades::watcher::Callbacks callbacks(folder.string());
+    hades::pilot::Callbacks callbacks(folder.string());
     ConnectionManager.Initialise();
     game::Handle savedHostnames(Hostnames.Read<game::Object *>(nullptr));
-    hades::watcher::Session session((folder / "session").string());
+    hades::pilot::Session session((folder / "session").string());
     tap::Install(tap::WatchTypes());
     std::atomic<bool> socialLoginFailed{false};
     {
@@ -248,10 +247,10 @@ TEST_CASE("TheClientsOwnSendsAndReceivesGoThroughTheTap") {
             Send(app, NewMessage(messages::KeepAlive));
             CHECK(messages::TypeOf(decrypt(listener.ReadFrame())) == messages::KeepAlive.Type());
 
-            listener.WriteFrame(encrypt(hades::watcher::messages::Pack(NewMessage(messages::SocialLoginFailed))));
+            listener.WriteFrame(encrypt(hades::pilot::messages::Pack(NewMessage(messages::SocialLoginFailed))));
             game::Object *disconnect = NewMessage(messages::DisconnectForReason);
             DisconnectReason.Write(disconnect, 5);
-            listener.WriteFrame(encrypt(hades::watcher::messages::Pack(disconnect)));
+            listener.WriteFrame(encrypt(hades::pilot::messages::Pack(disconnect)));
             auto started = std::chrono::steady_clock::now();
             while (!callbacks.LostReason() && std::chrono::steady_clock::now() - started < Wait) {
                 game::Invoke([&] { Update.As<void>()[app](0.02f); });
@@ -288,11 +287,11 @@ TEST_CASE("TheClientsFastForwardAndTicksReachTheLiveView") {
     fs::path folder = fs::temp_directory_path() / ("patches-" + RandomGuid());
     fs::path session = folder / "session";
     fs::create_directories(session);
-    hades::watcher::home_live::Install();
-    hades::watcher::fast_forward::Install();
-    hades::watcher::home_live::Begin(first.app, folder.string(), "patch tests", session.string());
+    hades::pilot::home_live::Install();
+    hades::pilot::fast_forward::Install();
+    hades::pilot::home_live::Begin(first.app, folder.string(), "patch tests", session.string());
     struct EndLive {
-        ~EndLive() { hades::watcher::home_live::End(); }
+        ~EndLive() { hades::pilot::home_live::End(); }
     } endLive;
     auto login = test::Load(test::AfterAnHourAway);
     CHECK(login.app == first.app);
@@ -305,28 +304,28 @@ TEST_CASE("TheClientsFastForwardAndTicksReachTheLiveView") {
         }
     }
     REQUIRE(written.size() == 1);
-    auto timeline = hades::watcher::service::Json::parse(test::Gunzip(written[0]));
+    auto timeline = hades::pilot::service::Json::parse(test::Gunzip(written[0]));
     CHECK(timeline.at("seconds") == 3989);
     CHECK_MESSAGE(timeline.at("steps").get<int>() > 0, "the fast-forward's steps were seen");
-    CHECK(hades::watcher::home_star::Counter(login.system) == timeline.at("states").back().at("home").at("counter"));
+    CHECK(hades::pilot::home_star::Counter(login.system) == timeline.at("states").back().at("home").at("counter"));
 
     // The server's checkpoint, which lets the client tick a second on.
     int subtick = names::CurrentSubtick(login.system);
     test::AcknowledgedCheckpoint.Write(login.app, subtick + test::TicksPerSecond);
     game::Invoke([&] { Update.As<void>()[login.app](1.0f); });
     CHECK_MESSAGE(names::CurrentSubtick(login.system) > subtick, "the client's update ticked the star");
-    hades::watcher::home_live::Flush();
+    hades::pilot::home_live::Flush();
     CHECK_MESSAGE(fs::exists(folder / "live" / "home.json"), "the live view followed the client's ticks");
 }
 
-// At a tick the game runs a command the watcher sent, and later tells the player something (a Miner needing orders,
+// At a tick the game runs a command the pilot sent, and later tells the player something (a Miner needing orders,
 // hydrogen full, a shipment); outcomes logs both.
 TEST_CASE("TheGamesOwnTicksRunCommandsAndSendNoticesToOutcomes") {
-    namespace log = hades::watcher::log;
+    namespace log = hades::pilot::log;
     REQUIRE(test::Available(test::MineVisit));
     auto login = test::Load(test::MineVisit);
-    hades::watcher::outcomes::Install();
-    auto plans = hades::watcher::mining::PlanMining(login.system, login.player);
+    hades::pilot::outcomes::Install();
+    auto plans = hades::pilot::mining::PlanMining(login.system, login.player);
     REQUIRE(!plans.empty());
     auto [miner, sectors] = plans.front();
     int lines = log::Count();
@@ -340,7 +339,7 @@ TEST_CASE("TheGamesOwnTicksRunCommandsAndSendNoticesToOutcomes") {
     static const game::ClassName SetMinerProgram{"Logic", "Logic", "LogicCommandSetMinerProgram"};
     static const game::MethodName NewSetMinerProgram{SetMinerProgram, ".ctor", 2};
     game::Handle program(SetMinerProgram.Get().CreateNewInstance());
-    game::Run<void>(NewSetMinerProgram, program.Get(), miner, hades::watcher::objects::NewIntList(cells));
+    game::Run<void>(NewSetMinerProgram, program.Get(), miner, hades::pilot::objects::NewIntList(cells));
     REQUIRE_MESSAGE(test::Sender(login.system, login.player)(program.Get()), "the game accepts the program");
     int seen = lines;
     test::Play(login.system, 6 * 3600, [](double) {}, [&] {

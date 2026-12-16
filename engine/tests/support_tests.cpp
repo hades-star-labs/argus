@@ -1,6 +1,5 @@
 // The pieces around the jobs: the plan lines a dry run prints (which scripts match), the background shipment planner,
-// the copy of the data tables kept with the recordings, and the game's text for a refusal
-// (tooling/watcher-tests/SupportTests.cs).
+// the copy of the data tables kept with the recordings, and the game's text for a refusal.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -22,8 +21,8 @@
 
 using namespace hades;
 namespace fs = std::filesystem;
-namespace scan = hades::watcher::scan;
-namespace home_star = hades::watcher::home_star;
+namespace scan = hades::pilot::scan;
+namespace home_star = hades::pilot::home_star;
 
 namespace {
 
@@ -63,14 +62,14 @@ TEST_CASE("BackgroundPlanGivesTheSamePlanAsPlanningDirectly") {
     auto login = test::Load(test::MineVisit);
     test::CapturedLog log;
     game::Handle directCopy(home_star::Copy(login.system));
-    auto direct = watcher::shipment_plan::Plan(directCopy.Get(), test::PlayerId(login.player));
-    auto background = watcher::plan_background::PlanInBackground(home_star::Copy(login.system), test::PlayerId(login.player));
+    auto direct = pilot::shipment_plan::Plan(directCopy.Get(), test::PlayerId(login.player));
+    auto background = pilot::plan_background::PlanInBackground(home_star::Copy(login.system), test::PlayerId(login.player));
     auto started = std::chrono::steady_clock::now();
     while (!background->Completed() && std::chrono::steady_clock::now() - started < std::chrono::minutes(2)) {
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     REQUIRE(background->Completed());
-    REQUIRE(background->Now() == watcher::plan_background::Task::State::Done);
+    REQUIRE(background->Now() == pilot::plan_background::Task::State::Done);
     CHECK(direct.FuelFP3 == background->Result.FuelFP3);
     CHECK(direct.Delivered == background->Result.Delivered);
     CHECK(!log.Contains("LOCAL:"));
@@ -81,7 +80,7 @@ TEST_CASE("AStoppedBackgroundPlanEndsCancelledWithoutPlanningFewer") {
     auto login = test::Load(test::MineVisit);
     test::CapturedLog log;
     auto cancel = std::make_shared<std::atomic<int>>(1);
-    auto background = watcher::plan_background::PlanInBackground(home_star::Copy(login.system),
+    auto background = pilot::plan_background::PlanInBackground(home_star::Copy(login.system),
                                                                   test::PlayerId(login.player), std::nullopt, cancel);
     auto started = std::chrono::steady_clock::now();
     while (!background->Completed() && std::chrono::steady_clock::now() - started < std::chrono::minutes(1)) {
@@ -98,12 +97,12 @@ TEST_CASE("TablesAreKeptOnceUnderTheirChecksum") {
     fs::path state = root / "state", recordings = root / "recordings";
     fs::create_directories(state / "csv");
     std::ofstream(state / "csv" / "globals.csv") << "Name,Value\n";
-    std::string folder = watcher::program::parts::KeepTables(state.string(), recordings.string());
+    std::string folder = pilot::program::parts::KeepTables(state.string(), recordings.string());
     CHECK(std::regex_match(folder, std::regex("^tables/[0-9a-f]{32}$")));
     fs::path kept = recordings / folder / "csv" / "globals.csv";
     CHECK(fs::exists(kept));
     std::ofstream(state / "csv" / "globals.csv", std::ios::trunc) << "changed\n";
-    CHECK(watcher::program::parts::KeepTables(state.string(), recordings.string()) == folder);
+    CHECK(pilot::program::parts::KeepTables(state.string(), recordings.string()) == folder);
     CHECK(ReadAll(kept) == "Name,Value\n");
     CHECK(!fs::exists(recordings / folder / "csv.partial"));
     fs::remove_all(root);
@@ -111,6 +110,6 @@ TEST_CASE("TablesAreKeptOnceUnderTheirChecksum") {
 
 TEST_CASE("RefusalsReadInTheGamesWordsWithTheirId") {
     test::Load(test::Scan6);
-    CHECK(watcher::outcomes::Text("TID_CMD_FAILED_SS") == "Star System Command Failed (TID_CMD_FAILED_SS)");
-    CHECK(watcher::outcomes::Text("TID_NOT_A_REAL_ID") == "TID_NOT_A_REAL_ID");
+    CHECK(pilot::outcomes::Text("TID_CMD_FAILED_SS") == "Star System Command Failed (TID_CMD_FAILED_SS)");
+    CHECK(pilot::outcomes::Text("TID_NOT_A_REAL_ID") == "TID_NOT_A_REAL_ID");
 }

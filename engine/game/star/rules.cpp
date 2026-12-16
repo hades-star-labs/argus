@@ -8,7 +8,7 @@
 #include <fstream>
 #include <stdexcept>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 namespace {
 
@@ -406,8 +406,8 @@ std::optional<Move> For(Object *ship, Object *destination) {
             }
         }
     }
-    // The client sends no move whose straight leg crosses a hex no one has explored, and none the game's own ship
-    // check refuses. A flagship's move is a different command, which the watcher never sends.
+    // The client sends no move whose straight leg crosses a hex no one has explored, and none the game's own ship check
+    // refuses. A flagship's move is a different command, which the pilot never sends.
     bool validate = CValidateRouteES.Read<bool>(globals);
     if (!path && validate) {
         Vector2 origin = last ? FinalPosition(*last)
@@ -473,4 +473,4 @@ std::optional<game::Refs> AcceleratedPath(Object *system, Object *start, Object 
 
 }  // namespace lane_route
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

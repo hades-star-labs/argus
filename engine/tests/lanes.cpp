@@ -11,8 +11,8 @@
 
 namespace hades::test {
 
-namespace objects = watcher::objects;
-namespace warp_lanes = watcher::warp_lanes;
+namespace objects = pilot::objects;
+namespace warp_lanes = pilot::warp_lanes;
 
 namespace {
 const game::ClassName LogicGlobals{"Logic", "Logic", "LogicGlobals"};
@@ -26,7 +26,7 @@ const game::MethodName FinishConstructionNow{LogicSpaceBuilding, "FinishConstruc
 const game::ClassName LogicGameObject{"Logic", "Logic", "LogicGameObject"};
 const game::MethodName SetPosition{LogicGameObject, "SetPosition", 1};
 const game::FieldName Owner{LogicGameObject, "OwnerPlayerId"};
-const game::MethodName AddStaticObject{watcher::names::LogicSolarSystem, "AddStaticObject", 2};
+const game::MethodName AddStaticObject{pilot::names::LogicSolarSystem, "AddStaticObject", 2};
 const game::ClassName LinkHubs{"Logic", "Logic", "LogicCommandLinkWarpGateHubs"};
 const game::MethodName NewLinkHubs{LinkHubs, ".ctor", 2};
 const game::ClassName LogicWarpLaneComponent{"Logic", "Logic", "LogicWarpLaneComponent"};

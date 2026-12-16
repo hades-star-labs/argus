@@ -1,4 +1,4 @@
-// UTC times as the C# watcher keeps them: .NET's DateTime, to its 100 ns tick, written and read in the form
+// UTC times as the C# version keeps them: .NET's DateTime, to its 100 ns tick, written and read in the form
 // System.Text.Json uses ("2026-11-30T06:59:34.6647905Z", the fraction's trailing zeros dropped), so the files and
 // answers the C# service wrote and its clients read carry over unchanged.
 #pragma once
@@ -8,7 +8,7 @@
 #include <optional>
 #include <string>
 
-namespace hades::watcher::utc {
+namespace hades::pilot::utc {
 
 using Ticks = std::chrono::duration<int64_t, std::ratio<1, 10'000'000>>;
 using Time = std::chrono::sys_time<Ticks>;
@@ -36,4 +36,4 @@ Time FromUnixMilliseconds(int64_t ms);
 // DateTime.AddSeconds: the whole seconds, then the fraction's ticks rounded toward zero, as .NET 7 and later add them.
 Time AddSeconds(Time time, double seconds);
 
-}  // namespace hades::watcher::utc
+}  // namespace hades::pilot::utc

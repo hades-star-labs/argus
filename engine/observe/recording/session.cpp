@@ -9,7 +9,7 @@
 #include <cstring>
 #include <filesystem>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 const std::set<int> &Session::WithheldTypes() {
     using namespace messages;
@@ -80,4 +80,4 @@ int Session::Count() {
     return count_;
 }
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

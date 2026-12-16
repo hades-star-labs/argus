@@ -1,9 +1,9 @@
-// What the replay viewer (capture/viewer) draws, sampled from a star as it ticks (tooling/capture/Replay.cs, the
-// members the watcher uses): the hex map and static objects once, the ship spawners as they come and go, then a frame
-// every FrameTicks ticks holding each ship and rocket in flight, and an event log of the rockets' ends. Owners are
-// written as indexes into the players list, because player IDs are 64-bit and lose precision as JavaScript numbers.
-// The capture tool and the harness keep the C# recorder, with the members for rebuilt and simulated runs (commands,
-// losses, notes, marks and rewinds), which the watcher does not use.
+// What the replay viewer draws, sampled from a star as it ticks (the members the pilot uses): the hex map and static
+// objects once, the ship spawners as they come and go, then a frame every FrameTicks ticks holding each ship and rocket
+// in flight, and an event log of the rockets' ends. Owners are written as indexes into the players list, because player
+// IDs are 64-bit and lose precision as JavaScript numbers. The capture tool and the harness keep the C# recorder, with
+// the members for rebuilt and simulated runs (commands, losses, notes, marks and rewinds), which the pilot does not
+// use.
 #pragma once
 
 #include "game.hpp"
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::replay {
+namespace hades::pilot::replay {
 
 using game::Object;
 using service::Json;
@@ -120,4 +120,4 @@ private:
     std::optional<std::pair<double, double>> flareup_;
 };
 
-}  // namespace hades::watcher::replay
+}  // namespace hades::pilot::replay

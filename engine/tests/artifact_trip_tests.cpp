@@ -1,7 +1,6 @@
-// Artifacts taken to the research station (artifact_trip, flown by ShipmentDuty), and what an artifact left on a
-// planet does to the star's counter, on copies of scan 7's evening dry run (16 November 2026): the research station
-// full, both transports docked there each carrying one artifact, its credit storage full
-// (tooling/watcher-tests/ArtifactTripTests.cs).
+// Artifacts taken to the research station (artifact_trip, flown by ShipmentDuty), and what an artifact left on a planet
+// does to the star's counter, on copies of scan 7's evening dry run (16 November 2026): the research station full, both
+// transports docked there each carrying one artifact, its credit storage full.
 #include <doctest.h>
 
 #include "artifact_trip.hpp"
@@ -23,17 +22,17 @@
 #include <thread>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace home_star = hades::watcher::home_star;
-namespace shipment_plan = hades::watcher::shipment_plan;
-namespace shipment_drone = hades::watcher::shipment_drone;
-namespace artifact_trip = hades::watcher::artifact_trip;
-namespace strategic_artifact = hades::watcher::strategic_artifact;
-namespace miner_loadout = hades::watcher::miner_loadout;
-namespace scan = hades::watcher::scan;
-namespace utc = hades::watcher::utc;
-using hades::watcher::ShipmentDuty;
-using hades::watcher::ShipmentRun;
+namespace objects = hades::pilot::objects;
+namespace home_star = hades::pilot::home_star;
+namespace shipment_plan = hades::pilot::shipment_plan;
+namespace shipment_drone = hades::pilot::shipment_drone;
+namespace artifact_trip = hades::pilot::artifact_trip;
+namespace strategic_artifact = hades::pilot::strategic_artifact;
+namespace miner_loadout = hades::pilot::miner_loadout;
+namespace scan = hades::pilot::scan;
+namespace utc = hades::pilot::utc;
+using hades::pilot::ShipmentDuty;
+using hades::pilot::ShipmentRun;
 using game::Object;
 
 namespace {
@@ -45,7 +44,7 @@ const game::ClassName WaypointCommand{"Logic", "Logic", "LogicSetStaticObjectWay
 const game::MethodName NewWaypoint{WaypointCommand, ".ctor", 3};
 const game::MethodName FuelFromEndOfRoute{WaypointCommand, "GetFuelCostFP3_FromEndOfRouteToNewWaypoint", 5};
 const game::FieldName WaypointFleet{WaypointCommand, "m_fleetId"};
-const game::FieldName CommandPlayerId{watcher::names::LogicCommand, "m_playerId"};
+const game::FieldName CommandPlayerId{pilot::names::LogicCommand, "m_playerId"};
 const game::ClassName LoadJob{"Logic", "Logic", "LogicLoadJobOnFleetCommand"};
 const game::MethodName NewLoad{LoadJob, ".ctor", 2};
 const game::FieldName LoadUids{LoadJob, "m_jobUids"};
@@ -300,8 +299,8 @@ TEST_CASE("ATransportCarryingTheStrategicArtifactNeverGoesToTheStation") {
     NoProblems(log);
 }
 
-// A level 1 artifact on a planet with no brake under way is gathered onto the block ship (the user's request of 20
-// November 2026), never taken to the research station, though a slot is free there.
+// A level 1 artifact on a planet with no brake under way is gathered onto the block ship, never taken to the research
+// station, though a slot is free there.
 TEST_CASE("ALevelOneArtifactOnAPlanetIsGatheredOntoTheBlockShip") {
     test::CapturedLog log;
     auto copy = CopyOf(test::Scan7Evening);
@@ -352,7 +351,7 @@ TEST_CASE("ABrakesParkedArtifactIsLeftWhereItIs") {
     NoProblems(log);
 }
 
-// The technique the user asked to keep (17 November 2026): a planet holding an artifact makes no shipments, and its
+// A technique of the game: a planet holding an artifact makes no shipments, and its
 // shipment timer then skips its roll of the counter. Over one shipment period the parked star rolls once less than the
 // same star without the artifact moved.
 TEST_CASE("AnArtifactOnAPlanetSkipsThatPlanetsCounterRoll") {

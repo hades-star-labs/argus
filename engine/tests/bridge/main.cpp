@@ -1,10 +1,10 @@
-// The C++ watcher's tests on the game's NativeAOT build: tests/*.cpp as they are, built against layer-aot through the
-// bridge (tests-aot/bridge.hpp ahead of each, bridge.cpp calling the tests' overrides). The runtime starts
-// once, from the library and name index at HADES_AOT (default /aot: libHs.App.Android.so, names.tsv), with the game's
-// cryptography on OpenSSL as the watcher has it (watcher-aot/crypto.cpp: the client's constructor hashes its tables).
+// The pilot's tests on the game's NativeAOT build: tests/*.cpp as they are, built on the runtime through the bridge
+// (bridge.hpp ahead of each, bridge.cpp calling the tests' overrides). The runtime starts once, from the
+// library and name index at HADES_AOT (default /aot: libHs.App.Android.so, names.tsv), with the game's cryptography on
+// OpenSSL as the pilot has it (crypto.cpp: the client's constructor hashes its tables).
 //
 // A game exception aborts the process on this runtime (layer-aot/game.hpp), so each test's start is printed
-// ("[aot-test] start <n> <name>", n counting from the run's --first) for watcher-cpp.sh test-aot to carry on after it.
+// ("[aot-test] start <n> <name>", n counting from the run's --first) for tests/run.sh to carry on after it.
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest.h>
 
@@ -59,7 +59,7 @@ int main(int argc, char **argv) {
     std::string folder = aot && *aot ? aot : "/aot";
     try {
         hades::game::Start(folder + "/libHs.App.Android.so", folder + "/names.tsv");
-        hades::watcher::crypto::Install();
+        hades::pilot::crypto::Install();
         hades::bnm_bridge::Install();
     } catch (const std::exception &error) {
         std::fprintf(stderr, "the runtime did not start: %s\n", error.what());

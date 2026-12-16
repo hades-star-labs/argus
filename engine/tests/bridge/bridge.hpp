@@ -1,11 +1,11 @@
 // The bridge between the tests (tests/, unchanged) and the NativeAOT build: included ahead of every test file in the
-// NativeAOT tests' build (`make aot-tests`), it gives the BNM names the tests use their meaning on layer-aot, so the
+// NativeAOT tests' build, it gives the BNM names the tests use their meaning on the runtime, so the
 // tests run as they are on the new build until they are moved to it (then this goes).
 //   - BNM::Class is the layer's own Class, which answers BNM's calls with the build's own MethodTables and code;
 //   - a class "made through BNM" (BNM_CustomClass) is its base class: an object of it is a plain one of the base. Its
 //     static methods are their own code, for NewDelegate (myInfo). Its overrides are kept by name and called by
 //     bridge.cpp at the points the game would call them on IL2CPP: here the compiler inlined every call of
-//     LogicCallbacks' methods (watcher-aot/callbacks_aot.cpp), so the game calls no override itself.
+//     LogicCallbacks' methods (callbacks_aot.cpp), so the game calls no override itself.
 #pragma once
 
 #include "game.hpp"

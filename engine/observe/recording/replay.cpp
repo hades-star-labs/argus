@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace hades::watcher::replay {
+namespace hades::pilot::replay {
 
 namespace {
 
@@ -1063,4 +1063,4 @@ Json Recorder::ToJson(int64_t starId) const {
             {"rocketPaths", paths}};
 }
 
-}  // namespace hades::watcher::replay
+}  // namespace hades::pilot::replay

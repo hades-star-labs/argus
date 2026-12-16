@@ -1,7 +1,7 @@
 // `mine --state <folder> --out <folder> [--every <minutes>] [--jitter <minutes>] [--mining yes|no] [--shipments yes|no]
-// [--once yes] [--dry-run yes]`: keeps the watching account's Miners mining its home star, as a player who looks in now
-// and then does (tooling/watcher/MineJob.cs). Root CLAUDE.md rule 8 allows the watcher actions that only affect that
-// home star; the allow list admits only the commands this sends (tap::MineCommands).
+// [--once yes] [--dry-run yes]`: keeps the home account's Miners mining its home star, as a player who looks in now and
+// then does. The pilot may only take actions that only affect that home star; the allow list admits only the commands
+// this sends (tap::MineCommands).
 //
 // The game mines by itself once given a program (LogicMiningComponent): the Miner works through its program's sectors
 // in order, takes its hold to the nearest planet when it is full or an asteroid field runs dry, and goes back, until
@@ -50,7 +50,7 @@
 #include <random>
 #include <thread>
 
-namespace hades::watcher::program::parts {
+namespace hades::pilot::program::parts {
 
 namespace {
 
@@ -457,4 +457,4 @@ int Mine(const std::string &state, const std::string &outFolder, int everyMinute
     return 0;
 }
 
-}  // namespace hades::watcher::program::parts
+}  // namespace hades::pilot::program::parts

@@ -1,4 +1,4 @@
-// Numbers written as .NET writes them (watcher/dotnet_format.cpp). Each expectation was measured in .NET 10
+// Numbers written as .NET writes them. Each expectation was measured in .NET 10
 // (mcr.microsoft.com/dotnet/sdk:10.0.402-noble, invariant culture) on 15 December 2026.
 #include <doctest.h>
 
@@ -6,8 +6,8 @@
 
 #include <string>
 
-using hades::watcher::dotnet::Format;
-using hades::watcher::dotnet::Whole;
+using hades::pilot::dotnet::Format;
+using hades::pilot::dotnet::Whole;
 
 TEST_CASE("Numbers are written as .NET's custom formats write them") {
     struct Case {

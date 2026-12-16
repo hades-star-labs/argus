@@ -19,7 +19,7 @@
 #include <memory>
 #include <mutex>
 
-namespace hades::watcher::home_live {
+namespace hades::pilot::home_live {
 
 namespace {
 
@@ -37,7 +37,7 @@ const game::FieldName PlayerName{names::LogicPlayer, "Name"};
 
 std::mutex statusLock;
 std::deque<std::string> status;
-// The rest is used on the thread running the client's update and the watcher's loop.
+// The rest is used on the thread running the client's update and the pilot's loop.
 std::recursive_mutex lock;
 game::Handle app;
 std::string file;
@@ -57,7 +57,7 @@ std::optional<scan_preview::Planned> plannedScan;
 using TickCode = void (*)(Object *, const game::MethodInfo *);
 TickCode originalTick;
 
-// The live view must never stop the watcher: the first failure is logged and the view stops for this run.
+// The live view must never stop the pilot: the first failure is logged and the view stops for this run.
 void Guarded(const std::function<void()> &action) {
     if (failed) return;
     try {
@@ -230,4 +230,4 @@ std::optional<scan_preview::Planned> PlannedScan() {
     return plannedScan;
 }
 
-}  // namespace hades::watcher::home_live
+}  // namespace hades::pilot::home_live

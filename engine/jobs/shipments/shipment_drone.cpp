@@ -8,7 +8,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace hades::watcher::shipment_drone {
+namespace hades::pilot::shipment_drone {
 
 namespace {
 
@@ -337,4 +337,4 @@ int Payout(Object *carrier, Object *player, const game::Refs &work) {
     return total;
 }
 
-}  // namespace hades::watcher::shipment_drone
+}  // namespace hades::pilot::shipment_drone

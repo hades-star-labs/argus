@@ -5,7 +5,7 @@
 
 #include <stdexcept>
 
-namespace hades::watcher::objects {
+namespace hades::pilot::objects {
 
 const game::ClassName LogicGameObject{"Logic", "Logic", "LogicGameObject"};
 const game::ClassName LogicStaticObject{"Logic", "Logic", "LogicStaticObject"};
@@ -292,4 +292,4 @@ std::optional<std::string> NameOfData(Object *data) {
     return game::Text(name);
 }
 
-}  // namespace hades::watcher::objects
+}  // namespace hades::pilot::objects

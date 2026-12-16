@@ -1,5 +1,5 @@
 // Moves made as the game's client makes them (lane_route): through the active warp lanes where they make a leg shorter,
-// costed as the server charges the path it is sent (tooling/watcher-tests/LaneRouteTests.cs).
+// costed as the server charges the path it is sent.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -12,13 +12,13 @@
 #include "tap.hpp"
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace lane_route = hades::watcher::lane_route;
-namespace home_star = hades::watcher::home_star;
-namespace shipment_plan = hades::watcher::shipment_plan;
-namespace tap = hades::watcher::tap;
-namespace utc = hades::watcher::utc;
-using hades::watcher::ShipmentRun;
+namespace objects = hades::pilot::objects;
+namespace lane_route = hades::pilot::lane_route;
+namespace home_star = hades::pilot::home_star;
+namespace shipment_plan = hades::pilot::shipment_plan;
+namespace tap = hades::pilot::tap;
+namespace utc = hades::pilot::utc;
+using hades::pilot::ShipmentRun;
 
 namespace {
 
@@ -36,7 +36,7 @@ const game::ClassName LogicWarpLaneComponent{"Logic", "Logic", "LogicWarpLaneCom
 const game::MethodName LaneFastForward{LogicWarpLaneComponent, "FastForwardTime", 1};
 const game::ClassName LogicSector{"Logic", "Logic", "LogicSector"};
 const game::FieldName ExploredByPlayers{LogicSector, "ExploredByPlayers"};
-const game::FieldName PlayerIdField{watcher::names::LogicCommand, "m_playerId"};
+const game::FieldName PlayerIdField{pilot::names::LogicCommand, "m_playerId"};
 
 // Restores the allow list's home star commands when a test ends (LaneRouteTests.Dispose).
 struct SavedTypes {
@@ -131,7 +131,7 @@ TEST_CASE("NoMoveCrossesAnUnexploredHex") {
     auto login = test::Load(test::LanesActive);
     game::Object *system = login.system;
     for (game::Object *item : test::StaticObjects(system)) {
-        if (game::Object *lane = watcher::warp_lanes::Lane(item)) {
+        if (game::Object *lane = pilot::warp_lanes::Lane(item)) {
             game::CallVirtual<void>(lane, LaneFastForward, 17 * 3600);
         }
     }

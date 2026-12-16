@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <stdexcept>
 
-namespace hades::watcher::artifact_trip {
+namespace hades::pilot::artifact_trip {
 
 namespace {
 
@@ -394,4 +394,4 @@ plan::Result Plan(Object *system, int64_t playerId, bool fromHolders, bool whenF
     return result;
 }
 
-}  // namespace hades::watcher::artifact_trip
+}  // namespace hades::pilot::artifact_trip

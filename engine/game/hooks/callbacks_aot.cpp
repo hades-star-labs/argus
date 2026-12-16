@@ -1,9 +1,9 @@
 // The game's callbacks on NativeAOT (callbacks_glue.hpp). The compiler saw every class of the game, so a call such as
 // LogicCallbacks.Instance.onServerConnectionLost(reason) is compiled as "if Instance is a plain LogicCallbacks, the
 // default (nothing); else the front end's UnityCallbacks code, inlined" (66253: 296 such sites; none goes through the
-// vtable, and the defaults are never called). A class of the watcher's own (the layer's NewDerived) is therefore never
+// vtable, and the defaults are never called). A class of the pilot's own (the layer's NewDerived) is therefore never
 // called, and any object but a plain LogicCallbacks runs Unity's front end. So LogicCallbacks.Instance stays a plain
-// LogicCallbacks, and the watcher hooks the game's own methods that make each call, reading what the call would pass:
+// LogicCallbacks, and the pilot hooks the game's own methods that make each call, reading what the call would pass:
 //   onServerConnectionLost  ServerConnectionManager.updateFromMainThread (a connection error), ClientApplication.Update
 //                           (no checkpoint in 30 s; seen one frame later), ClientApplication.TryNextServerIfPossible
 //                           (the final login failure), LogicMessageDisconnectForReasonHandler
@@ -13,9 +13,9 @@
 //   OnWhiteStarSearchStatusRetrieved, SaveCSVFile, OnSimpleInfoReceived  their message handlers
 // Each hook does its part first, then jumps to the game's method (a tail call: no frame of this program stays between
 // the game's frames, which a game exception could not pass). Not reached on NativeAOT: OnCommandFailed,
-// OnShipJumpFailed, debug_logMessage and debug_error, which the watcher only logs.
-// The client library's log (ClientLog.logMessage) calls its provider's log only for the front end's provider class,
-// ClientLogBridge+Provider, else Unity's: the provider is one of those, its log hooked.
+// OnShipJumpFailed, debug_logMessage and debug_error, which the pilot only logs. The client library's log
+// (ClientLog.logMessage) calls its provider's log only for the front end's provider class, ClientLogBridge+Provider,
+// else Unity's: the provider is one of those, its log hooked.
 #include "callbacks_glue.hpp"
 
 #include "game_names.hpp"
@@ -24,7 +24,7 @@
 
 #include <string>
 
-namespace hades::watcher::callbacks_glue {
+namespace hades::pilot::callbacks_glue {
 
 namespace {
 
@@ -242,7 +242,7 @@ game::Object *NewGameCallbacks() {
     return LogicCallbacks.Get().CreateNewObjectParameters();
 }
 
-// The front end's provider class, its log the watcher's (the hook does not go on to the game's).
+// The front end's provider class, its log the pilot's (the hook does not go on to the game's).
 game::Object *NewConsoleLog() {
     static bool hooked = false;
     if (!hooked) {
@@ -259,4 +259,4 @@ ConnectionDelegates NewConnectionDelegates() {
             game::NewDelegate("System.Action`1<System.Int32>", (void *)ConnectedThunk)};
 }
 
-}  // namespace hades::watcher::callbacks_glue
+}  // namespace hades::pilot::callbacks_glue

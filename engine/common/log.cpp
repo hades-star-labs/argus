@@ -9,7 +9,7 @@
 #include <iostream>
 #include <mutex>
 
-namespace hades::watcher::log {
+namespace hades::pilot::log {
 
 namespace {
 
@@ -106,4 +106,4 @@ Quiet::~Quiet() { quiet--; }
 Hold::Hold(std::vector<std::string> &into) : outer_(held) { held = &into; }
 Hold::~Hold() { held = outer_; }
 
-}  // namespace hades::watcher::log
+}  // namespace hades::pilot::log

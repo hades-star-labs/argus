@@ -26,7 +26,7 @@
 #include <sstream>
 #include <tuple>
 
-namespace hades::watcher::scan_preview {
+namespace hades::pilot::scan_preview {
 
 namespace {
 
@@ -483,4 +483,4 @@ Json Next(Object *system, Object *player, const std::optional<std::string> &plan
     return Json();
 }
 
-}  // namespace hades::watcher::scan_preview
+}  // namespace hades::pilot::scan_preview

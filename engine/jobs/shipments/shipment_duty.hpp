@@ -1,29 +1,28 @@
-// The shipment part of a job's login (ShipmentDuty in watcher/ShipmentDuty.cs), shared by the mining job and the scan
-// job (with --shipments yes), which step it from their own loops. From Begin's time it checks whether a run is ready
-// (only when the shipments waiting fill a transport's hold or a holder is full, shipment_plan::Readiness), plans the
-// cheapest run in hydrogen (on a copy of the star in the background, so the client keeps ticking) and, when the
-// hydrogen stored covers it with HydrogenReserve to spare, flies it leg by leg (ShipmentRun). The run is planned twice
-// when a transport could go into the player's saved Shipments loadout, as fitted and in that loadout, and flies in it
-// only when that plan earns more credits per hydrogen (PlanRun, the user's request of 24 November 2026); the loadout
-// goes on first. After a run it checks again: with untilNoneReady until no run is ready, shipments made during the run
-// included; otherwise only when the plan left shipments for later, up to RunsPerVisit runs.
+// The shipment part of a job's login (ShipmentDuty), shared by the mining job and the scan job (with --shipments yes),
+// which step it from their own loops. From Begin's time it checks whether a run is ready (only when the shipments
+// waiting fill a transport's hold or a holder is full, shipment_plan::Readiness), plans the cheapest run in hydrogen
+// (on a copy of the star in the background, so the client keeps ticking) and, when the hydrogen stored covers it with
+// HydrogenReserve to spare, flies it leg by leg (ShipmentRun). The run is planned twice when a transport could go into
+// the player's saved Shipments loadout, as fitted and in that loadout, and flies in it only when that plan earns more
+// credits per hydrogen (PlanRun); the loadout goes on first. After a run it checks again: with untilNoneReady until no
+// run is ready, shipments made during the run included; otherwise only when the plan left shipments for later, up to
+// RunsPerVisit runs.
 //
 // A run flies only when the credits it delivers fit in the account's credit storage, after credits another duty has
 // on the way: the game adds no more than the storage holds, so a delivery into a full storage is lost. With no room at
 // all it does not plan. Shipments not flown wait at their holders.
 //
-// Artifacts go first (the user's rule, 17 November 2026): before each check for a run it flies the trips that take
-// artifacts to the research station while the station has slots free for them (artifact_trip), up to TripsPerCheck,
-// with the same hydrogen reserve, and between checks it looks for such a trip every ArtifactCheckEvery, and at once
-// when an artifact lands on a holder. While an artifact waits that a trip could take, no shipment run flies and no
-// transport goes into the Shipment Drone loadout: a run planned when one landed is dropped, and an idle transport
-// holding shipments unloads them where it is docked to fetch it (FreeForArtifacts). After any loadout swap nothing is
-// planned or flown until the transport wears it, so a plan never counts the old hold. With artifactsFromHolders the
-// trips also fetch artifacts waiting on planets and moons; while the station is full, one such artifact is fetched
-// only when the check ends with no run flown, and its transport waits at the station for a slot. When no empty
-// transport's hold takes an artifact waiting, one goes into the player's saved Shipments loadout first
-// (artifact_trip::BiggerHold, the user's request of 18 November 2026), and the drone's loadout goes back on only once
-// no trip waits for that hold.
+// Artifacts go first: before each check for a run it flies the trips that take artifacts to the research station while
+// the station has slots free for them (artifact_trip), up to TripsPerCheck, with the same hydrogen reserve, and between
+// checks it looks for such a trip every ArtifactCheckEvery, and at once when an artifact lands on a holder. While an
+// artifact waits that a trip could take, no shipment run flies and no transport goes into the Shipment Drone loadout: a
+// run planned when one landed is dropped, and an idle transport holding shipments unloads them where it is docked to
+// fetch it (FreeForArtifacts). After any loadout swap nothing is planned or flown until the transport wears it, so a
+// plan never counts the old hold. With artifactsFromHolders the trips also fetch artifacts waiting on planets and
+// moons; while the station is full, one such artifact is fetched only when the check ends with no run flown, and its
+// transport waits at the station for a slot. When no empty transport's hold takes an artifact waiting, one goes into
+// the player's saved Shipments loadout first (artifact_trip::BiggerHold), and the drone's loadout goes back on only
+// once no trip waits for that hold.
 //
 // With drones, it works the Shipment Drone: while the hydrogen stored covers a launch after the run, the run stages
 // shipments for the drone and leaves the drone's work alone (shipment_plan::DroneStaging); a plan whose hydrogen would
@@ -47,12 +46,12 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
-// Hydrogen left in storage after a shipment run, at the least (MineJob.cs).
+// Hydrogen left in storage after a shipment run, at the least.
 constexpr int HydrogenReserve = 50;
 // Shipment runs a visit flies at most: when a run's plan left shipments for later (more than
-// shipment_plan::MaxShipments were waiting), another is planned once it is over (MineJob.cs).
+// shipment_plan::MaxShipments were waiting), another is planned once it is over.
 constexpr int RunsPerVisit = 4;
 
 class ShipmentDuty {
@@ -88,7 +87,7 @@ public:
     // How the runs lay out shipments for the drone in its reach.
     shipment_plan::DroneLayout Layout = shipment_plan::DroneLayout::Grouped;
 
-    // The latest plan's cancel flag, or none: the bridge's twin mirrors it for the tests.
+    // The latest plan's cancel flag, or none: for the tests.
     const std::atomic<int> *PlanCancel() const { return planCancel_.get(); }
     int PlanCancelNumber() const { return planCancelNumber_; }
 
@@ -169,4 +168,4 @@ private:
     std::optional<std::pair<std::string, std::optional<int>>> gatherHydrogen_;
 };
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

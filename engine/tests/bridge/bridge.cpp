@@ -1,4 +1,4 @@
-// The bridge's calls of the tests' overrides (tests-aot/bridge.hpp), where the game calls LogicCallbacks.Instance's
+// The bridge's calls of the tests' overrides (bridge.hpp), where the game calls LogicCallbacks.Instance's
 // methods on IL2CPP: OnStartup at the end of ClientApplication's constructor, OnSolarSystemDataReceived when the client
 // has taken a star's data (LogicMessageSolarSystemData, handled within ReceiveMessage). Each hook does its part only
 // when the tests called the method themselves; a call from the game's own code goes straight on (a frame of this

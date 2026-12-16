@@ -1,6 +1,5 @@
 // The Shipment Drone (shipment_drone, shipment_plan::DroneStaging, ShipmentDuty with drones) on copies of the 17
-// November 2026 login with the user's drone loadouts, with commands sent offline
-// (tooling/watcher-tests/DroneTests.cs).
+// November 2026 login with the account's drone loadouts, with commands sent offline.
 #include <doctest.h>
 
 #include "artifact_trip.hpp"
@@ -22,15 +21,15 @@
 #include <thread>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace home_star = hades::watcher::home_star;
-namespace shipment_plan = hades::watcher::shipment_plan;
-namespace shipment_drone = hades::watcher::shipment_drone;
-namespace warp_lanes = hades::watcher::warp_lanes;
-namespace artifact_trip = hades::watcher::artifact_trip;
-namespace utc = hades::watcher::utc;
-using hades::watcher::ShipmentDuty;
-using hades::watcher::ShipmentRun;
+namespace objects = hades::pilot::objects;
+namespace home_star = hades::pilot::home_star;
+namespace shipment_plan = hades::pilot::shipment_plan;
+namespace shipment_drone = hades::pilot::shipment_drone;
+namespace warp_lanes = hades::pilot::warp_lanes;
+namespace artifact_trip = hades::pilot::artifact_trip;
+namespace utc = hades::pilot::utc;
+using hades::pilot::ShipmentDuty;
+using hades::pilot::ShipmentRun;
 using game::Object;
 
 namespace {
@@ -262,7 +261,7 @@ TEST_CASE("StagingGroupsShipmentsForADestinationAtOneHolder") {
     CHECK(joined.size() == 3);
     for (const auto &entry : joined) CHECK(entry.second == LavaMoon);
 
-    // Spread over the holders with the most room, as before the user's rule of 23 November: four holders for five.
+    // Spread over the holders with the most room, as with no rule to fill one first: four holders for five.
     auto spread = DroneUnloads(PlanFor(login, star.Get(), shipment_plan::DroneLayout::Spread, 10));
     CHECK(HoldersOf(spread).size() == 4);
 }

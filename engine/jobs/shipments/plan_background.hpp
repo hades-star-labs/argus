@@ -1,5 +1,5 @@
-// A shipment plan worked out on its own thread (PlanInBackground in watcher/MineJob.cs), so the client keeps ticking
-// and answering the server: with shipment_plan::MaxShipments, and two fewer each time a search runs past PlanTime or
+// A shipment plan worked out on its own thread (PlanInBackground), so the client keeps ticking and answering the
+// server: with shipment_plan::MaxShipments, and two fewer each time a search runs past PlanTime or
 // shipment_plan::MemoryLimit. A developed star's plan takes from several minutes up to half an hour. Once the cancel
 // flag is set it stops with no smaller plan and the task ends cancelled.
 #pragma once
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::plan_background {
+namespace hades::pilot::plan_background {
 
 constexpr std::chrono::minutes PlanTime{30};
 
@@ -59,4 +59,4 @@ std::shared_ptr<Task> PlanInBackground(game::Object *copy, int64_t playerId,
                                        std::optional<shipment_plan::DroneStaging> drone = std::nullopt,
                                        std::shared_ptr<std::atomic<int>> cancel = nullptr);
 
-}  // namespace hades::watcher::plan_background
+}  // namespace hades::pilot::plan_background

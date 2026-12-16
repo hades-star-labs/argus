@@ -7,7 +7,7 @@
 #include <thread>
 #include <unistd.h>
 
-namespace hades::watcher::plan_background {
+namespace hades::pilot::plan_background {
 
 void Task::Wait() const {
     while (!Completed()) ::hades::game::Sleep(std::chrono::milliseconds(10));
@@ -62,4 +62,4 @@ std::shared_ptr<Task> PlanInBackground(game::Object *copy, int64_t playerId,
     });
 }
 
-}  // namespace hades::watcher::plan_background
+}  // namespace hades::pilot::plan_background

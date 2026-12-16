@@ -1,6 +1,5 @@
-// The parts of the program the watcher's modes share (tooling/watcher/Program.cs, one partial class in C#): the stop
-// flags, making a client and its account provider, connecting and leaving, the data tables kept beside recordings,
-// and the ticker that drives the client.
+// The parts of the program the pilot's modes share: the stop flags, making a client and its account provider,
+// connecting and leaving, the data tables kept beside recordings, and the ticker that drives the client.
 #pragma once
 
 #include "callbacks.hpp"
@@ -16,11 +15,11 @@
 #include <optional>
 #include <string>
 
-namespace hades::watcher {
+namespace hades::pilot {
 class ShipmentDuty;
 }
 
-namespace hades::watcher::program::parts {
+namespace hades::pilot::program::parts {
 
 using Clock = std::chrono::steady_clock;
 using Seconds = std::chrono::duration<double>;
@@ -56,8 +55,8 @@ std::string ReadText(const std::string &path);
 std::string KeepTables(const std::string &state, const std::string &outFolder);
 // A login refusal no retry cures: an account the server does not know, a client version it will not take, a ban.
 bool IsRefusal(std::optional<int> reason);
-// The service's switches for the jobs (watcher/Service.cs): the Shipment Drone, mining and research, each on unless
-// the service's requests turn it off; and the shipment duty of the login under way, for the service's view of it.
+// The service's switches for the jobs: the Shipment Drone, mining and research, each on unless the service's requests
+// turn it off; and the shipment duty of the login under way, for the service's view of it.
 extern std::atomic<bool> drones;
 extern std::atomic<bool> miningOn;
 extern std::atomic<bool> research;
@@ -120,4 +119,4 @@ private:
     int errors_ = 0;
 };
 
-}  // namespace hades::watcher::program::parts
+}  // namespace hades::pilot::program::parts

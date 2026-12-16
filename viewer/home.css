@@ -1,5 +1,5 @@
 /* The home star viewer: the map alone, the game's HUD over it (built by home.js from the HUD prefab's layout) and the
-   watcher's state in a corner. */
+   pilot's state in a corner. */
 
 #app {
   grid-template-columns: 1fr;

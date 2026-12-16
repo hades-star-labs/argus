@@ -1,6 +1,6 @@
 // The free levers' room (scan::SteerRoom, the dashboard's Scan steering panel), on the login of 18 November 2026 at
 // 14:21 NZ with the strategic artifact aboard transport 333: the counters at a finish some hours on that the brake and
-// the Miner can bring, against the star left alone with the Miner stopped (tooling/watcher-tests/SteerRoomTests.cs).
+// the Miner can bring, against the star left alone with the Miner stopped.
 #include <doctest.h>
 
 #include "artifact_brake.hpp"
@@ -12,9 +12,9 @@
 #include <set>
 
 using namespace hades;
-namespace scan = hades::watcher::scan;
-namespace utc = hades::watcher::utc;
-namespace artifact_brake = hades::watcher::artifact_brake;
+namespace scan = hades::pilot::scan;
+namespace utc = hades::pilot::utc;
+namespace artifact_brake = hades::pilot::artifact_brake;
 
 namespace {
 
@@ -22,13 +22,13 @@ int AtFinish(const test::Login &login, int ticks, const std::optional<artifact_b
     scan::Braking braking;
     if (brake) braking = std::make_pair(*brake, login.player);
     auto rolls = scan::ForecastRolls(login.system, ticks, login.player, braking, false);
-    return watcher::home_star::Counter(login.system) +
+    return pilot::home_star::Counter(login.system) +
            (int)std::count_if(rolls.begin(), rolls.end(), [&](int roll) { return roll < ticks; });
 }
 
 std::vector<scan::LeverOption> Room(const test::Login &login, int ticks, const std::optional<artifact_brake::Plan> &brake,
                                     bool mining, int span, utc::Time now) {
-    return scan::SteerRoom(login.system, login.player, ticks, watcher::home_star::Counter(login.system), brake, mining,
+    return scan::SteerRoom(login.system, login.player, ticks, pilot::home_star::Counter(login.system), brake, mining,
                            false, span, now);
 }
 

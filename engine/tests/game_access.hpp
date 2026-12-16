@@ -14,7 +14,7 @@ namespace hades::test {
 
 namespace game = hades::game;
 using game::Object;
-using Vector2 = hades::watcher::objects::Vector2;
+using Vector2 = hades::pilot::objects::Vector2;
 
 // Fixtures.Hex: a home star hex's axial cell.
 std::pair<int, int> Hex(int number);

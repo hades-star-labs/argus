@@ -1,6 +1,5 @@
-// Warp lanes for tests (tooling/watcher-tests/LaneTests.cs): no recorded star had a lane at first, so Hub makes one hub
-// as the game's purchase does (LogicBuySpaceBuildingCommand, a WarpLaneHub building), finished, and Build links a pair
-// with the game's own command.
+// Warp lanes for tests: no recorded star had a lane at first, so Hub makes one hub as the game's purchase does
+// (LogicBuySpaceBuildingCommand, a WarpLaneHub building), finished, and Build links a pair with the game's own command.
 #pragma once
 
 #include "fixture.hpp"

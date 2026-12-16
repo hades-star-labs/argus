@@ -1,4 +1,4 @@
-// What a session writes beside two of the messages it records (tooling/capture/SystemExport.cs and PlayerExport.cs).
+// What a session writes beside two of the messages it records.
 //
 // - A star (LogicMessageSolarSystemData), loaded the way the client loads it (Compression.Decompress, then
 //   LogicSolarSystem.LoadFromFB): <base>.fb, the decompressed save data, for decoding again later, and <base>.json,
@@ -21,13 +21,13 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher::session_export {
+namespace hades::pilot::session_export {
 
 void TryWriteSystem(const std::vector<uint8_t> &plain, const std::string &basePath);
 void TryWritePlayer(const std::vector<uint8_t> &plain, const std::string &basePath);
 
-// The descriptions themselves, for the bridge's parity check.
+// The descriptions themselves, for the tests.
 service::Json DescribeSystem(int64_t systemId, const std::vector<uint8_t> &saved);
 service::Json DescribePlayer(hades::game::Object *player);
 
-}  // namespace hades::watcher::session_export
+}  // namespace hades::pilot::session_export

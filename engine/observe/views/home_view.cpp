@@ -8,7 +8,7 @@
 
 #include <cmath>
 
-namespace hades::watcher::home_view {
+namespace hades::pilot::home_view {
 
 namespace {
 
@@ -375,4 +375,4 @@ std::string Document(bool live, int64_t updatedMs, const std::string &source, co
     return document.dump();
 }
 
-}  // namespace hades::watcher::home_view
+}  // namespace hades::pilot::home_view

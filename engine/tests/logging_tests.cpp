@@ -1,5 +1,5 @@
-// The watcher's log, its PROBLEM and LOCAL markers, and how the callbacks report the client library's errors and
-// exceptions and the end of a connection (tooling/watcher-tests/LoggingTests.cs).
+// The pilot's log, its PROBLEM and LOCAL markers, and how the callbacks report the client library's errors and
+// exceptions and the end of a connection.
 #include <doctest.h>
 
 #include "callbacks.hpp"
@@ -13,8 +13,8 @@
 
 namespace {
 
-namespace log = hades::watcher::log;
-using hades::watcher::Callbacks;
+namespace log = hades::pilot::log;
+using hades::pilot::Callbacks;
 namespace fs = std::filesystem;
 
 // Each test logs to a folder of its own, and puts the log's folder back after.
@@ -128,7 +128,7 @@ TEST_CASE("ClientLibraryExceptionsAreProblemsAndOtherMessagesAreNot") {
     CHECK(Has(logs.Read("watcher.log"), "an ordinary message"));
 }
 
-// A command the client refuses is one the watcher built wrong: its own error, LOCAL. A failed jump comes from the game.
+// A command the client refuses is one the pilot built wrong: its own error, LOCAL. A failed jump comes from the game.
 TEST_CASE("ARefusedCommandIsLocalAndAFailedJumpAProblem") {
     LogFolder logs;
     Callbacks callbacks(logs.folder.string());

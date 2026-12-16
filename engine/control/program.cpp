@@ -32,7 +32,7 @@
 #include <sstream>
 #include <thread>
 
-namespace hades::watcher::program {
+namespace hades::pilot::program {
 
 namespace parts {
 
@@ -262,7 +262,7 @@ int Link(const std::string &state, const std::string &code, Callbacks &callbacks
         if (c != ' ') cleaned += (char)std::tolower((unsigned char)c);
     }
     // The game links a client with no account only with a Steam login ticket (LoginFlow_Steam.
-    // RetrieveExistingGameWithCode); without one the server answers GenericServerError. So the watcher links as a
+    // RetrieveExistingGameWithCode); without one the server answers GenericServerError. So the pilot links as a
     // logged-in client does (LinkDeviceDialog.OnSubmitCodeClicked), from a spare account of its own. The spare is made
     // once, as the standalone build starts a new game (LoginFlow_NonSteamStandalone.StartNewGame), and its login is
     // kept in <state>/spare for later attempts.
@@ -376,7 +376,7 @@ std::string KeepTables(const std::string &state, const std::string &outFolder) {
     return folder;
 }
 
-// One connection, recorded in a session folder of its own. Returns the reason it ended, or nullopt when the watcher
+// One connection, recorded in a session folder of its own. Returns the reason it ended, or nullopt when the pilot
 // stopped it or the client restarted for new data tables; `ended` says which of the three happened.
 enum class Ended { Stopped, Reload, Lost };
 
@@ -516,10 +516,10 @@ bool IsRefusal(std::optional<int> reason) {
 
 using namespace parts;
 
-}  // namespace hades::watcher::program
+}  // namespace hades::pilot::program
 
 // What the client calls once it has connected or its social login has failed, on its connection thread.
-namespace hades::watcher::callbacks_glue {
+namespace hades::pilot::callbacks_glue {
 
 void SocialLoginFailed() {
     std::function<void()> handler;
@@ -539,9 +539,9 @@ void Connected(int serverIndex) {
     if (handler) program::parts::Guarded("the login after connecting", [&] { handler(serverIndex); });
 }
 
-}  // namespace hades::watcher::callbacks_glue
+}  // namespace hades::pilot::callbacks_glue
 
-namespace hades::watcher::program {
+namespace hades::pilot::program {
 
 void ConnectToGameServer(game::Object *app, std::function<void()> socialLoginFailed,
                          std::function<void(int)> connected) {
@@ -591,4 +591,4 @@ std::string Describe(std::optional<int> reason) {
 }
 
 
-}  // namespace hades::watcher::program
+}  // namespace hades::pilot::program

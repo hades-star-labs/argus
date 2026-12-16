@@ -14,7 +14,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace hades::watcher::crypto {
+namespace hades::pilot::crypto {
 
 namespace {
 
@@ -227,4 +227,4 @@ void Install() {
     game::HookAddress(OnConnectionRequestSucceeded, (void *)SucceededHook, &originalSucceeded);
 }
 
-}  // namespace hades::watcher::crypto
+}  // namespace hades::pilot::crypto

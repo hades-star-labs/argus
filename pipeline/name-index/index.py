@@ -1,4 +1,4 @@
-"""Writes the name index the C++ watcher's NativeAOT layer (watcher-cpp/layer-aot) loads at start: every type's
+"""Writes the name index the pilot's runtime (engine/runtime) loads at start: every type's
 MethodTable, every method with a known code address, every field's offset or static cell, every int constant, and the
 runtime helpers, each found by name or by what it does (resolve.py, header.py). Local tooling only; the index is
 written to the stage beside the library, never published.

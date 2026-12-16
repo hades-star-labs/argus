@@ -1,6 +1,6 @@
 // The shared shipment part of a login (ShipmentDuty), stepped as the mining and scan jobs step it, on a copy of the
 // mining visit of 15 November 2026 08:00:22Z, with commands sent offline. It plans on a background thread, so the loops
-// also wait in real time (tooling/watcher-tests/ShipmentDutyTests.cs).
+// also wait in real time.
 #include <doctest.h>
 
 #include "artifact_trip.hpp"
@@ -21,16 +21,16 @@
 #include <thread>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace home_star = hades::watcher::home_star;
-namespace shipment_plan = hades::watcher::shipment_plan;
-namespace shipment_drone = hades::watcher::shipment_drone;
-namespace artifact_trip = hades::watcher::artifact_trip;
-namespace miner_loadout = hades::watcher::miner_loadout;
-namespace scan = hades::watcher::scan;
-namespace utc = hades::watcher::utc;
-using hades::watcher::ResearchDuty;
-using hades::watcher::ShipmentDuty;
+namespace objects = hades::pilot::objects;
+namespace home_star = hades::pilot::home_star;
+namespace shipment_plan = hades::pilot::shipment_plan;
+namespace shipment_drone = hades::pilot::shipment_drone;
+namespace artifact_trip = hades::pilot::artifact_trip;
+namespace miner_loadout = hades::pilot::miner_loadout;
+namespace scan = hades::pilot::scan;
+namespace utc = hades::pilot::utc;
+using hades::pilot::ResearchDuty;
+using hades::pilot::ShipmentDuty;
 using game::Object;
 
 namespace {
@@ -286,9 +286,9 @@ TEST_CASE("TransportsCarryingArtifactsWaitAtTheResearchStation") {
     for (Object *transport : Transports(star.Get(), playerId)) CHECK(objects::DockedObjectId(transport) == station);
 }
 
-// The drone's transport in the Shipments loadout after a run in it (the user's request of 24 November 2026), docked with
-// an empty hold, as on 18 November 2026 at 21:38 NZ once refitted: a check puts it back in the Shipment Drone loadout,
-// and afterwards it is the drone's carrier.
+// The drone's transport in the Shipments loadout after a run in it, docked with an empty hold, as on 18 November 2026
+// at 21:38 NZ once refitted: a check puts it back in the Shipment Drone loadout, and afterwards it is the drone's
+// carrier.
 TEST_CASE("ACheckPutsAnEmptyTransportBackInTheShipmentDroneLoadout") {
     test::CapturedLog log;
     auto login = test::Load(test::BigArtifacts);
@@ -297,7 +297,7 @@ TEST_CASE("ACheckPutsAnEmptyTransportBackInTheShipmentDroneLoadout") {
     Object *transport = shipment_drone::Carrier(star.Get(), playerId);
     REQUIRE(transport);
     game::Handle shipments(test::NewRefit(
-        transport, miner_loadout::Saved(login.player, transport, watcher::shipment_drone::ShipmentsLoadout)));
+        transport, miner_loadout::Saved(login.player, transport, pilot::shipment_drone::ShipmentsLoadout)));
     REQUIRE(test::Sender(star.Get(), login.player)(shipments.Get()));
     test::Tick(star.Get(), 1);
     CHECK(shipment_drone::Carrier(star.Get(), playerId) == nullptr);
@@ -391,7 +391,7 @@ TEST_CASE("ARunWorthTheBiggerHoldFliesInTheShipmentsLoadout") {
     CHECK_MESSAGE((chosen != none && refit != none && over != none && back != none && refit > chosen && over > refit &&
                    back > over),
                   text);
-    CHECK(miner_loadout::Wears(transport, miner_loadout::Saved(login.player, transport, watcher::shipment_drone::Loadout)));
+    CHECK(miner_loadout::Wears(transport, miner_loadout::Saved(login.player, transport, pilot::shipment_drone::Loadout)));
     int left = 0;
     for (Object *job : test::Jobs(objects::TradeJobs(dock))) left += objects::Artifact(job) ? 0 : 1;
     CHECK_MESSAGE(left <= 2, text);
@@ -413,7 +413,7 @@ TEST_CASE("ATransportCarryingCargoIsNotPutInTheShipmentDroneLoadout") {
     duty.Begin(utc::Ticks::zero());
     Drive(duty, login, star.Get(), 30, [&] { return duty.Done(); });
     CHECK(CountOf(sent, ReplaceModules) == 0);
-    CHECK(watcher::strategic_artifact::Aboard(test::Ship(star.Get(), 333)));
+    CHECK(pilot::strategic_artifact::Aboard(test::Ship(star.Get(), 333)));
 }
 
 // The strategic artifact (a level 1 artifact, strategic_artifact) is kept aboard for good, so it holds its transport
@@ -432,7 +432,7 @@ TEST_CASE("ATransportCarryingOnlyTheStrategicArtifactFliesShipments") {
     REQUIRE(carrier);
     for (Object *job : test::Jobs(objects::CarriedJobs(carrier))) {
         if (!objects::IsArtifactButNotRelic(job)) continue;
-        // As the user's: level 1, one slot of the hold (the 18 November 2026 login's, a Trade artifact on transport 333).
+        // As the account's: level 1, one slot of the hold (the 18 November 2026 login's, a Trade artifact on transport 333).
         ArtifactLevel.Write<int>(objects::Artifact(job), 0);
         ArtifactSlots.Write<int>(objects::Artifact(job), 1);
         break;
@@ -495,7 +495,7 @@ TEST_CASE("NothingIsPlannedUntilTheTransportWearsTheLoadoutSent") {
     Object *carrier = shipment_drone::Carrier(star, test::PlayerId(login.player));
     REQUIRE(carrier);
     game::Handle shipments(test::NewRefit(
-        carrier, miner_loadout::Saved(login.player, carrier, watcher::shipment_drone::ShipmentsLoadout)));
+        carrier, miner_loadout::Saved(login.player, carrier, pilot::shipment_drone::ShipmentsLoadout)));
     REQUIRE(test::Sender(star, login.player)(shipments.Get()));
     test::Tick(star, 1);
     std::vector<game::Handle> sent;
@@ -511,7 +511,7 @@ TEST_CASE("NothingIsPlannedUntilTheTransportWearsTheLoadoutSent") {
     REQUIRE(game::IsA(sent.back().Get(), ReplaceModules));
     size_t sentBefore = sent.size();
     Object *transport = test::Ship(star, FleetId.Read<int>(sent.back().Get()));
-    auto droneLoadout = [&] { return miner_loadout::Saved(login.player, transport, watcher::shipment_drone::Loadout); };
+    auto droneLoadout = [&] { return miner_loadout::Saved(login.player, transport, pilot::shipment_drone::Loadout); };
     CHECK(!miner_loadout::Wears(transport, droneLoadout()));
 
     // The duty stepped on without the star ticking, so the swap does not run.

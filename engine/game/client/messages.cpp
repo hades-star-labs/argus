@@ -1,6 +1,6 @@
 #include "messages.hpp"
 
-namespace hades::watcher::messages {
+namespace hades::pilot::messages {
 
 const MessageClass RequestConnection{"LogicMessageRequestConnection"};
 const MessageClass RequestConnectionResponse{"LogicMessageRequestConnectionResponse"};
@@ -55,4 +55,4 @@ std::string NameOf(int type) {
     }
 }
 
-}  // namespace hades::watcher::messages
+}  // namespace hades::pilot::messages

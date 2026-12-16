@@ -1,7 +1,6 @@
 // The scan job's surprise hold (scan::RollFreeze) as the Miner steering (scan::SteerMiner) runs through it, for a scan
 // with --mining yes steering to a counter: a surprise stops the Miner and holds it stopped for the grace period, the
-// only lever that adds rolls; a plan that suddenly needs the Miner the last plan had stopped is itself a surprise
-// (tooling/watcher-tests/RollFreezeTests.cs).
+// only lever that adds rolls; a plan that suddenly needs the Miner the last plan had stopped is itself a surprise.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -12,9 +11,9 @@
 #include <random>
 
 using namespace hades;
-namespace scan = hades::watcher::scan;
-namespace mining = hades::watcher::mining;
-namespace utc = hades::watcher::utc;
+namespace scan = hades::pilot::scan;
+namespace mining = hades::pilot::mining;
+namespace utc = hades::pilot::utc;
 
 namespace {
 

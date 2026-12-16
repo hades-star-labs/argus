@@ -19,7 +19,7 @@
 #include <map>
 #include <sstream>
 
-namespace hades::watcher::scan {
+namespace hades::pilot::scan {
 
 namespace {
 
@@ -1086,4 +1086,4 @@ std::optional<bool> SteerMiner(bool requestMining, const ScanPlan &plan, mining:
     return plan.Mining;
 }
 
-}  // namespace hades::watcher::scan
+}  // namespace hades::pilot::scan

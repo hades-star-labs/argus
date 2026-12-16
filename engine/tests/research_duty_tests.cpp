@@ -1,8 +1,7 @@
-// The shared research part of a login (ResearchDuty), stepped as the mining and scan jobs step it, on copies of scan 7's
-// evening dry run: the research station full, both transports loaded with artifacts waiting for a slot, and the credit
-// storage full. The server pays for collected research, so tests that need the payment play the server's part
-// (Server): each artifact that leaves the finished slots pays its credits, up to the storage, as the game adds them
-// (tooling/watcher-tests/ResearchDutyTests.cs).
+// The shared research part of a login (ResearchDuty), stepped as the mining and scan jobs step it, on copies of scan
+// 7's evening dry run: the research station full, both transports loaded with artifacts waiting for a slot, and the
+// credit storage full. The server pays for collected research, so tests that need the payment play the server's part
+// (Server): each artifact that leaves the finished slots pays its credits, up to the storage, as the game adds them.
 #include <doctest.h>
 
 #include "artifact_trip.hpp"
@@ -18,10 +17,10 @@
 #include <random>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace home_star = hades::watcher::home_star;
-namespace utc = hades::watcher::utc;
-using hades::watcher::ResearchDuty;
+namespace objects = hades::pilot::objects;
+namespace home_star = hades::pilot::home_star;
+namespace utc = hades::pilot::utc;
+using hades::pilot::ResearchDuty;
 
 namespace {
 
@@ -202,8 +201,8 @@ TEST_CASE("NoResearchIsCollectedWhileTheStrategicArtifactWaitsAtTheStation") {
     game::Handle star(home_star::Copy(login.system));
     int64_t player = test::PlayerId(login.player);
     game::Object *carrier = nullptr;
-    for (game::Object *ship : watcher::artifact_trip::Transports(star.Get(), player)) {
-        if (watcher::artifact_trip::ArtifactsAboard(ship) > 0) {
+    for (game::Object *ship : pilot::artifact_trip::Transports(star.Get(), player)) {
+        if (pilot::artifact_trip::ArtifactsAboard(ship) > 0) {
             carrier = ship;
             break;
         }
@@ -215,7 +214,7 @@ TEST_CASE("NoResearchIsCollectedWhileTheStrategicArtifactWaitsAtTheStation") {
             break;
         }
     }
-    CHECK(watcher::strategic_artifact::AtResearchStation(star.Get(), carrier));
+    CHECK(pilot::strategic_artifact::AtResearchStation(star.Get(), carrier));
     std::vector<game::Handle> sent;
     ResearchDuty duty(test::Sender(star.Get(), login.player, &sent), false);
 
@@ -223,7 +222,7 @@ TEST_CASE("NoResearchIsCollectedWhileTheStrategicArtifactWaitsAtTheStation") {
     CHECK(sent.empty());
     CHECK(!duty.Pending());
     CHECK(Ready(star.Get(), player) == 1);
-    CHECK(watcher::strategic_artifact::Aboard(carrier));
+    CHECK(pilot::strategic_artifact::Aboard(carrier));
     CHECK(log.Contains("the strategic artifact is aboard transport " + std::to_string(objects::ObjectId(carrier)) +
                        " at the research station"));
 }

@@ -1,23 +1,23 @@
 // The native layer on the game's NativeAOT build (Android 6.625.0 build 66253 onward, libHs.App.Android.so): the same
-// API as layer/game.hpp (IL2CPP, through BNM), so the watcher's code builds against either (Makefile, `aot`).
+// API as layer/game.hpp (IL2CPP, through BNM), so the pilot's code builds against either (Makefile, `aot`).
 //
-// There is no runtime API to ask for names here. tooling/dev/nativeaot/index.py writes a name index from the library's
-// own reflection metadata and maps (types, methods with code addresses, field offsets, constants, runtime helpers),
-// and Start loads it. Every ClassName, MethodName and FieldName the watcher declares is resolved against it at start;
-// the ones the build lacks are listed (MissingNames) and fail when used, so the watcher can run what it can.
+// There is no runtime API to ask for names here. pipeline/name-index/index.py writes a name index from the library's
+// own reflection metadata and maps (types, methods with code addresses, field offsets, constants, runtime helpers), and
+// Start loads it. Every ClassName, MethodName and FieldName the pilot declares is resolved against it at start; the
+// ones the build lacks are listed (MissingNames) and fail when used, so the pilot can run what it can.
 //
 // How it differs from the IL2CPP layer, all inside this layer:
 //   - objects have one header word, the MethodTable (ClassInfo here); arrays keep their data at 16, strings at 12;
 //   - calls into the game enter the runtime as an exported entry point does (a reverse P/Invoke frame);
 //   - the collector scans stacks conservatively (DOTNET_gcConservative=1, set by Start): it cannot walk through the
-//     watcher's frames. It scans a thread's stack only while the thread is in managed mode (inside Entered, or in a
-//     hook the game called): an address in a local of a thread in native mode is no root, and a collection another
-//     thread makes moves or frees its object (shown, tests-aot/diagnostics.cpp). So a thread that works with game
-//     objects stays in managed mode for its whole life (GameThread does it; each program's main holds an Entered), and
-//     since the collector can stop such a thread only in the game's code, it blocks only inside Blocking (a P/Invoke
+//     pilot's frames. It scans a thread's stack only while the thread is in managed mode (inside Entered, or in a hook
+//     the game called): an address in a local of a thread in native mode is no root, and a collection another thread
+//     makes moves or frees its object (shown, tests-aot/diagnostics.cpp). So a thread that works with game objects
+//     stays in managed mode for its whole life (GameThread does it; each program's main holds an Entered), and since
+//     the collector can stop such a thread only in the game's code, it blocks only inside Blocking (a P/Invoke
 //     transition: Sleep, LockGuard, PollFor do it), and calls SafePoint in long work of its own;
-//   - the game's exceptions cannot be caught across the watcher's frames on this runtime: one aborts the process,
-//     reported with the stack named from the index (Invoke still catches the watcher's own std::exceptions);
+//   - the game's exceptions cannot be caught across the pilot's frames on this runtime: one aborts the process,
+//     reported with the stack named from the index (Invoke still catches the pilot's own std::exceptions);
 //   - methods have no MethodInfo: a hook's replacement still gets one argument more, always null, and passes it on.
 #pragma once
 
@@ -81,8 +81,8 @@ struct GameException : std::runtime_error {
     std::string className;
 };
 
-// LogicWaypoint's size as this runtime lays it out (the watcher keeps copies of it), checked at use: its fields end
-// with m_position (8 bytes) at 28.
+// LogicWaypoint's size as this runtime lays it out (the pilot keeps copies of it), checked at use: its fields end with
+// m_position (8 bytes) at 28.
 inline constexpr size_t WaypointSize = 0x28;
 
 // ---- The runtime ----------------------------------------------------------------------------------------------------
@@ -144,7 +144,7 @@ private:
 
 using Ref = RefTo<Object>;
 using Refs = std::vector<Ref>;
-// What a container of the watcher keeps for a value read from the game: a RefTo for an object, the value otherwise.
+// What a container of the pilot keeps for a value read from the game: a RefTo for an object, the value otherwise.
 template <typename V> struct StoredOf {
     using type = V;
 };
@@ -189,7 +189,7 @@ private:
     std::string describe_;
 };
 
-// A resolved class, as BNM::Class is used by the watcher and its tests.
+// A resolved class, as BNM::Class is used by the pilot and its tests.
 class Class {
 public:
     Class() = default;
@@ -261,8 +261,8 @@ public:
         Object *self;
         template <typename... Args> R operator()(Args... args) const { return Direct(Pass(args)...); }
         template <typename... P> R Direct(P... passed) const {
-            // A game exception cannot cross the watcher's frames here (it aborts the process), so the commonest one,
-            // a method called on null, is refused before the call, as the exception IL2CPP's layer would bring back.
+            // A game exception cannot cross the pilot's frames here (it aborts the process), so the commonest one, a
+            // method called on null, is refused before the call, as the exception IL2CPP's layer would bring back.
             if (!self) throw GameException("System.NullReferenceException", "Object reference not set to an instance of an object.");
             Entered inside;
             return ((R(*)(Object *, P..., const MethodInfo *))code)(self, passed..., nullptr);
@@ -411,10 +411,10 @@ private:
 
 // ---- Threads --------------------------------------------------------------------------------------------------------
 
-// Threads join the runtime on their first call (Entered); kept for the IL2CPP layer's API.
-// Attaches the calling thread to the runtime, as the IL2CPP layer's does (the first call in would anyway). NativeAOT
-// detaches a thread only when it ends, so the thread stays attached after the scope: in preemptive mode while it runs
-// the watcher's own code, which holds up no collection.
+// Threads join the runtime on their first call (Entered); kept for the IL2CPP layer's API. Attaches the calling thread
+// to the runtime, as the IL2CPP layer's does (the first call in would anyway). NativeAOT detaches a thread only when it
+// ends, so the thread stays attached after the scope: in preemptive mode while it runs the pilot's own code, which
+// holds up no collection.
 class AttachedThread {
 public:
     AttachedThread() { Entered attach; }
@@ -441,8 +441,8 @@ template <typename F> std::thread GameThread(F code) {
 
 // A thread in managed mode about to block (a sleep, a lock, a poll, a join) leaves managed mode as the game's own code
 // does for a call into native code, a P/Invoke: a transition frame at this point of its stack, with its callee-saved
-// registers, so a collection meanwhile goes ahead and scans its stack from here up: every frame of the watcher's.
-// Back in managed mode at the end, after any collection under way. Nothing for a thread in native mode.
+// registers, so a collection meanwhile goes ahead and scans its stack from here up: every frame of the pilot's. Back in
+// managed mode at the end, after any collection under way. Nothing for a thread in native mode.
 class Blocking {
 public:
     Blocking();
@@ -455,8 +455,8 @@ private:
     char *thread_ = nullptr;
 };
 
-// Where a collection another thread is waiting for may go ahead, in the watcher's own long work (a search): a load
-// of the runtime's flag, and only when a collection waits, a moment in Blocking.
+// Where a collection another thread is waiting for may go ahead, in the pilot's own long work (a search): a load of the
+// runtime's flag, and only when a collection waits, a moment in Blocking.
 void SafePoint();
 // Waits (Blocking in managed mode).
 void Sleep(std::chrono::nanoseconds length);
@@ -652,7 +652,7 @@ struct Override {
 // overrides and is never freed. Each method's slot is the one base's code for it holds, told apart from other slots
 // holding the same code by the game's own classes that override it. Only for calls the game makes through the vtable:
 // where the compiler knew every class (LogicCallbacks, ClientLogProvider), it compiled each call as a test of the
-// object's class with the overrides inlined, and an object of such a class is never called (watcher-aot's
+// object's class with the overrides inlined, and an object of such a class is never called (the hooks'
 // callbacks_aot.cpp).
 Object *NewDerived(const ClassName &base, const std::vector<Override> &overrides);
 

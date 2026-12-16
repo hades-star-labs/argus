@@ -1,6 +1,6 @@
-// Trips that take artifacts to the account's research station in its home star, planned as routes a ShipmentRun flies
-// (watcher/ArtifactTrip.cs). A transport docked at the station hands each artifact it carries to a free research slot
-// by itself (LogicCapitalShip.DeliverArtifacts), so every trip ends with the transport docked there:
+// Trips that take artifacts to the account's research station in its home star, planned as routes a ShipmentRun flies.
+// A transport docked at the station hands each artifact it carries to a free research slot by itself
+// (LogicCapitalShip.DeliverArtifacts), so every trip ends with the transport docked there:
 // - an idle transport carrying an artifact, docked anywhere else, flies to the station;
 // - with fromHolders, an idle empty transport flies to an artifact waiting on one of the account's holders of
 //   shipments, loads it and flies on to the station.
@@ -24,7 +24,7 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::artifact_trip {
+namespace hades::pilot::artifact_trip {
 
 game::Object *Station(game::Object *system, int64_t playerId);
 // Research slots holding no artifact (LogicResearchComponent.HasFreeSlot); 0 without a station.
@@ -53,4 +53,4 @@ shipment_plan::Result Gather(game::Object *system, game::Object *player);
 std::optional<std::string> WhyNotAllTaken(game::Object *system, game::Object *player);
 shipment_plan::Result Plan(game::Object *system, int64_t playerId, bool fromHolders, bool whenFull);
 
-}  // namespace hades::watcher::artifact_trip
+}  // namespace hades::pilot::artifact_trip

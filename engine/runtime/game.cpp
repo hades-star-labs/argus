@@ -89,7 +89,7 @@ std::vector<std::string> Parameters(const std::string &list) {
 
 void LoadIndex(const std::string &path) {
     std::ifstream file(path);
-    if (!file) throw LayerError("could not read the name index " + path + " (tooling/dev/nativeaot/index.py writes it)");
+    if (!file) throw LayerError("could not read the name index " + path + " (make game-index writes it)");
     std::string line;
     while (std::getline(file, line)) {
         if (line.empty() || line[0] == '#') continue;
@@ -882,7 +882,7 @@ void Start(const std::string &library, const std::string &indexPath) {
     // The collector scans stacks conservatively: it cannot walk through this program's frames.
     setenv("DOTNET_gcConservative", "1", 0);
     // The runtime loads ICU itself, by name, and stops the process without it: Android's stands in from Termux,
-    // found through LD_LIBRARY_PATH, which the loader reads at the process's start (watcher-cpp.sh sets it).
+    // found through LD_LIBRARY_PATH, which the loader reads at the process's start (the userland image sets it).
     void *handle = dlopen(library.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!handle) throw LayerError("could not load " + library + ": " + dlerror());
     void *onLoad = dlsym(handle, "JNI_OnLoad");
@@ -936,7 +936,7 @@ using FailFast = void (*)(int32_t, Object *, void *, void *);
 void WriteUnhandled(int32_t reason, Object *exception) {
     static const ClassName Exception{"mscorlib", "System", "Exception"};
     static const FieldName Message{Exception, "_message"};
-    std::string text = "game exception reached the watcher's frames (this runtime stops the process): ";
+    std::string text = "game exception reached the pilot's frames (this runtime stops the process): ";
     if (exception) {
         text += ClassOf(exception);
         try {
@@ -1417,7 +1417,7 @@ List<Object *> *NewList(const ClassName &element) {
 
 // A method hooked again gets the new hook in front: its `original` is the earlier hook, and the jump And64InlineHook
 // wrote at the method's start (ldr x17, #8; br x17; its target, after a nop when that aligns it) is pointed at the new
-// one, its target swapped in one aligned store. The NativeAOT build needs that where two parts of the watcher want one
+// one, its target swapped in one aligned store. The NativeAOT build needs that where two parts of the pilot want one
 // method (tap's recording and crypto.cpp's Decrypt; tap's reconnect and callbacks_aot.cpp's).
 void HookAddress(const MethodName &method, void *replacement, void **original) {
     static std::mutex lock;

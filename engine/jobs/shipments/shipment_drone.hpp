@@ -1,7 +1,7 @@
-// The account's Shipment Drone in its home star (watcher/ShipmentDrone.cs, the user's strategy of 17 November 2026). A
-// transport with the Shipment Drone module launches a drone (LogicCommandActivateModule, as the game's module button
-// sends it). The drone delivers by itself, one destination at a time, up to its hold, the shipments waiting in its
-// reach: its own sector and those a warp lane links to it. Its deliveries pay the drone's bonus and Trade Burst's.
+// The account's Shipment Drone in its home star. A transport with the Shipment Drone module launches a drone
+// (LogicCommandActivateModule, as the game's module button sends it). The drone delivers by itself, one destination at
+// a time, up to its hold, the shipments waiting in its reach: its own sector and those a warp lane links to it. Its
+// deliveries pay the drone's bonus and Trade Burst's.
 //
 // The drone's work is the shipments at a holder in its reach that are bound for another holder in its reach. A launch
 // waits until a holder in the reach is one shipment short of full and its planet's shipment timer fires before the
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::shipment_drone {
+namespace hades::pilot::shipment_drone {
 
 // How far ahead a check looks for a planet's firing: the jobs check about every hour.
 constexpr std::chrono::seconds Horizon{70 * 60};
@@ -33,11 +33,11 @@ game::Object *Live(game::Object *system, int64_t playerId);
 game::Object *SectorOf(game::Object *system, game::Object *item);
 // The sectors a drone in this one works, as LogicTransportAutomation.IsSectorAllowed.
 game::Refs Sectors(game::Object *system, game::Object *from);
-// The sectors a drone launched in this one works once the lanes the watcher may link are linked, but for those left
-// out (none when leftOut is null).
+// The sectors a drone launched in this one works once the lanes the pilot may link are linked, but for those left out
+// (none when leftOut is null).
 game::Refs SectorsLinked(game::Object *system, game::Object *from, int64_t playerId,
                                           const std::vector<Pair> *leftOut = nullptr);
-// The lanes the watcher may link that a drone launched in this sector needs linked for its work.
+// The lanes the pilot may link that a drone launched in this sector needs linked for its work.
 std::vector<Pair> LinksFor(game::Object *system, int64_t playerId, game::Object *from, const Work &work);
 // The holders a drone works.
 game::Refs Reach(game::Object *system, int64_t playerId);
@@ -56,4 +56,4 @@ int LaunchHydrogen(game::Object *system, game::Object *carrier);
 // At most what the drone pays for this work: the rewards with its bonus and Trade Burst's on every delivery.
 int Payout(game::Object *carrier, game::Object *player, const game::Refs &work);
 
-}  // namespace hades::watcher::shipment_drone
+}  // namespace hades::pilot::shipment_drone

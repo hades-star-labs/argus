@@ -1,11 +1,10 @@
-// The flare-up schedule's rules (service_state.cpp, policy::Flare*), as functions of the clock. New tests of the C++
-// watcher, with no C# counterpart.
+// The flare-up schedule's rules (service_state.cpp, policy::Flare*), as functions of the clock.
 #include <doctest.h>
 
 #include "service_state.hpp"
 
-using namespace hades::watcher;
-using namespace hades::watcher::service;
+using namespace hades::pilot;
+using namespace hades::pilot::service;
 using utc::Minutes;
 
 namespace {

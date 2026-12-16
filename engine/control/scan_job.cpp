@@ -33,7 +33,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
-namespace hades::watcher::scan {
+namespace hades::pilot::scan {
 
 std::recursive_mutex progressLock;
 
@@ -584,7 +584,7 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                             LogExtraRolls(snapshot->Get(), planScanner->Get(), target, made, aim, towardLabel);
                             WriteCandidates(snapshot->Get(), planPlayer->Get(), planScanner->Get(), target, made, face, *candidates);
                             log::Line("the best " + std::to_string(std::min<int>(CandidatesShown, (int)made.Options.size())) +
-                                      " finishes are written for tooling/dev/candidates.py in " + *candidates);
+                                      " finishes are written in " + *candidates);
                         }
                         return made;
                     });
@@ -1014,4 +1014,4 @@ void WriteCandidates(Object *system, Object *player, Object *scanner, scan::Hex 
     out << document.dump();
 }
 
-}  // namespace hades::watcher::scan
+}  // namespace hades::pilot::scan

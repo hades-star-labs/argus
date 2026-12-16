@@ -1,6 +1,6 @@
-// A warp lane of the account's (the user's requests of 28 November 2026): the Shipment Drone's reach takes in the
-// sector a lane links while the lane is active, and plans with a lapsed lane of the player's as linked, since a launch
-// whose work needs it links it again first (shipment_drone::LinksFor, warp_lanes) (tooling/watcher-tests/LaneTests.cs).
+// A warp lane of the account's: the Shipment Drone's reach takes in the sector a lane links while the lane is active,
+// and plans with a lapsed lane of the player's as linked, since a launch whose work needs it links it again first
+// (shipment_drone::LinksFor, warp_lanes).
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -14,10 +14,10 @@
 #include <algorithm>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace warp_lanes = hades::watcher::warp_lanes;
-namespace shipment_drone = hades::watcher::shipment_drone;
-namespace home_star = hades::watcher::home_star;
+namespace objects = hades::pilot::objects;
+namespace warp_lanes = hades::pilot::warp_lanes;
+namespace shipment_drone = hades::pilot::shipment_drone;
+namespace home_star = hades::pilot::home_star;
 using test::SectorOfHex;
 
 namespace {
@@ -118,8 +118,8 @@ TEST_CASE("ALaneThePlayerUnlinkedIsLeftAlone") {
     CHECK(!Contains(shipment_drone::SectorsLinked(system, SectorOfHex(system, 1), player), SectorOfHex(system, 2)));
 }
 
-// The only two of the player's hubs never linked (the user's rule of 29 November 2026): their pairing is plain, so the
-// drone plans with them as linked and a launch whose work needs the sector links them.
+// The only two of the player's hubs never linked: their pairing is plain, so the drone plans with them as linked and a
+// launch whose work needs the sector links them.
 TEST_CASE("TheOnlyTwoHubsNeverLinkedAreLinkedLikeALapsedLane") {
     auto login = test::Load(test::MineVisit);
     game::Object *system = login.system;

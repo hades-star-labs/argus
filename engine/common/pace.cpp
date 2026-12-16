@@ -3,7 +3,7 @@
 #include <mutex>
 #include <random>
 
-namespace hades::watcher::pace {
+namespace hades::pilot::pace {
 
 utc::Ticks HumanPause(Range range) {
     static std::mutex lock;
@@ -17,4 +17,4 @@ utc::Ticks HumanPause(Range range) {
     return utc::Seconds(range.Low + (range.High - range.Low) * draw);
 }
 
-}  // namespace hades::watcher::pace
+}  // namespace hades::pilot::pace

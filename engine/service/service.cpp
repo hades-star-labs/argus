@@ -19,15 +19,15 @@
 #include <sstream>
 #include <thread>
 
-namespace hades::watcher::service {
+namespace hades::pilot::service {
 
 namespace parts {
 
 std::recursive_mutex lock;
 ServiceRequests requests;
 std::string requestsPath;
-std::shared_ptr<::hades::watcher::scan::ScanProgress> scan;
-std::shared_ptr<::hades::watcher::scan::ScanProgress> lastScan;
+std::shared_ptr<::hades::pilot::scan::ScanProgress> scan;
+std::shared_ptr<::hades::pilot::scan::ScanProgress> lastScan;
 Time nextLogin{};
 std::string activity = "starting";
 std::atomic<bool> inGame{false};
@@ -96,13 +96,13 @@ void ServiceWait(std::optional<Time> until) {
     }
 }
 
-// What needs doing, for the metrics' alerts row (tooling/dev/metrics): a fail when the scan's wanted result can no
-// longer come (ScanProgress.Unreachable), kept after the scan until another is asked for, a warning while the scan
-// under way plans crystals or has spent them, one while the scan asked for alongside cannot start yet
-// (ScanProgress.AlongsideHeld), and one while a surprise holds the Miner stopped (RollFreeze). The strategic
-// artifact's alerts come from the live document. Called with the lock held.
+// What needs doing, for the metrics' alerts row: a fail when the scan's wanted result can no longer come
+// (ScanProgress.Unreachable), kept after the scan until another is asked for, a warning while the scan under way plans
+// crystals or has spent them, one while the scan asked for alongside cannot start yet (ScanProgress.AlongsideHeld), and
+// one while a surprise holds the Miner stopped (RollFreeze). The strategic artifact's alerts come from the live
+// document. Called with the lock held.
 Json Alerts() {
-    ::hades::game::LockGuard progressGuard(::hades::watcher::scan::progressLock);
+    ::hades::game::LockGuard progressGuard(::hades::pilot::scan::progressLock);
     Json alerts = Json::array();
     auto alert = [&](const char *name, const char *level, const std::string &text) {
         alerts.push_back({{"name", name}, {"level", level}, {"text", text}});
@@ -132,7 +132,7 @@ const Ticks PhoneWindowShortest = utc::Minutes(10);
 
 Json Steering(Time now) {
     try {
-        ::hades::game::LockGuard progressGuard(::hades::watcher::scan::progressLock);
+        ::hades::game::LockGuard progressGuard(::hades::pilot::scan::progressLock);
         if (!scan || !scan->PlannedCounter || !objects::Tables()) return nullptr;
         static const game::ClassName LogicGlobals{"Logic", "Logic", "LogicGlobals"};
         static const game::MethodName PremiumForTime{LogicGlobals, "GetNumPremiumCurrencyForTime", 1};
@@ -179,10 +179,10 @@ Json Steering(Time now) {
     }
 }
 
-// The service's state for the metrics exporter (tooling/dev/metrics/exporter.py), rewritten whole every
-// HeartbeatEvery: when it was written and when the service next logs in, both Unix seconds (the login null while
-// logged in or never), whether it is logged in, and what it is doing. A file not rewritten for a while means the
-// service is down. Written as System.Text.Json writes it with no options: on one line, nulls kept.
+// The service's state for the metrics exporter, rewritten whole every HeartbeatEvery: when it was written and when the
+// service next logs in, both Unix seconds (the login null while logged in or never), whether it is logged in, and what
+// it is doing. A file not rewritten for a while means the service is down. Written as System.Text.Json writes it with
+// no options: on one line, nulls kept.
 void WriteServiceState(const std::string &path) {
     Json state = Json::object();
     {
@@ -261,17 +261,17 @@ namespace {
 
 // One stretch of a scan: from logging in until the scan is over or the login is taken.
 void RunScan(const std::string &state, const std::string &outFolder, const ServiceRequests &asked,
-             const std::shared_ptr<::hades::watcher::scan::ScanProgress> &progress, bool dryRun, Callbacks &callbacks) {
+             const std::shared_ptr<::hades::pilot::scan::ScanProgress> &progress, bool dryRun, Callbacks &callbacks) {
     const ScanSettings &settings = *asked.Scan;
     bool sendNothing = dryRun || settings.DryRun;
     Activity("scanning hex " + std::to_string(settings.Hex) + (settings.DryRun ? " (dry run)" : ""));
     tap::SetHomeStarCommandTypes(sendNothing ? tap::Commands{} : tap::ScanJobCommands(asked.Shipments, settings.Mining));
     {
-        ::hades::game::LockGuard guard(::hades::watcher::scan::progressLock);
+        ::hades::game::LockGuard guard(::hades::pilot::scan::progressLock);
         progress->StopReason.reset();
     }
     inGame = true;
-    int result = ::hades::watcher::scan::ScanSector(state, outFolder, settings.Hex, settings.Want, settings.Toward, settings.Wait,
+    int result = ::hades::pilot::scan::ScanSector(state, outFolder, settings.Hex, settings.Want, settings.Toward, settings.Wait,
                                   settings.MaxCrystals, sendNothing, asked.Shipments, settings.Counter, settings.Face,
                                   settings.AllowPlanetArtifacts, callbacks, progress.get(), settings.Mining,
                                   settings.Alongside, settings.Smile);
@@ -283,14 +283,14 @@ void RunScan(const std::string &state, const std::string &outFolder, const Servi
     std::optional<int> stopReason;
     bool revealed;
     {
-        ::hades::game::LockGuard guard(::hades::watcher::scan::progressLock);
+        ::hades::game::LockGuard guard(::hades::pilot::scan::progressLock);
         stopReason = progress->StopReason;
         revealed = progress->Revealed;
     }
     if (stopReason == 103) {
         Time back;
         {
-            ::hades::game::LockGuard guard(::hades::watcher::scan::progressLock);
+            ::hades::game::LockGuard guard(::hades::pilot::scan::progressLock);
             Time now = utc::Now();
             back = policy::ScanReturn(progress->RollsAt, progress->FinishAt, now, progress->ActionAt(now));
         }
@@ -316,11 +316,11 @@ void RunScan(const std::string &state, const std::string &outFolder, const Servi
 
 }  // namespace
 
-// A run that ended with no clean stop (on NativeAOT a game exception reaching the watcher's frames stops the process;
-// or a crash, or the machine going down) leaves state/service.running behind. Docker starts the service again at
-// once; it then waits AbnormalEndPause before logging in, so a login does not follow a login straight away, and after
-// AbnormalEndsAllowed such ends in a day it pauses for AbnormalEndsHalt, until the pause is ended by hand
-// (DELETE /api/pause). Each such end is a line (Unix seconds) in state/abnormal-ends.tsv.
+// A run that ended with no clean stop (on NativeAOT a game exception reaching the pilot's frames stops the process; or
+// a crash, or the machine going down) leaves state/service.running behind. Docker starts the service again at once; it
+// then waits AbnormalEndPause before logging in, so a login does not follow a login straight away, and after
+// AbnormalEndsAllowed such ends in a day it pauses for AbnormalEndsHalt, until the pause is ended by hand (DELETE
+// /api/pause). Each such end is a line (Unix seconds) in state/abnormal-ends.tsv.
 namespace {
 constexpr double AbnormalEndPauseMinutes = 30;
 constexpr int AbnormalEndsAllowed = 3;
@@ -363,7 +363,7 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
         program::parts::miningOn = requests.Mining;
         program::parts::research = requests.Research;
         mining::reserve = requests.Reserve;
-        scan = requests.Scan ? std::make_shared<::hades::watcher::scan::ScanProgress>() : nullptr;
+        scan = requests.Scan ? std::make_shared<::hades::pilot::scan::ScanProgress>() : nullptr;
         Time now = utc::Now();
         nextLogin = requests.NextVisit && *requests.NextVisit > now ? *requests.NextVisit : now;
     }
@@ -393,7 +393,7 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
         stopping = false;
         Time now = utc::Now();
         ServiceRequests asked;
-        std::shared_ptr<::hades::watcher::scan::ScanProgress> scanNow;
+        std::shared_ptr<::hades::pilot::scan::ScanProgress> scanNow;
         Time planned;
         {
             ::hades::game::LockGuard guard(lock);
@@ -434,7 +434,7 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
             if (!scanNow) {
                 // A scan asked for while none was kept (the C# service always made one with the request).
                 ::hades::game::LockGuard guard(lock);
-                scan = std::make_shared<::hades::watcher::scan::ScanProgress>();
+                scan = std::make_shared<::hades::pilot::scan::ScanProgress>();
                 scanNow = scan;
             }
             RunScan(state, outFolder, asked, scanNow, dryRun, callbacks);
@@ -594,7 +594,7 @@ void TestServeHttp(const std::string &state, const std::string &viewer, const st
         ::hades::game::LockGuard guard(lock);
         requestsPath = state + "/service.json";
         requests = ServiceRequests::Load(requestsPath);
-        scan = requests.Scan ? std::make_shared<::hades::watcher::scan::ScanProgress>() : nullptr;
+        scan = requests.Scan ? std::make_shared<::hades::pilot::scan::ScanProgress>() : nullptr;
     }
     StartHttp(apiPort, viewPort, viewer, outFolder);
 }
@@ -608,4 +608,4 @@ void SetTestNextLogin(Time value) {
     nextLogin = value;
 }
 
-}  // namespace hades::watcher::service
+}  // namespace hades::pilot::service

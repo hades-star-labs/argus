@@ -1,5 +1,5 @@
 // What capture's C# recorder and exports wrote for some recordings (HADES_GOLDEN, ~/hades-captures/watcher-golden,
-// kept by the temporary bridge's parity checks before it went), and a comparison of JSON value by value.
+// kept as the reference), and a comparison of JSON value by value.
 #pragma once
 
 #include <json.hpp>

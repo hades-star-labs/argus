@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace hades::watcher::crypto {
+namespace hades::pilot::crypto {
 
 // Hooks the methods above. Once, before any client is made.
 void Install();
@@ -27,4 +27,4 @@ std::vector<uint8_t> NewKeyBlob();
 std::vector<uint8_t> EncryptToKey(const std::vector<uint8_t> &data);
 std::vector<uint8_t> DecryptWithKey(const std::vector<uint8_t> &data);
 
-}  // namespace hades::watcher::crypto
+}  // namespace hades::pilot::crypto

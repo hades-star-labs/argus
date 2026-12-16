@@ -1,4 +1,4 @@
-// .NET's HashSet<int> iteration order, where the watcher's output follows it: entries in the order their slots were
+// .NET's HashSet<int> iteration order, where the pilot's output follows it: entries in the order their slots were
 // taken, a removed entry's slot going to the next value added (the most recently freed first), as
 // System.Collections.Generic.HashSet<T> does.
 #pragma once
@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace hades::watcher::dotnet {
+namespace hades::pilot::dotnet {
 
 class IntSet {
 public:
@@ -68,4 +68,4 @@ private:
     std::unordered_map<int, int> index_;
 };
 
-}  // namespace hades::watcher::dotnet
+}  // namespace hades::pilot::dotnet

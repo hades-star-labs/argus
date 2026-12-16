@@ -1,12 +1,11 @@
-// The service's two HTTP sides (tooling/watcher/ServiceHttp.cs). Both listen on every address inside the container;
-// the container publishes them to 127.0.0.1 only.
+// The service's two HTTP sides. Both listen on every address inside the container; the container publishes them to
+// 127.0.0.1 only.
 // - The API (--api): requests as JSON, answers as JSON. GET /api/status; POST and DELETE /api/scan; POST /api/duties;
 //   POST and DELETE /api/pause; POST and DELETE /api/quantum; POST /api/force; POST /api/update-ready; GET /api/log?since=<line>. POST /api/force
 //   (body: action mining, shipments or artifacts) is also on the viewer's port, for the overlay's buttons (home.js),
 //   so the page never calls across ports.
-// - The viewer (--view): the home star viewer's page, scripts and art from the --viewer folder (written by
-//   capture/viewer/home_serve.py --export-art), and GET /api/home, the live home document (<out>/live/home.json) as
-//   home_serve.py serves it: 204 when the page already has it (?file=&mtime=), else the document with X-Home-File and
+// - The viewer (--view): the home star viewer's page, scripts and art from the --viewer folder, and GET
+//   /api/home, the live home document (<out>/live/home.json): 204 when the page already has it (?file=&mtime=), else the document with X-Home-File and
 //   X-Home-Mtime.
 #include "home_live.hpp"
 #include "home_star.hpp"
@@ -28,7 +27,7 @@
 
 #include <sys/stat.h>
 
-namespace hades::watcher::service::parts {
+namespace hades::pilot::service::parts {
 
 namespace {
 
@@ -112,7 +111,7 @@ Json Status() {
                                {"prep", policy::InFlarePrep(requests.FlareStart, now)}};
     }
     if (requests.Scan) {
-        ::hades::game::LockGuard progressGuard(::hades::watcher::scan::progressLock);
+        ::hades::game::LockGuard progressGuard(::hades::pilot::scan::progressLock);
         Json shown = Json::object();
         shown["settings"] = ToJson(*requests.Scan);
         shown["started"] = scan ? scan->Started : false;
@@ -147,7 +146,7 @@ void AskScan(httplib::Response &response, const ScanSettings &settings) {
                  Error("a scan of hex " + std::to_string(requests.Scan->Hex) + " is asked for already"));
             return;
         }
-        scan = std::make_shared<::hades::watcher::scan::ScanProgress>();
+        scan = std::make_shared<::hades::pilot::scan::ScanProgress>();
         lastScan = nullptr;
         LoginAt(utc::Now());
     }
@@ -166,7 +165,7 @@ void CancelScan(httplib::Response &response) {
             Send(response, 404, Error("no scan is asked for"));
             return;
         }
-        ::hades::game::LockGuard progressGuard(::hades::watcher::scan::progressLock);
+        ::hades::game::LockGuard progressGuard(::hades::pilot::scan::progressLock);
         if (scan && scan->Started) {
             Send(response, 409,
                  Error("the scan of hex " + std::to_string(requests.Scan->Hex) +
@@ -193,7 +192,7 @@ void Pause(httplib::Response &response, int minutes) {
     Time until;
     {
         ::hades::game::LockGuard guard(lock);
-        ::hades::game::LockGuard progressGuard(::hades::watcher::scan::progressLock);
+        ::hades::game::LockGuard progressGuard(::hades::pilot::scan::progressLock);
         until = policy::PauseEnd(asked, requests.Scan && scan, scan ? scan->RollsAt : std::vector<Time>{},
                                  scan ? scan->FinishAt : std::nullopt, now,
                                  scan ? scan->ActionAt(now) : std::nullopt);
@@ -212,7 +211,7 @@ void UpdateReady(httplib::Response &response) {
     bool visiting;
     {
         ::hades::game::LockGuard guard(lock);
-        ::hades::game::LockGuard progressGuard(::hades::watcher::scan::progressLock);
+        ::hades::game::LockGuard progressGuard(::hades::pilot::scan::progressLock);
         // A brake's park and pickup count as rolls here: a restart then could miss them.
         if (requests.Scan && scan) {
             rolls = scan->RollsAt;
@@ -482,4 +481,4 @@ void StartHttp(int apiPort, int viewPort, const std::string &viewerFolder, const
     }
 }
 
-}  // namespace hades::watcher::service::parts
+}  // namespace hades::pilot::service::parts

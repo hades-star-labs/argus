@@ -39,7 +39,7 @@ TEST_CASE("A recorded star loads through the client's own handlers, which call o
     CHECK(state.checksum == -1440972403);
 }
 
-// The bridge probe's figures for the same 6 hours (HANDOVER.md section 2).
+// The figures the game's own C# build gave for the same 6 hours.
 TEST_CASE("A recorded star ticks 6 hours to the bridge's counter, checksum and rolls") {
     auto login = test::Load(test::MineVisit20);
     auto before = test::State(login.system);
@@ -51,7 +51,7 @@ TEST_CASE("A recorded star ticks 6 hours to the bridge's counter, checksum and r
     CHECK(after.counter - before.counter == 61);
 }
 
-// In suite "own hooks": the layer allows one hook per method, and the watcher's live view (home_live) hooks Tick too.
+// In suite "own hooks": the layer allows one hook per method, and the pilot's live view (home_live) hooks Tick too.
 TEST_CASE("A hook on Tick sees the game's own Update tick the star" * doctest::test_suite("own hooks")) {
     auto login = test::Load(test::MineVisit20);
     static bool hooked = false;

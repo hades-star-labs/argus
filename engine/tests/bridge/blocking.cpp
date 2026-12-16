@@ -1,9 +1,9 @@
-// The tests' own blocking calls, made where the watcher would use game::Sleep and the like: their thread lives in
-// managed mode (main.cpp), and blocked in native code there it would hold every collection up for good (another thread
-// collecting while it joins that thread is a deadlock). This executable's pthread_join and nanosleep (std::thread::join,
-// std::this_thread::sleep_for) stand in for libc's, which the dynamic linker finds after them, and block inside
-// game::Blocking; the tests stay unchanged. The runtime's own calls (from the game's library, as the collector's
-// suspension loop sleeps) go straight through.
+// The tests' own blocking calls, made where the pilot would use game::Sleep and the like: their thread lives in managed
+// mode (main.cpp), and blocked in native code there it would hold every collection up for good (another thread
+// collecting while it joins that thread is a deadlock). This executable's pthread_join and nanosleep
+// (std::thread::join, std::this_thread::sleep_for) stand in for libc's, which the dynamic linker finds after them, and
+// block inside game::Blocking; the tests stay unchanged. The runtime's own calls (from the game's library, as the
+// collector's suspension loop sleeps) go straight through.
 #include "game.hpp"
 
 #include <dlfcn.h>

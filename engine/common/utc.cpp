@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace hades::watcher::utc {
+namespace hades::pilot::utc {
 
 namespace {
 
@@ -115,4 +115,4 @@ Time AddSeconds(Time time, double seconds) {
     return time + Ticks(ticks);
 }
 
-}  // namespace hades::watcher::utc
+}  // namespace hades::pilot::utc

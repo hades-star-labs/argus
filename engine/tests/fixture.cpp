@@ -61,7 +61,7 @@ struct TestCallbacks : game::Object {
     HADES_OVERRIDE(TestCallbacks, OnSolarSystemDataReceived);
 };
 
-// One client for the tables in use, made as the watcher makes it, with the tests' callbacks.
+// One client for the tables in use, made as the pilot makes it, with the tests' callbacks.
 game::Handle application;
 game::Handle callbacks;
 
@@ -164,7 +164,7 @@ void Tick(game::Object *system, long ticks) {
 
 std::function<bool(game::Object *command)> Sender(game::Object *system, game::Object *player,
                                                   std::vector<game::Handle> *sent) {
-    auto send = hades::watcher::home_star::CopySender(system, player);
+    auto send = hades::pilot::home_star::CopySender(system, player);
     return [send, sent](game::Object *command) {
         if (!send(command)) return false;
         if (sent) sent->emplace_back(command);
@@ -201,10 +201,10 @@ CapturedLog::CapturedLog() {
         std::lock_guard guard(capturedLock);
         captured.clear();
     }
-    hades::watcher::log::SetSink(Capture);
+    hades::pilot::log::SetSink(Capture);
 }
 
-CapturedLog::~CapturedLog() { hades::watcher::log::SetSink(nullptr); }
+CapturedLog::~CapturedLog() { hades::pilot::log::SetSink(nullptr); }
 
 std::string CapturedLog::Text() const {
     std::lock_guard guard(capturedLock);

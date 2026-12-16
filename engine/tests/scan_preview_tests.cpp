@@ -1,6 +1,6 @@
-// The next scan of the scan plan (scan_preview.cpp), on Argus as recorded on 17 November 2026 at 18:35 NZ: scans 5 and 6
-// done, and scan 7's scan of hex 12 under way, so the next is scan 8, the Cerberus base in hex 26 with scanner 4 built
-// in hex 12 first (~/hades-captures/argus-plan/schedule.md) (tooling/watcher-tests/ScanPreviewTests.cs).
+// The next scan of the scan plan (scan_preview.cpp), on Argus as recorded on 17 November 2026 at 18:35 NZ: scans 5 and
+// 6 done, and scan 7's scan of hex 12 under way, so the next is scan 8, the Cerberus base in hex 26 with scanner 4
+// built in hex 12 first (~/hades-captures/argus-plan/schedule.md).
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -14,10 +14,10 @@
 #include <random>
 
 using namespace hades;
-using watcher::service::Json;
-namespace home_star = hades::watcher::home_star;
-namespace scan_preview = hades::watcher::scan_preview;
-namespace utc = hades::watcher::utc;
+using pilot::service::Json;
+namespace home_star = hades::pilot::home_star;
+namespace scan_preview = hades::pilot::scan_preview;
+namespace utc = hades::pilot::utc;
 
 namespace {
 
@@ -82,7 +82,7 @@ TEST_CASE("TheLayoutIsTheGamesRevealAtTheCounterNow") {
     CHECK(!layout.at("ships").empty());
     for (const char *kind : {"asteroids", "ships", "bases"}) {
         for (const Json &item : layout.at(kind)) {
-            CHECK(watcher::objects::HexAt(login.system, {item.at("x").get<int>(), item.at("y").get<int>()}) == 26);
+            CHECK(pilot::objects::HexAt(login.system, {item.at("x").get<int>(), item.at("y").get<int>()}) == 26);
         }
     }
     // The live star is untouched: the copy took the roll.

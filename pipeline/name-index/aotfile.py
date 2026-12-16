@@ -1,6 +1,6 @@
 """Reads a .NET NativeAOT shared library (the game's libHs.App.Android.so, 6.625.0 build 66253 on): its ELF sections,
 its relocations, and the NativeAOT module header (ReadyToRunHeader, signature "RTR") with each section's place.
-Local tooling only (tooling/dev); the library is game code and is never published.
+Local tooling only; the library is game code and is never published.
 
 Usage: python3 -I aotfile.py <library>      prints the sections of the module header
 """

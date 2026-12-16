@@ -1,5 +1,5 @@
 // The Quantum Star document (qs_view::State), on the recorder's live check of 14 December 2026: the corporation's
-// Quantum Star between flare-ups. New tests of the C++ watcher, with no C# counterpart.
+// Quantum Star between flare-ups.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -11,12 +11,12 @@
 #include <iostream>
 
 using namespace hades;
-using watcher::service::Json;
+using pilot::service::Json;
 
 TEST_CASE("TheQuantumStarIsReadWithItsGatesAndLog") {
     auto login = test::LoadStar(test::QuantumStar6625, 1);
-    REQUIRE(watcher::qs_view::IsQuantumStar(login.system));
-    Json state = watcher::qs_view::State(login.system, true);
+    REQUIRE(pilot::qs_view::IsQuantumStar(login.system));
+    Json state = pilot::qs_view::State(login.system, true);
     // HADES_QS_DUMP prints the whole document, for finding how the star's parts appear.
     if (std::getenv("HADES_QS_DUMP")) std::cout << state.dump(1) << std::endl;
     CHECK(state.at("star") == 5277473504165888LL);
@@ -29,8 +29,8 @@ TEST_CASE("TheQuantumStarIsReadWithItsGatesAndLog") {
 
 TEST_CASE("AHomeStarIsNoQuantumStar") {
     auto login = test::Load(test::QuantumStar6625);
-    CHECK_FALSE(watcher::qs_view::IsQuantumStar(login.system));
-    CHECK(watcher::qs_view::State(login.system).is_null());
+    CHECK_FALSE(pilot::qs_view::IsQuantumStar(login.system));
+    CHECK(pilot::qs_view::State(login.system).is_null());
 }
 
 TEST_CASE("TheFlareUpsLogIsKeptWholePastTheGamesCap") {
@@ -40,7 +40,7 @@ TEST_CASE("TheFlareUpsLogIsKeptWholePastTheGamesCap") {
     };
     Json first = Json::array({entry(1, 10), entry(2, 11)});
     // The game dropped entry 1 and added 3; the copy keeps all three, in order.
-    Json kept = watcher::qs_watch::MergeLog(watcher::qs_watch::MergeLog(Json::array(), first), Json::array({entry(2, 11), entry(3, 12)}));
+    Json kept = pilot::qs_watch::MergeLog(pilot::qs_watch::MergeLog(Json::array(), first), Json::array({entry(2, 11), entry(3, 12)}));
     REQUIRE(kept.size() == 3);
     CHECK(kept[0].at("time") == 1);
     CHECK(kept[2].at("time") == 3);
@@ -48,22 +48,22 @@ TEST_CASE("TheFlareUpsLogIsKeptWholePastTheGamesCap") {
 
 TEST_CASE("AFlareUpIsNamedByTheHourItEnds") {
     Json between = {{"timers", {{"ticksToConceal", 0}}}};
-    CHECK_FALSE(watcher::qs_watch::FlareKey(between, watcher::utc::Now()).has_value());
+    CHECK_FALSE(pilot::qs_watch::FlareKey(between, pilot::utc::Now()).has_value());
     // 2026-12-15 00:00:00Z plus 10 h 20 min: the end at 10:20 rounds to 10.
-    auto midnight = watcher::utc::FromUnixMilliseconds(1797292800000LL);
+    auto midnight = pilot::utc::FromUnixMilliseconds(1797292800000LL);
     Json during = {{"timers", {{"ticksToConceal", (10 * 3600 + 20 * 60) * 20}}}};
-    CHECK(*watcher::qs_watch::FlareKey(during, midnight) == "20261215-10");
+    CHECK(*pilot::qs_watch::FlareKey(during, midnight) == "20261215-10");
     // Read a minute later the end is the same hour.
     Json later = {{"timers", {{"ticksToConceal", (10 * 3600 + 19 * 60) * 20}}}};
-    CHECK(*watcher::qs_watch::FlareKey(later, midnight + watcher::utc::Minutes(1)) == "20261215-10");
+    CHECK(*pilot::qs_watch::FlareKey(later, midnight + pilot::utc::Minutes(1)) == "20261215-10");
 }
 
 TEST_CASE("BetweenFlareUpsTheStarHasNoBasesAndTheTrackerSeesNoKills") {
     auto login = test::LoadStar(test::QuantumStar6625, 1);
-    Json state = watcher::qs_view::State(login.system);
+    Json state = pilot::qs_view::State(login.system);
     CHECK(state.at("bases").empty());
     CHECK(state.at("players").is_array());
-    watcher::qs_view::KillTracker tracker;
+    pilot::qs_view::KillTracker tracker;
     CHECK(tracker.Step(login.system).empty());
     test::Tick(login.system, 20 * 60);
     CHECK(tracker.Step(login.system).empty());
@@ -71,7 +71,7 @@ TEST_CASE("BetweenFlareUpsTheStarHasNoBasesAndTheTrackerSeesNoKills") {
 
 TEST_CASE("AJumpCostsWhatTheGameChargesThePlayerForItsShipType") {
     test::LoadStar(test::QuantumStar6625, 1);
-    using watcher::qs_view::JumpCost;
+    using pilot::qs_view::JumpCost;
     // 6.625's solar_system_gen_data, RedStar entry: a level 0 row (the tutorial) with no costs, then #RS1 to #RS12 with
     // QSJumpCosts_T 1000 and _M 1200 throughout, _B 1000, 1000, 1000, 1600, 3000, 5500, 7200, 9600, 14000, 16800,
     // 25600, 36000. The user is RS11 and pays 25,600 for a Battleship.
@@ -87,18 +87,18 @@ TEST_CASE("AJumpCostsWhatTheGameChargesThePlayerForItsShipType") {
 
 // A phone login of 3 November 2026 that opened the corporation screen: the server's LogicMessageAllianceInfo, loaded by
 // the client, gives each member's Red Star level. The session is in the recordings' top folder, so run with
-// HADES_RECORDINGS=~/hades-captures (tooling/dev/watcher-cpp.sh); it is skipped where it is missing.
+// HADES_RECORDINGS=~/hades-captures; it is skipped where it is missing.
 TEST_CASE("TheCorporationsMembersGiveTheirRedStarLevels") {
     const std::string session = "session-20261103-034403-1";
     if (!test::Available(session)) {
         MESSAGE("skipped: " << session << " is not in the recordings folder");
         return;
     }
-    watcher::qs_view::InstallAllianceHook();
+    pilot::qs_view::InstallAllianceHook();
     auto login = test::Load(session);
     // Through the client, as live: the hook on the message's handler reads it.
     test::Deliver(login, session, 20014);
-    auto levels = watcher::qs_view::MemberRSLevels();
+    auto levels = pilot::qs_view::MemberRSLevels();
     MESSAGE(levels.size() << " members with a Red Star level");
     REQUIRE(levels.size() > 5);
     for (const auto &[player, level] : levels) {
@@ -109,14 +109,14 @@ TEST_CASE("TheCorporationsMembersGiveTheirRedStarLevels") {
 }
 
 TEST_CASE("ThePlayerRegisterKeepsEveryPlayerAndTheirLastKnownLevel") {
-    Json first = watcher::qs_watch::MergePlayers(Json(), Json::array({{{"id", 7}, {"name", "Ann"}, {"rsLevel", 0}},
+    Json first = pilot::qs_watch::MergePlayers(Json(), Json::array({{{"id", 7}, {"name", "Ann"}, {"rsLevel", 0}},
                                                                      {{"id", 8}, {"name", "Bo"}, {"rsLevel", 11}}}),
                                                  100);
     CHECK(first.at("7").at("name") == "Ann");
     CHECK_FALSE(first.at("7").contains("rsLevel"));
     CHECK(first.at("8").at("rsLevel") == 11);
     // Ann renamed and her level learnt; Bo's level unknown this time keeps 11; Bo not seen keeps lastSeen.
-    Json second = watcher::qs_watch::MergePlayers(first, Json::array({{{"id", 7}, {"name", "Anna"}, {"rsLevel", 10}},
+    Json second = pilot::qs_watch::MergePlayers(first, Json::array({{{"id", 7}, {"name", "Anna"}, {"rsLevel", 10}},
                                                                       {{"id", 8}, {"name", "Bo"}, {"rsLevel", 0}}}),
                                                   200);
     CHECK(second.at("7").at("name") == "Anna");

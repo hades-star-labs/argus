@@ -1,5 +1,5 @@
-// The game's messages as the watcher handles them (tooling/capture/Wire.cs, Messages): their type numbers, read from
-// each class's own TYPE constant at run time, and their bytes inside the encryption, a ushort type then the fields.
+// The game's messages as the pilot handles them (Messages): their type numbers, read from each class's own TYPE
+// constant at run time, and their bytes inside the encryption, a ushort type then the fields.
 #pragma once
 
 #include "game.hpp"
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher::messages {
+namespace hades::pilot::messages {
 
 namespace game = hades::game;
 
@@ -24,7 +24,7 @@ private:
     game::FieldName type_;
 };
 
-// The messages the watcher names.
+// The messages the pilot names.
 extern const MessageClass RequestConnection, RequestConnectionResponse, KeepAlive, RequestCsv, ClientRequestsDisconnect,
     RequestNewAccount, RequestLogin, TryLoginWithSocialInfo, LoginResult, ValidateClientTurn, LinkToDeviceWithCode,
     LinkToDeviceWithCodeNoExistingAccount, FoundOtherBoundAccount, RequestNewLinkCode, NotifyClientOfLinkCode,
@@ -40,4 +40,4 @@ int TypeOf(game::Object *message);
 // The name of the class the game makes for a type, or "unknown".
 std::string NameOf(int type);
 
-}  // namespace hades::watcher::messages
+}  // namespace hades::pilot::messages

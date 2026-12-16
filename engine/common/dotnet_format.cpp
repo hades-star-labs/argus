@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace hades::watcher::dotnet {
+namespace hades::pilot::dotnet {
 
 std::string Format(double value, int decimals, bool optional) {
     if (std::isnan(value)) return "NaN";
@@ -73,4 +73,4 @@ std::optional<int> ParseInt(std::string text) {
     return (int)value;
 }
 
-}  // namespace hades::watcher::dotnet
+}  // namespace hades::pilot::dotnet

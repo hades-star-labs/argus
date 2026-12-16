@@ -1,6 +1,5 @@
-// The home star through the time nobody was logged in, written down from a recorded session's rebuild
-// (tooling/watcher-tests/FastForwardTimelineTests.cs), on a 6.625 recording: the C# test's own, AfterAnHourAway, is a
-// 6.600 recording 6.625 cannot read.
+// The home star through the time nobody was logged in, written down from a recorded session's rebuild, on a 6.625
+// recording: the C# test's own, AfterAnHourAway, is a 6.600 recording 6.625 cannot read.
 #include <doctest.h>
 
 #include "fast_forward.hpp"
@@ -26,9 +25,9 @@ TEST_CASE("ARecordedLoginsTimeAwayIsWrittenStepByStep") {
         if (entry.is_regular_file()) fs::copy_file(entry.path(), copy / entry.path().filename());
     }
     std::vector<std::string> kept =
-        watcher::fast_forward::Write(copy.string(), watcher::names::SolarSystemId.Read<int64_t>(login.system));
+        pilot::fast_forward::Write(copy.string(), pilot::names::SolarSystemId.Read<int64_t>(login.system));
     REQUIRE(kept.size() == 1);
-    auto timeline = watcher::service::Json::parse(test::Gunzip(kept[0]));
+    auto timeline = pilot::service::Json::parse(test::Gunzip(kept[0]));
     int64_t saved = timeline.at("saved"), arrived = timeline.at("arrived");
     CHECK(timeline.at("seconds").get<int64_t>() * 1000 == arrived - saved);
     std::vector<int64_t> times;
@@ -38,7 +37,7 @@ TEST_CASE("ARecordedLoginsTimeAwayIsWrittenStepByStep") {
     for (size_t i = 1; i < times.size(); i++) CHECK_MESSAGE(times[i - 1] < times[i], "the states run forward in time");
     CHECK(timeline.at("steps").get<int>() >= (int)times.size() - 2);
     // The last state is the star as the client had it after its own fast-forward.
-    CHECK(watcher::home_star::Counter(login.system) == timeline.at("states").back().at("home").at("counter"));
+    CHECK(pilot::home_star::Counter(login.system) == timeline.at("states").back().at("home").at("counter"));
     CHECK(!timeline.at("sectors").empty());
 }
 
@@ -52,8 +51,8 @@ TEST_CASE("ARecordedLoginsRebuildAndReplayAreWritten") {
     for (const auto &entry : fs::directory_iterator(fs::path(test::Watcher()) / test::AwayOn6625)) {
         if (entry.is_regular_file()) fs::copy_file(entry.path(), copy / entry.path().filename());
     }
-    int64_t star = watcher::names::SolarSystemId.Read<int64_t>(login.system);
-    watcher::fast_forward::Write(copy.string(), star, true);
+    int64_t star = pilot::names::SolarSystemId.Read<int64_t>(login.system);
+    pilot::fast_forward::Write(copy.string(), star, true);
     std::vector<fs::path> rebuilds, replays;
     for (const auto &entry : fs::directory_iterator(copy)) {
         std::string name = entry.path().filename().string();
@@ -64,7 +63,7 @@ TEST_CASE("ARecordedLoginsRebuildAndReplayAreWritten") {
     CHECK(rebuilds.size() == replays.size());
     for (const fs::path &path : rebuilds) {
         std::ifstream in(path);
-        auto rebuild = watcher::service::Json::parse(in);
+        auto rebuild = pilot::service::Json::parse(in);
         CHECK(rebuild.at("star") == star);
         CHECK(rebuild.at("clientChecksums").at("matched") == rebuild.at("clientChecksums").at("compared"));
         CHECK(rebuild.at("ran").size() == rebuild.at("commands").get<size_t>());
@@ -72,7 +71,7 @@ TEST_CASE("ARecordedLoginsRebuildAndReplayAreWritten") {
     }
     for (const fs::path &path : replays) {
         std::ifstream in(path);
-        auto replay = watcher::service::Json::parse(in);
+        auto replay = pilot::service::Json::parse(in);
         CHECK(!replay.at("frames").empty());
         CHECK(!replay.at("ships").empty());
         for (const auto &event : replay.at("events")) {

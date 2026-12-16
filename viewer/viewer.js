@@ -173,9 +173,9 @@ function prepare(data) {
   const pops = data.events
     .filter((event) => event.kind === "command" && event.module && event.ran && event.ship != null)
     .map((event) => ({ t: event.t, ship: event.ship, module: event.module }));
-  // How rockets ended (Replay.cs TrackRockets), drawn as effects rather than listed.
+  // How rockets ended, drawn as effects rather than listed.
   const rocketEnds = data.events.filter((event) => event.kind === "rocket").map((event) => ({ ...event, y: -event.y }));
-  // A fallen Quantum Star base's artifacts flying to the member gates (Replay.cs QSBaseDestroyed), drawn, not listed.
+  // A fallen Quantum Star base's artifacts flying to the member gates, drawn, not listed.
   const qsFlights = data.events.filter((event) => event.kind === "qsArtifact").map((event) => ({ ...event, y: -event.y }));
   const events = data.events.filter((event) => event.kind !== "rocket" && event.kind !== "qsArtifact");
   // A split replay (FrameParts) comes without frames; its parts are prepared as they load.
@@ -205,7 +205,7 @@ function prepareFrames(rawFrames, data) {
     shields: frame.shields ? frame.shields.map(([ship, index, strength, down]) => ({ ship, index, strength, down: down === 1 })) : null,
   }));
 
-  // A ship's heading is the client's, which the replay records each frame (Replay.cs Turn: along the route's first leg,
+  // A ship's heading is the client's, which the replay records each frame (along the route's first leg,
   // or 35 degrees anticlockwise from east with no route, turning at 600 degrees a second). Replays written before
   // headings were recorded face a ship along its movement to the next frame, along its route's first leg while it
   // waits, else 35 degrees. A rocket faces along its movement and keeps its last heading.
@@ -1543,7 +1543,7 @@ function awaitingJumpHome(ship, info) {
   return ship.hp <= 0 && !info.drone && ["player", "me"].includes(replay.players[info.owner]?.kind);
 }
 
-// Ship spawners (Replay.cs spawners) as ClientShipSpawner shows them. The spawner (Main.ShipSpawnerPrefab, whose spawn
+// Ship spawners as ClientShipSpawner shows them. The spawner (Main.ShipSpawnerPrefab, whose spawn
 // area LogicUnitsScaleHelper sizes to twice the spawner's radius) shows from its creation and fades out over the second
 // from 5 s before its spawn. Each ship still to come shows only from SPAWNER_PREVIEW_SECONDS before the spawn (or while
 // the spawner is selected in the client, which the viewer cannot do): its model at its spawn position in the Cerberus
@@ -1988,7 +1988,7 @@ function rocketAt(point) {
   return best;
 }
 
-// The selected rocket's landing (Replay.cs RocketPath, as the replay's rocketPaths): a dashed line to where it lands, as
+// The selected rocket's landing (the replay's rocketPaths): a dashed line to where it lands, as
 // it stands at the moment shown, and for a rocket dealing area damage the ring it damages there with its radius, in its
 // owner's colour. A dart, which hits one ship, or a rocket that disables, gets the line alone.
 function drawRocketLanding(rockets, t) {
@@ -2322,7 +2322,7 @@ function drawModuleFx(name, at, unitPixels, radius, age, level, alpha = 1) {
   }
 }
 
-// How rockets end (Replay.cs TrackRockets): the rocket's ImpactFX or DestroyedFX where it ended, at world scale
+// How rockets end: the rocket's ImpactFX or DestroyedFX where it ended, at world scale
 // (ClientObject.PlayEffect), and the area damage ring scaled to its radius in the owner's colour
 // (ClientObject.OnAreaDamageApplied: GenericAOEIndicator, set to the radius at once). Each particle fades over its
 // own lifetime.
@@ -2739,7 +2739,7 @@ function moduleTile(name, totals, left, level, spent = false) {
 // clears it (LogicCommandRefreshQSShip). The client's
 // button counts its effect down, then stays dark with no countdown (ModuleButton2.RefreshUseStatus) while the logic's
 // cooldown runs on unseen. Activations come from the split recording's index (qsUses, every part's) and from the frames
-// prepared here (fires). A recorded refresh names only its owner (Replay.cs reads a command's ship from m_fleetId, and
+// prepared here (fires). A recorded refresh names only its owner (the recorder reads a command's ship from m_fleetId, and
 // RefreshQSShip's is ShipId), so it readies every ship of that owner.
 const qsRefreshes = new WeakMap();
 

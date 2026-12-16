@@ -1,5 +1,5 @@
-// The home star helpers the scan job relies on (home_star.cpp, from capture/HomeStar.cs): hex numbering, the counter,
-// copies, aiming and what a revealed hex holds (tooling/watcher-tests/HomeStarTests.cs).
+// The home star helpers the scan job relies on (home_star.cpp): hex numbering, the counter, copies, aiming and what a
+// revealed hex holds.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -11,12 +11,12 @@
 #include <set>
 
 using namespace hades;
-namespace home_star = hades::watcher::home_star;
-using hades::watcher::home_star::Hex;
+namespace home_star = hades::pilot::home_star;
+using hades::pilot::home_star::Hex;
 
 namespace {
 
-const game::MethodName CreateNewRandom{watcher::names::LogicSolarSystem, "CreateNewRandom", 0};
+const game::MethodName CreateNewRandom{pilot::names::LogicSolarSystem, "CreateNewRandom", 0};
 
 int Ring(Hex cell) {
     auto [q, r] = cell;
@@ -25,12 +25,12 @@ int Ring(Hex cell) {
 
 Hex CellOf(int number) { return *home_star::Cell(number); }
 
-watcher::objects::Vector2 CentreOf(game::Object *system, int number) {
+pilot::objects::Vector2 CentreOf(game::Object *system, int number) {
     auto [q, r] = test::Hex(number);
     return test::Centre(system, test::Sector(system, q, r));
 }
 
-double Between(watcher::objects::Vector2 a, watcher::objects::Vector2 b) {
+double Between(pilot::objects::Vector2 a, pilot::objects::Vector2 b) {
     return std::sqrt(std::pow(a.x - b.x, 2) + std::pow(a.y - b.y, 2));
 }
 

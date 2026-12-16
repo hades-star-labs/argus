@@ -1,6 +1,6 @@
-// The game's objects as the watcher's rules read them: ships, static objects, their components, the player's
-// economy and the data tables. Each is a name checked at start (game.hpp) and a call or read on it, so the rules
-// read like the C# they port.
+// The game's objects as the pilot's rules read them: ships, static objects, their components, the player's economy and
+// the data tables. Each is a name checked at start (game.hpp) and a call or read on it, so the rules read like the C#
+// they port.
 #pragma once
 
 #include "game.hpp"
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::objects {
+namespace hades::pilot::objects {
 
 namespace game = hades::game;
 using game::Object;
@@ -215,4 +215,4 @@ Object *ResearchStationData();
 bool IsValidForSolarSystem(Object *command, Object *system, int64_t playerId);
 bool IsValidForPlayer(Object *command, Object *player);
 
-}  // namespace hades::watcher::objects
+}  // namespace hades::pilot::objects

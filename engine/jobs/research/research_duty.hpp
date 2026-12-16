@@ -1,6 +1,6 @@
 // Collecting finished research, shared by the mining job and the scan job, which step it from their own loops
-// (ResearchDuty in watcher/ResearchDuty.cs). Once finished research shows at the account's research station, it waits a
-// pause (BeforeOrder) and collects what the account's credit storage has room for: every slot ready at once
+// (ResearchDuty). Once finished research shows at the account's research station, it waits a pause (BeforeOrder) and
+// collects what the account's credit storage has room for: every slot ready at once
 // (LogicCommandClaimResearchedArtifactRewards for slot -1, the research screen's collect button) when all of it fits,
 // otherwise one slot, and none while even one would take the stored credits over the storage. Research held so keeps
 // its slot and is collected once there is room. After a collection it checks the collected slots left the station
@@ -24,13 +24,13 @@
 #include <optional>
 #include <string>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 class ResearchDuty {
 public:
     static constexpr const char *PayoutsFile = "research-payouts";
-    // Credits one Red Star 6 artifact paid the watching account on collection (16 November 2026), used for a level
-    // with no payout measured, when no level has one.
+    // Credits one Red Star 6 artifact paid the home account on collection (16 November 2026), used for a level with no
+    // payout measured, when no level has one.
     static constexpr int DefaultPayout = 7200;
 
     using Send = std::function<bool(game::Object *command)>;
@@ -75,4 +75,4 @@ private:
     int creditsOnTheWay_ = 0;
 };
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

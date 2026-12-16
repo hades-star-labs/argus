@@ -13,7 +13,7 @@
 #include <memory>
 #include <mutex>
 
-namespace hades::watcher::tap {
+namespace hades::pilot::tap {
 
 namespace {
 
@@ -191,8 +191,8 @@ game::ByteArray *DecryptHook(game::Object *encryption, game::ByteArray *cipher, 
     return plain;
 }
 
-// Reads only the result code: the game's caller leaves something other than the application where `this` would be.
-// The game's own retry does not run; the watcher connects again itself.
+// Reads only the result code: the game's caller leaves something other than the application where `this` would be. The
+// game's own retry does not run; the pilot connects again itself.
 void TryNextHook(game::Object *, int resultCode, const game::MethodInfo *) {
     callbacks_glue::OnServerConnectionLost(resultCode);
 }
@@ -295,7 +295,7 @@ const game::MethodName GetTechManager{names::LogicHumanPlayer, "get_TechManager"
 const game::ClassName TechManager{"Logic", "Logic", "LogicTechManager"};
 const game::MethodName ModuleBaseUnlockLevel{TechManager, "GetModuleBaseUnlockLevel", 1};
 
-// The speed-up cap of a scan (ScanJob.cs MaxSpeedUpCrystals).
+// The speed-up cap of a scan.
 constexpr int MaxSpeedUpCrystals = 100;
 
 bool Holds(const Commands &types, const std::string &name) {
@@ -307,8 +307,8 @@ std::vector<int> Ids(game::List<int> *list) {
     return std::vector<int>(list->items->m_Items, list->items->m_Items + list->size);
 }
 
-// A link of two of the player's own hubs the watcher may link (WarpLanes.IsLinkable), as the game would run it, paid
-// from stored hydrogen: the game makes up a shortfall in crystals.
+// A link of two of the player's own hubs the pilot may link (WarpLanes.IsLinkable), as the game would run it, paid from
+// stored hydrogen: the game makes up a shortfall in crystals.
 bool IsLaneLink(Object *system, Object *player, Object *link) {
     int64_t id = names::PlayerId(player);
     Object *hub = StaticObject(system, LinkSource.Read<int>(link));
@@ -366,8 +366,8 @@ bool IsOwnSavedLoadout(Object *system, Object *player, Object *refit, const Comm
     return saved && IsValidForPlayer(refit, player) && IsValidForSolarSystem(refit, system, id);
 }
 
-// An unload that would leave an artifact other than a level 1 one on a holder, where it would stop that planet's
-// rolls: the watcher parks only level 1 artifacts (ArtifactBrake).
+// An unload that would leave an artifact other than a level 1 one on a holder, where it would stop that planet's rolls:
+// the pilot parks only level 1 artifacts (ArtifactBrake).
 bool UnloadsOtherArtifact(Object *system, Object *unload) {
     Object *ship = Ship(system, UnloadShip.Read<int>(unload));
     auto *uids = UnloadJobUids.Read<game::List<int> *>(unload);
@@ -445,7 +445,7 @@ bool IsOwnShipmentLeg(Object *system, Object *player, int shipId) {
     return true;
 }
 
-// The command's own checks, in Tap.cs's order: the first that fails gives its refusal. A command whose class is none
+// The command's own checks, in the order listed: the first that fails gives its refusal. A command whose class is none
 // of these passes.
 std::optional<std::string> CommandRefusal(Object *command, Object *system, Object *player, const Commands &types) {
     int64_t id = names::PlayerId(player);
@@ -568,4 +568,4 @@ std::optional<Guid> ParseGuid(const std::string &text) {
     return guid;
 }
 
-}  // namespace hades::watcher::tap
+}  // namespace hades::pilot::tap

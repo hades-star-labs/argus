@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace hades::watcher::gzip {
+namespace hades::pilot::gzip {
 
 namespace {
 
@@ -46,4 +46,4 @@ std::string Stored(const std::string &bytes) {
     return out;
 }
 
-}  // namespace hades::watcher::gzip
+}  // namespace hades::pilot::gzip

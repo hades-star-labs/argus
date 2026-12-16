@@ -1,4 +1,4 @@
-// What the service (service.hpp) has been asked, and when it holds the account (tooling/watcher/ServiceState.cs).
+// What the service (service.hpp) has been asked, and when it holds the account.
 #pragma once
 
 #include "utc.hpp"
@@ -10,16 +10,16 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::service {
+namespace hades::pilot::service {
 
 using utc::Ticks;
 using utc::Time;
 using Json = nlohmann::ordered_json;
 
-// Asteroid sectors mining leaves to fill for a scan's speed-ups, to start with (MineJob.cs DefaultReserve).
+// Asteroid sectors mining leaves to fill for a scan's speed-ups, to start with.
 inline constexpr int DefaultReserve = 2;
 
-// A scan as `watch.sh scan` asks for it; tooling/watcher/ScanJob.cs says what each option does.
+// A scan as the API's POST /api/scan asks for it; scan_job.hpp says what each option does.
 struct ScanSettings {
     int Hex = 0;
     std::optional<std::string> Want;
@@ -76,7 +76,7 @@ ServiceRequests ServiceRequestsFrom(const Json &json);
 // The service's JSON as its C# twin writes it (ServiceRequests.Json): indented by two spaces.
 std::string Text(const Json &json);
 
-// When the service holds the account (the user's rules of 17 November 2026), as functions of the clock.
+// When the service holds the account, as functions of the clock.
 namespace policy {
 
 inline const Ticks RollLead = utc::Minutes(5);
@@ -113,8 +113,8 @@ bool SafeToRestart(const std::vector<Time> &rollsAt, Time now);
 std::optional<Time> NextLogin(bool idle, bool inGame, bool holding, Time holdUntil, std::optional<Time> pausedUntil,
                               Time planned, Time now);
 
-// The flare-up schedule (docs/llm/active/plan-qs-metrics.md, the user's rules of 15 December 2026): before a
-// flare-up the home star is left empty, then the service watches the Quantum Star through it with no home visits.
+// The flare-up schedule: before a flare-up the home star is left empty, then the service watches the Quantum Star
+// through it with no home visits.
 inline const Ticks FlareLength = utc::Minutes(24 * 60);
 // From then before the start, home visits give the Miner no new program.
 inline const Ticks FlarePrepLead = utc::Minutes(120);
@@ -142,4 +142,4 @@ Time FlareNextVisit(Time regular, std::optional<Time> start, Time now);
 
 }  // namespace policy
 
-}  // namespace hades::watcher::service
+}  // namespace hades::pilot::service

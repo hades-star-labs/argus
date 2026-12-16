@@ -1,5 +1,5 @@
 // What the tests share: the recordings, a recorded login loaded into the game's own client as the C# tests' Fixtures
-// do (tooling/watcher-tests/Fixtures.cs), and the game names they use.
+// do, and the game names they use.
 #pragma once
 
 #include "game.hpp"
@@ -15,26 +15,26 @@ namespace game = hades::game;
 
 inline constexpr int TicksPerSecond = 20;
 
-// The watcher's recordings (HADES_WATCHER, default /w) and the data tables the client runs on (HADES_TABLES, default
-// /game/tables, the version's own tables mounted in place of the recorded ones, as for the C# tests on the bridge).
+// The pilot's recordings (HADES_WATCHER, default /w) and the data tables the client runs on (HADES_TABLES, default
+// /game/tables, the version's own tables mounted in place of the recorded ones).
 std::string Watcher();
 std::string Tables();
 
-// The bridge probe's recording: a home star visit made with 6.600 before the update.
+// A home star visit made with 6.600 before the update.
 inline const char *const MineVisit20 = "session-20261207-155824-mine-20";
 // A mining visit (15 November 2026, 08:00:22Z) whose shipment run delivered every shipment it planned.
 inline const char *const MineVisit = "session-20261115-080022-mine-1";
 // A login that found the account in a Blue Star, not its home star (15 November 2026, 07:50:35Z).
 inline const char *const InBlueStar = "session-20261115-075035-mine-1";
-// The recorded logins of tooling/watcher-tests/Fixtures.cs, which says what each holds.
+// The recorded logins the tests load.
 inline const char *const Scan5 = "session-20261114-073007-scan-1";
 inline const char *const Scan6 = "session-20261115-093641-scan-1";
 inline const char *const Scan7DryRun = "session-20261115-202308-scan-1";
 inline const char *const Scan7Evening = "session-20261116-083011-scan-1";
 inline const char *const DroneEvening = "session-20261117-053542-scan-1";
 inline const char *const AfterAnHourAway = "session-20261117-211812-mine-1";
-// The C++ watcher's first live login (14 December 2026): Argus's home star on 6.625, after time away, all 15
-// checksums matching. AfterAnHourAway is a 6.600 recording, which 6.625 cannot read.
+// The pilot's first live login (14 December 2026): Argus's home star on 6.625, after time away, all 15 checksums
+// matching. AfterAnHourAway is a 6.600 recording, which 6.625 cannot read.
 inline const char *const AwayOn6625 = "session-20261214-074117-1";
 inline const char *const IdleMiner = "session-20261118-001501-mine-1";
 inline const char *const StrategicAboard = "session-20261118-012151-mine-1";
@@ -77,7 +77,7 @@ struct CallbackCounts {
 };
 CallbackCounts &Callbacks();
 
-// The star's state as the bridge probe and star.py print it.
+// The star's state as one line.
 struct StarState {
     int counter;
     int subtick;
@@ -97,8 +97,8 @@ std::function<bool(game::Object *command)> Sender(game::Object *system, game::Ob
 double Play(game::Object *system, double limitSeconds, const std::function<void(double seconds)> &step,
             const std::function<bool()> &done);
 
-// While one lives, what the watcher logs goes here rather than to standard output, as the C# tests' Console.SetOut
-// takes it: each line as the log writes it, with a newline.
+// While one lives, what the pilot logs goes here rather than to standard output, as the C# tests' Console.SetOut takes
+// it: each line as the log writes it, with a newline.
 class CapturedLog {
 public:
     CapturedLog();

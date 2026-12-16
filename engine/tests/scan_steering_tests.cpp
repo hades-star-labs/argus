@@ -1,14 +1,14 @@
 // The scan's room to steer (scan::ScanProgress::ReachAround, the dashboard's Scan steering panel): whether it can still
 // finish on the planned counter and one either side, on a plan with rolls every hour after counter 100, counter 103
-// planned (tooling/watcher-tests/ScanSteeringTests.cs).
+// planned.
 #include <doctest.h>
 
 #include "scan_plan.hpp"
 
 #include <algorithm>
 
-namespace scan = hades::watcher::scan;
-namespace utc = hades::watcher::utc;
+namespace scan = hades::pilot::scan;
+namespace utc = hades::pilot::utc;
 using Reach = std::vector<std::optional<int>>;
 using scan::LeverOption;
 using scan::ScanProgress;

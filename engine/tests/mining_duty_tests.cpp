@@ -1,6 +1,5 @@
 // The scan job's mining (mining::MiningDuty, --mining yes) and the plan's forecast of it (scan::ForecastRolls), over a
-// scan's 36 hours from a login with the Miner idle and the star almost mined out
-// (tooling/watcher-tests/MiningDutyTests.cs).
+// scan's 36 hours from a login with the Miner idle and the star almost mined out.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -16,11 +15,11 @@
 #include <random>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace mining = hades::watcher::mining;
-namespace home_star = hades::watcher::home_star;
-namespace scan = hades::watcher::scan;
-namespace utc = hades::watcher::utc;
+namespace objects = hades::pilot::objects;
+namespace mining = hades::pilot::mining;
+namespace home_star = hades::pilot::home_star;
+namespace scan = hades::pilot::scan;
+namespace utc = hades::pilot::utc;
 
 namespace {
 
@@ -212,7 +211,7 @@ TEST_CASE("TheForecastChangesNothingButItsCopyAndLogsNothing") {
     std::string minersBefore = miners();
     int credits = test::StoredCredits(login.player);
     int64_t hydrogen = objects::StoredHydrogenFP3(login.player);
-    int lines = watcher::log::Count();
+    int lines = pilot::log::Count();
 
     scan::ForecastRolls(login.system, 6 * 3600 * Tps, login.player);
 
@@ -222,5 +221,5 @@ TEST_CASE("TheForecastChangesNothingButItsCopyAndLogsNothing") {
     CHECK(miners() == minersBefore);
     CHECK(test::StoredCredits(login.player) == credits);
     CHECK(objects::StoredHydrogenFP3(login.player) == hydrogen);
-    CHECK(watcher::log::Count() == lines);
+    CHECK(pilot::log::Count() == lines);
 }

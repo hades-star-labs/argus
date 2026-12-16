@@ -1,5 +1,4 @@
-// The mining job's choices (mining::PlanMining, MiningBoosts, MorePrograms) on replayed logins
-// (tooling/watcher-tests/MiningTests.cs).
+// The mining job's choices (mining::PlanMining, MiningBoosts, MorePrograms) on replayed logins.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -14,15 +13,15 @@
 #include <tuple>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace mining = hades::watcher::mining;
-namespace home_star = hades::watcher::home_star;
+namespace objects = hades::pilot::objects;
+namespace mining = hades::pilot::mining;
+namespace home_star = hades::pilot::home_star;
 
 namespace {
 
 const game::ClassName LogicHexGridMap{"Logic", "Logic", "LogicHexGridMap"};
 const game::FieldName GridSectors{LogicHexGridMap, "Sectors"};
-const game::FieldName HexGridField{watcher::names::LogicSolarSystem, "HexGrid"};
+const game::FieldName HexGridField{pilot::names::LogicSolarSystem, "HexGrid"};
 const game::ClassName LogicSector{"Logic", "Logic", "LogicSector"};
 const game::FieldName TicksToNextAsteroid{LogicSector, "m_ticksRemainingForNextAsteroidSpawn"};
 const game::FieldName SortedAsteroidFields{LogicSector, "SortedAsteroidFields"};
@@ -39,7 +38,7 @@ const game::FieldName HydrogenPerDay{LogicYellowStarSectorData, "HydrogenPerDay"
 const game::ClassName LogicMiningComponent{"Logic", "Logic", "LogicMiningComponent"};
 const game::ClassName LogicModuleData{"Logic", "Logic", "LogicModuleData"};
 const game::MethodName HasMiningSpeedModifier{LogicModuleData, "HasMiningSpeedModifier", 0};
-const game::MethodName GetTechManager{watcher::names::LogicHumanPlayer, "get_TechManager", 0};
+const game::MethodName GetTechManager{pilot::names::LogicHumanPlayer, "get_TechManager", 0};
 const game::ClassName LogicTechManager{"Logic", "Logic", "LogicTechManager"};
 const game::MethodName GetModuleBaseUnlockLevel{LogicTechManager, "GetModuleBaseUnlockLevel", 1};
 

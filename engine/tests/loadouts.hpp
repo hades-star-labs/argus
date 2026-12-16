@@ -1,5 +1,5 @@
-// The Miner's saved loadouts for tests (tooling/watcher-tests/LoadoutTests.cs): the account had none saved when the
-// fixtures were recorded, so Saved saves the two the tests need on the player, as the player would in the game.
+// The Miner's saved loadouts for tests: the account had none saved when the fixtures were recorded, so Saved saves the
+// two the tests need on the player, as the player would in the game.
 #pragma once
 
 #include "fixture.hpp"

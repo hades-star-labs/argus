@@ -9,7 +9,7 @@
 #include <map>
 #include <stdexcept>
 
-namespace hades::watcher::artifact_brake {
+namespace hades::pilot::artifact_brake {
 
 namespace {
 
@@ -389,4 +389,4 @@ void Duty::Give(const std::string &why) {
     done_ = true;
 }
 
-}  // namespace hades::watcher::artifact_brake
+}  // namespace hades::pilot::artifact_brake

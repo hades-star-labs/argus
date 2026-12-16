@@ -1,6 +1,6 @@
-// Reads back a gzip file the watcher wrote (gzip.cpp), for the tests: the build image has no zlib, and the watcher
-// writes stored (uncompressed) deflate blocks only, so this reads those and refuses anything else. The CRC32 and
-// length in the trailer are checked.
+// Reads back a gzip file the pilot wrote (gzip.cpp), for the tests: the build image has no zlib, and the pilot writes
+// stored (uncompressed) deflate blocks only, so this reads those and refuses anything else. The CRC32 and length in the
+// trailer are checked.
 #pragma once
 
 #include <cstdint>

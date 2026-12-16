@@ -1,6 +1,6 @@
 // Smiley faces in a sector's asteroid fields (home_star::Face, FaceScore, and the smile strategy, Smile and
 // SmileScore), ranking finishes by them with --face (scan::RankScans, ChooseScan), and the dry run's candidates
-// (scan::WriteCandidates) (tooling/watcher-tests/FaceTests.cs).
+// (scan::WriteCandidates).
 #include <doctest.h>
 
 #include "dotnet_random.hpp"
@@ -20,12 +20,12 @@
 #include <random>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace home_star = hades::watcher::home_star;
-namespace scan = hades::watcher::scan;
+namespace objects = hades::pilot::objects;
+namespace home_star = hades::pilot::home_star;
+namespace scan = hades::pilot::scan;
 using game::Object;
 using Json = nlohmann::ordered_json;
-using Option = hades::watcher::scan::ScanOption;
+using Option = hades::pilot::scan::ScanOption;
 
 namespace {
 
@@ -36,10 +36,10 @@ const game::ClassName LogicSectorScannerComponent{"Logic", "Logic", "LogicSector
 const game::FieldName ScanQ{LogicSectorScannerComponent, "m_sectorQ"};
 const game::FieldName ScanR{LogicSectorScannerComponent, "m_sectorR"};
 const game::MethodName FinishSectorReveal{LogicSectorScannerComponent, "FinishSectorReveal", 0};
-const game::MethodName CreateNewRandom{watcher::names::LogicSolarSystem, "CreateNewRandom", 0};
+const game::MethodName CreateNewRandom{pilot::names::LogicSolarSystem, "CreateNewRandom", 0};
 const game::ClassName LogicHexGridMap{"Logic", "Logic", "LogicHexGridMap"};
 const game::FieldName GridSectors{LogicHexGridMap, "Sectors"};
-const game::FieldName HexGridField{watcher::names::LogicSolarSystem, "HexGrid"};
+const game::FieldName HexGridField{pilot::names::LogicSolarSystem, "HexGrid"};
 const game::ClassName LogicSector{"Logic", "Logic", "LogicSector"};
 const game::FieldName SortedBuildings{LogicSector, "SortedBuildings"};
 const game::FieldName SortedAsteroidFields{LogicSector, "SortedAsteroidFields"};
@@ -90,7 +90,7 @@ std::vector<double> Mirror(std::vector<double> angles) {
 double Score(const std::vector<double> &angles) { return home_star::FaceScore(angles).value(); }
 double Smile(const std::vector<double> &angles) { return home_star::SmileScore(angles).value(); }
 
-// The layouts the user reads as smiley faces, hexes 26 and 27 as revealed by scans 8 and 11, in whole degrees clockwise
+// The layouts that read as smiley faces, hexes 26 and 27 as revealed by scans 8 and 11, in whole degrees clockwise
 // from straight up. Both are tilted about 45 degrees.
 const std::vector<double> Hex26{92, 134, 181, 209, 281, 346}, Hex27{96, 196, 222, 237, 248, 266, 347};
 

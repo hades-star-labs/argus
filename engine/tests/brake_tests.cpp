@@ -1,5 +1,5 @@
 // The strategic artifact as the scan counter's brake (artifact_brake), on the login of 18 November 2026 at 14:21 NZ
-// with the strategic artifact aboard transport 333 (tooling/watcher-tests/BrakeTests.cs).
+// with the strategic artifact aboard transport 333.
 #include <doctest.h>
 
 #include "artifact_brake.hpp"
@@ -15,11 +15,11 @@
 #include <set>
 
 using namespace hades;
-namespace artifact_brake = hades::watcher::artifact_brake;
-namespace objects = hades::watcher::objects;
-namespace home_star = hades::watcher::home_star;
-namespace scan = hades::watcher::scan;
-namespace utc = hades::watcher::utc;
+namespace artifact_brake = hades::pilot::artifact_brake;
+namespace objects = hades::pilot::objects;
+namespace home_star = hades::pilot::home_star;
+namespace scan = hades::pilot::scan;
+namespace utc = hades::pilot::utc;
 
 namespace {
 
@@ -141,7 +141,7 @@ TEST_CASE("TheBrakeTakesOutExactlyTheSurplusAndPutsTheArtifactBack") {
     CHECK(live.rolls.size() == alone.size() - 1);
     CHECK(forecast == live.rolls);
     game::Object *transport = test::Ship(login.system, plan->TransportId);
-    CHECK_MESSAGE(watcher::strategic_artifact::Aboard(transport), "the strategic artifact is back aboard");
+    CHECK_MESSAGE(pilot::strategic_artifact::Aboard(transport), "the strategic artifact is back aboard");
     REQUIRE(plan->Parks.size() == 1);
     CHECK(objects::DockedObjectId(transport) == plan->Parks[0].PlanetId);
 }
@@ -176,7 +176,7 @@ void AddLevelOneArtifacts(game::Object *star, game::Object *ship, int count) {
     static const game::MethodName NewItem{LogicTransportItem, ".ctor", 0};
     static const game::FieldName ItemArtifact{LogicTransportItem, "Artifact"};
     static const game::FieldName ItemUid{LogicTransportItem, "ShipmentUID"};
-    static const game::FieldName TradeJobManager{watcher::names::LogicSolarSystem, "m_tradeJobManager"};
+    static const game::FieldName TradeJobManager{pilot::names::LogicSolarSystem, "m_tradeJobManager"};
     static const game::ClassName LogicTradeJobManager{"Logic", "Logic", "LogicTradeJobManager"};
     static const game::MethodName NextJobUid{LogicTradeJobManager, "GetNextJobUID", 0};
     static const game::ClassName List{"mscorlib", "System.Collections.Generic", "List`1"};
@@ -198,9 +198,9 @@ void AddLevelOneArtifacts(game::Object *star, game::Object *ship, int count) {
 
 }  // namespace
 
-// The block ship (the user's request of 20 November 2026): with four level 1 artifacts aboard, a surplus one planet's
-// firings take out only later is taken out sooner over several planets at once, exactly, each move sent once though
-// its command runs late, and every artifact back aboard at the end.
+// The block ship: with four level 1 artifacts aboard, a surplus one planet's firings take out only later is taken out
+// sooner over several planets at once, exactly, each move sent once though its command runs late, and every artifact
+// back aboard at the end.
 TEST_CASE("TheBlockShipTakesASurplusOutSoonerOverSeveralPlanets") {
     auto login = test::Load(test::StrategicAboard);
     utc::Time from = utc::Now();
@@ -230,7 +230,7 @@ TEST_CASE("TheBlockShipTakesASurplusOutSoonerOverSeveralPlanets") {
     CHECK(CountUids(sent, LoadJob, LoadUids) == (int)plan->Parks.size());
     int aboard = 0;
     for (game::Object *item : objects::ListItems(objects::CarriedJobs(transport), "carried jobs")) {
-        aboard += watcher::strategic_artifact::Is(item) ? 1 : 0;
+        aboard += pilot::strategic_artifact::Is(item) ? 1 : 0;
     }
     CHECK(aboard == 4);
 }

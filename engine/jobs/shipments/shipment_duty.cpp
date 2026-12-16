@@ -14,7 +14,7 @@
 #include <algorithm>
 #include <map>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 namespace {
 
@@ -303,7 +303,7 @@ void ShipmentDuty::Step(Object *system, Object *player, utc::Ticks now, int cred
                            (creditsComing > 0 ? " with " + std::to_string(creditsComing) + " on the way" : "");
     if (!planning_) {
         if (now < actAt_) {
-            // Between checks, an artifact trip flies on its own and the check keeps its time (the user's rule).
+            // Between checks, an artifact trip flies on its own and the check keeps its time.
             if (now >= tripCheckAt_ && tripFailures_ < 2) {
                 tripCheckAt_ = now + ArtifactCheckEvery;
                 if (!StartTrip(system, player, now, false, true) && !StartGather(system, player, now, true) &&
@@ -318,8 +318,8 @@ void ShipmentDuty::Step(Object *system, Object *player, utc::Ticks now, int cred
             actAt_ = now + Pause();
             return;
         }
-        // The artifact comes first (the user's rule): no run and no Shipment Drone loadout takes the transport a trip
-        // needs; the trip checks between checks keep trying.
+        // The artifact comes first: no run and no Shipment Drone loadout takes the transport a trip needs; the trip
+        // checks between checks keep trying.
         if (artifactsFromHolders_ && trip::OneCanBeTaken(system, player)) {
             NoRun(system, player, now,
                   "no shipment run: an artifact waits for a trip to the research station, which comes first");
@@ -329,7 +329,7 @@ void ShipmentDuty::Step(Object *system, Object *player, utc::Ticks now, int cred
         drone_ = DroneStaging(system, player);
         replanned_ = false;
         unflownFuel_ = 0;
-        // Only when the shipments waiting fill the hold or a holder is full (the user's rule).
+        // Only when the shipments waiting fill the hold or a holder is full.
         auto [fly, wait] = shipment_plan::Readiness(system, playerId, drone_ ? &*drone_ : nullptr);
         if (!fly) {
             NoRun(system, player, now, "no shipment run: " + wait.value_or(""));
@@ -435,9 +435,8 @@ void ShipmentDuty::Step(Object *system, Object *player, utc::Ticks now, int cred
 // The run planned on a copy of the star as the transports are fitted and, with a transport that could go into the
 // Shipments loadout (ShipmentsCandidate), again on a copy where it wears that loadout (the refit sent to the copy as
 // the server would take it, so the plan counts the loadout's hold, Rush, and the hydrogen its modules add). The
-// Shipments plan is chosen only when it earns more credits per hydrogen (the user's request of 24 November 2026:
-// "only use cbe when there's enough shipments to warrant its use, otherwise just run 2"), and the task's Refit then
-// says which transport to refit before it flies.
+// Shipments plan is chosen only when it earns more credits per hydrogen ("only use cbe when there's enough shipments to
+// warrant its use, otherwise just run 2"), and the task's Refit then says which transport to refit before it flies.
 std::shared_ptr<plan_background::Task> ShipmentDuty::PlanRun(Object *system, Object *player,
                                                             const std::optional<shipment_plan::DroneStaging> &drone) {
     runFit_.reset();
@@ -506,11 +505,11 @@ void ShipmentDuty::EndCheck(Object *system, Object *player, utc::Ticks now) {
     done_ = true;
 }
 
-// With drones on and no transport carrying the Shipment Drone, one goes into the player's saved Shipment Drone
-// loadout (the user's request of 18 November 2026), and the check waits for it: an idle transport with an empty hold,
-// docked in the star's middle hex first, where the drone's reach covers the most holders, and never the strategic
-// artifact's or one the brake holds. This also takes a transport back out of the Shipments loadout after a run flown
-// in it. Not while an artifact waits on a holder for a trip that could fetch it now. True when the loadout was sent.
+// With drones on and no transport carrying the Shipment Drone, one goes into the player's saved Shipment Drone loadout,
+// and the check waits for it: an idle transport with an empty hold, docked in the star's middle hex first, where the
+// drone's reach covers the most holders, and never the strategic artifact's or one the brake holds. This also takes a
+// transport back out of the Shipments loadout after a run flown in it. Not while an artifact waits on a holder for a
+// trip that could fetch it now. True when the loadout was sent.
 bool ShipmentDuty::EquipDrone(Object *system, Object *player) {
     int64_t playerId = PlayerId(player);
     if (!drones_ || drone::Carrier(system, playerId) || droneFitSent_) return false;
@@ -1083,4 +1082,4 @@ void ShipmentDuty::TripOver(Object *system, Object *player, utc::Ticks now) {
     actAt_ = now + Pause();
 }
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

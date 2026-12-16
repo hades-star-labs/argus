@@ -1,10 +1,10 @@
 // Carries out a shipment plan (shipment_plan) with the game's own commands, one leg at a time, each transport on its
-// own (watcher/ShipmentRun.cs): fly to the next stop (LogicSetStaticObjectWaypointCommand, by the route and at the
-// hydrogen cost the game's client gives that leg: lane_route), wait until it is docked there, which delivers what is
-// aboard for it, then unload what the plan stages there (LogicUnloadJobFromFleetCommand) and load what it picks up
-// (LogicLoadJobOnFleetCommand), with a pause of a person's length before each command. Every step's outcome is checked:
-// a transport not docked at its stop in time, a shipment not delivered on arrival, a load or unload that did not
-// happen, are LOCAL lines in the log, and that transport stops.
+// own: fly to the next stop (LogicSetStaticObjectWaypointCommand, by the route and at the hydrogen cost the game's
+// client gives that leg: lane_route), wait until it is docked there, which delivers what is aboard for it, then unload
+// what the plan stages there (LogicUnloadJobFromFleetCommand) and load what it picks up (LogicLoadJobOnFleetCommand),
+// with a pause of a person's length before each command. Every step's outcome is checked: a transport not docked at its
+// stop in time, a shipment not delivered on arrival, a load or unload that did not happen, are LOCAL lines in the log,
+// and that transport stops.
 //
 // The same code runs live, sending through the client, and offline on a copy of the star (the caller's send and
 // pause).
@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 class ShipmentRun {
 public:
@@ -71,4 +71,4 @@ private:
     std::set<int> stoodDown_;
 };
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

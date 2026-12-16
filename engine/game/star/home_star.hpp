@@ -1,5 +1,5 @@
-// A player's home star as the watcher reads it (tooling/capture/HomeStar.cs): its hex numbers, and, with the live
-// view, its random counter and what each sector is.
+// A player's home star as the pilot reads it: its hex numbers, and, with the live view, its random counter and what
+// each sector is.
 //
 // Hex numbers follow the home star map: ring 1 is 1 to 6, ring 2 is 7 to 18 and ring 3 is 19 to 36, each counted
 // clockwise from the hex straight above the star, with the hexes where LogicSector.GetCenterPosition places them
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::home_star {
+namespace hades::pilot::home_star {
 
 namespace game = hades::game;
 using game::Object;
@@ -61,11 +61,11 @@ std::optional<double> SmileScore(const std::vector<double> &angles);
 // The star saved with its server-only fields and loaded into a new one, at the same subtick, with a listener as the
 // client gives every star.
 Object *Copy(Object *system);
-// Sends a command to a copy of the star as the client and then the server would (Program.CopySender in
-// watcher/MiningDuty.cs): the client's checks (ClientApplication.SendClientCommand), the server's preparation
+// Sends a command to a copy of the star as the client and then the server
+// would: the client's checks (ClientApplication.SendClientCommand), the server's preparation
 // (ServerInit, which fills in what only the server knows, such as a loadout's module levels from the player's record),
 // then the command scheduled for the copy's next tick. The commands change only the copy. The copy and the player must
 // outlive the sender.
 std::function<bool(Object *command)> CopySender(Object *copy, Object *player);
 
-}  // namespace hades::watcher::home_star
+}  // namespace hades::pilot::home_star

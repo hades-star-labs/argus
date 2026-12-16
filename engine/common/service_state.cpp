@@ -7,7 +7,7 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace hades::watcher::service {
+namespace hades::pilot::service {
 
 namespace {
 
@@ -267,4 +267,4 @@ std::optional<Time> NextLogin(bool idle, bool inGame, bool holding, Time holdUnt
 
 }  // namespace policy
 
-}  // namespace hades::watcher::service
+}  // namespace hades::pilot::service

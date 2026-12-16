@@ -1,9 +1,8 @@
 // A day's scan started and then left offline: the server does not run the home star while nobody is logged in, and at
 // the next login the client plays the gap with the game's catch-up (LogicSolarSystem.FastForwardSystem), in which a
 // running scan counts down and, once its time is up, reveals the hex at whatever counter that step has
-// (LogicSectorScannerComponent.FastForwardTime). These tests play that on Argus's star from the scan 7 dry run, with the
-// game's own logic and the scan job's own planner (scan::PlanScanFinish), as the job would after logging in late
-// (tooling/watcher-tests/OfflineScanTests.cs).
+// (LogicSectorScannerComponent.FastForwardTime). These tests play that on Argus's star from the scan 7 dry run, with
+// the game's own logic and the scan job's own planner (scan::PlanScanFinish), as the job would after logging in late.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -17,9 +16,9 @@
 #include <iostream>
 
 using namespace hades;
-namespace scan = hades::watcher::scan;
-namespace home_star = hades::watcher::home_star;
-namespace utc = hades::watcher::utc;
+namespace scan = hades::pilot::scan;
+namespace home_star = hades::pilot::home_star;
+namespace utc = hades::pilot::utc;
 
 namespace {
 

@@ -18,7 +18,7 @@
 #include <thread>
 #include <tuple>
 
-namespace hades::watcher::qs_watch {
+namespace hades::pilot::qs_watch {
 
 namespace {
 
@@ -314,4 +314,4 @@ Ended Watch(const std::string &state, const std::string &outFolder, int number, 
     return ended;
 }
 
-}  // namespace hades::watcher::qs_watch
+}  // namespace hades::pilot::qs_watch

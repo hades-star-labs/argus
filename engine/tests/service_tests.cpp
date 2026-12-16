@@ -1,5 +1,5 @@
-// The watcher service (service.hpp, tooling/watcher-tests/ServiceTests.cs): its login policy, its saved requests,
-// and its API and viewer answering over HTTP in process.
+// The service (service.hpp): its login policy, its saved requests, and its API and viewer answering over HTTP in
+// process.
 #include <doctest.h>
 
 #include "service.hpp"
@@ -15,9 +15,9 @@
 #include <random>
 #include <thread>
 
-namespace service = hades::watcher::service;
-namespace policy = hades::watcher::service::policy;
-namespace utc = hades::watcher::utc;
+namespace service = hades::pilot::service;
+namespace policy = hades::pilot::service::policy;
+namespace utc = hades::pilot::utc;
 using utc::Minutes;
 using utc::Time;
 

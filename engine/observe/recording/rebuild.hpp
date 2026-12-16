@@ -1,9 +1,9 @@
-// One star's visits rebuilt from a recorded session, as far as the `fastforward` mode needs them
-// (tooling/capture/Rebuild.cs, ReadVisits and Run): each visit's snapshot set up as the client sets it up, the time
-// away fast-forwarded on the way (where fast_forward.cpp's hook writes it down), then every command the server
-// confirmed for the star run at its subtick up to the visit's last checkpoint, with the client's checksums compared at
-// their ticks. Asked to (Run's `write`, the `fastforward` mode), it writes capture's rebuild- and replay- files for each
-// visit; capture's shipments- and home- files are not ported (the service writes home- itself).
+// One star's visits rebuilt from a recorded session, as far as the `fastforward` mode needs them (ReadVisits and Run):
+// each visit's snapshot set up as the client sets it up, the time away fast-forwarded on the way (where
+// fast_forward.cpp's hook writes it down), then every command the server confirmed for the star run at its subtick up
+// to the visit's last checkpoint, with the client's checksums compared at their ticks. Asked to (Run's `write`, the
+// `fastforward` mode), it writes capture's rebuild- and replay- files for each visit; capture's shipments- and home-
+// files are not ported (the service writes home- itself).
 #pragma once
 
 #include "game.hpp"
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher::rebuild {
+namespace hades::pilot::rebuild {
 
 namespace game = hades::game;
 
@@ -58,4 +58,4 @@ std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t s
 // The star of the session's first snapshot, or 0.
 int64_t FirstStar(const std::string &sessionFolder);
 
-}  // namespace hades::watcher::rebuild
+}  // namespace hades::pilot::rebuild

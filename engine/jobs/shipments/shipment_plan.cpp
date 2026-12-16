@@ -39,7 +39,7 @@
 #include <numeric>
 #include <tuple>
 
-namespace hades::watcher::shipment_drone {
+namespace hades::pilot::shipment_drone {
 
 bool IsWork(game::Object *holder, game::Object *job, const std::set<int> &reach) {
     using namespace objects;
@@ -48,9 +48,9 @@ bool IsWork(game::Object *holder, game::Object *job, const std::set<int> &reach)
            reach.count(destination) > 0 && destination != ObjectId(holder);
 }
 
-}  // namespace hades::watcher::shipment_drone
+}  // namespace hades::pilot::shipment_drone
 
-namespace hades::watcher::shipment_plan {
+namespace hades::pilot::shipment_plan {
 
 namespace {
 
@@ -1068,9 +1068,9 @@ Result Plan(Object *system, int64_t playerId, int maxShipments,
         aboardSecond |= all[i].CarriedBy == 1 ? 1 << i : 0;
     }
     int waitingMask = ((1 << m) - 1) & ~aboardFirst & ~aboardSecond;
-    // One transport takes every waiting shipment (the user's choice: on Argus's star, splitting between the two
-    // always cost more hydrogen, 178 against 170 for 8 shipments and 197 against 178 for 12): whichever does it for
-    // less. A transport that already holds shipments still delivers its own.
+    // One transport takes every waiting shipment (on Argus's star, splitting between the two always cost more hydrogen,
+    // 178 against 170 for 8 shipments and 197 against 178 for 12): whichever does it for less. A transport that already
+    // holds shipments still delivers its own.
     std::vector<int> parts = transports.size() == 1 ? std::vector<int>{waitingMask} : std::vector<int>{waitingMask, 0};
     int64_t bestTotal = std::numeric_limits<int64_t>::max(), bestLongest = std::numeric_limits<int64_t>::max();
     int64_t bestLater = 0;
@@ -1132,4 +1132,4 @@ Result Plan(Object *system, int64_t playerId, int maxShipments,
     return result;
 }
 
-}  // namespace hades::watcher::shipment_plan
+}  // namespace hades::pilot::shipment_plan

@@ -1,10 +1,9 @@
-// The watcher's live view of its account's home star, for the home star viewer (capture/viewer/home_serve.py)
-// (watcher/HomeLive.cs). While the client is in its own home star, a replay recorder (replay.cpp) follows the star tick
-// by tick, from a hook on LogicSolarSystem.Tick. The scan job ticks copies of the star too (home_star::Copy), which the
-// hook tells apart by reference and leaves alone. About once a second <out>/live/home.json is rewritten whole
-// (home_view.cpp): the last KeptSeconds of the replay, the player's resources, the star's buildings, scans and hexes,
-// and the watcher's latest log lines. When a connection ends the file stays, marked not live, until the next one
-// writes it.
+// The pilot's live view of its account's home star, for the home star viewer. While the client is in its own home star,
+// a replay recorder (replay.cpp) follows the star tick by tick, from a hook on LogicSolarSystem.Tick. The scan job
+// ticks copies of the star too (home_star::Copy), which the hook tells apart by reference and leaves alone. About once
+// a second <out>/live/home.json is rewritten whole (home_view.cpp): the last KeptSeconds of the replay, the player's
+// resources, the star's buildings, scans and hexes, and the pilot's latest log lines. When a connection ends the file
+// stays, marked not live, until the next one writes it.
 //
 // It only reads the client's state: it sends nothing and changes nothing in the star.
 #pragma once
@@ -15,7 +14,7 @@
 #include <optional>
 #include <string>
 
-namespace hades::watcher::home_live {
+namespace hades::pilot::home_live {
 
 void Install();
 
@@ -23,15 +22,15 @@ void Install();
 void Begin(game::Object *app, const std::string &outFolder, const std::string &source,
            std::optional<std::string> sessionFolder = std::nullopt);
 
-// A line of the watcher's log, kept for the viewer's status panel.
+// A line of the pilot's log, kept for the viewer's status panel.
 void Note(const std::string &line);
 
-// From the watcher's loop: writes the file when a second has passed since the last write.
+// From the pilot's loop: writes the file when a second has passed since the last write.
 void Flush();
 
-// The connection is over: the file is written once more, not live, and kept, with what it last held. The same
-// document goes into the login's session folder as home-<star id>.json, as capture's rebuild writes it there, for the
-// metrics backfill (tooling/dev/metrics/backfill.py) to chart the star as each login ended.
+// The connection is over: the file is written once more, not live, and kept, with what it last held. The same document
+// goes into the login's session folder as home-<star id>.json, as capture's rebuild writes it there, for the metrics
+// backfill to chart the star as each login ended.
 void End();
 
 // Writes the last document again, not live, with the log's latest lines, such as when a job's next visit is due.
@@ -49,4 +48,4 @@ bool SpeedingUp();
 void SetPlannedScan(std::optional<scan_preview::Planned> planned);
 std::optional<scan_preview::Planned> PlannedScan();
 
-}  // namespace hades::watcher::home_live
+}  // namespace hades::pilot::home_live

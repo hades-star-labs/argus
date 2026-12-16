@@ -1,9 +1,9 @@
-// Hooks on the game's own network code that make its client a watcher (tooling/watcher/Tap.cs; root CLAUDE.md rule 8):
+// Hooks on the game's own network code that let the pilot decide what its client sends and receives:
 // - Every message the client sends goes through TcpConnection.SendMessage. One whose type is not in the allow list is
 //   dropped there, so nothing the client sends can change the game, whichever code asks to send it. The exceptions are
 //   the jobs that act in the account's own home star: a game command (LogicMessageAddCommand) passes when its class is
 //   in HomeStarCommandTypes, which the job sets, the client is in its own home star, and the command passes that
-//   command's own checks (RefusedHomeStarCommand), in the order Tap.cs makes them.
+//   command's own checks (RefusedHomeStarCommand).
 // - Every message it receives is decrypted by LogicSymmetricalEncryption.Decrypt, whose only caller is TcpConnection.
 // - Both directions go to the current Session. A message whose type Session withholds is listed but not written, and
 //   one holding the account's password is not recorded at all.
@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher::tap {
+namespace hades::pilot::tap {
 
 namespace game = hades::game;
 
@@ -104,4 +104,4 @@ struct Guid {
 };
 std::optional<Guid> ParseGuid(const std::string &text);
 
-}  // namespace hades::watcher::tap
+}  // namespace hades::pilot::tap

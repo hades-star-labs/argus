@@ -1,8 +1,7 @@
-// The cheapest shipment run in hydrogen for the account's transports in its home star, worked out exactly
-// (watcher/ShipmentPlan.cs). Credits do not depend on the route (a delivery pays the shipment's ShipmentReward wherever
-// it came from), while every leg flown costs hydrogen in proportion to its length, so the plan that spends the least
-// hydrogen is the most efficient one. The rules the plan keeps, the drone's staging and the search are described in
-// shipment_plan.cpp.
+// The cheapest shipment run in hydrogen for the account's transports in its home star, worked out exactly. Credits do
+// not depend on the route (a delivery pays the shipment's ShipmentReward wherever it came from), while every leg flown
+// costs hydrogen in proportion to its length, so the plan that spends the least hydrogen is the most efficient one. The
+// rules the plan keeps, the drone's staging and the search are described in shipment_plan.cpp.
 #pragma once
 
 #include "game.hpp"
@@ -19,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher::shipment_plan {
+namespace hades::pilot::shipment_plan {
 
 constexpr int MaxShipments = 16;
 constexpr int64_t MemoryLimit = 3LL << 30;
@@ -114,9 +113,9 @@ Result Plan(game::Object *system, int64_t playerId, int maxShipments = MaxShipme
             std::optional<std::chrono::system_clock::time_point> deadline = std::nullopt,
             const DroneStaging *drone = nullptr, const std::atomic<int> *cancel = nullptr);
 
-}  // namespace hades::watcher::shipment_plan
+}  // namespace hades::pilot::shipment_plan
 
-namespace hades::watcher::shipment_drone {
+namespace hades::pilot::shipment_drone {
 // Work for the Shipment Drone: an ordinary shipment held in its reach and bound elsewhere in it.
 bool IsWork(game::Object *holder, game::Object *job, const std::set<int> &reach);
-}  // namespace hades::watcher::shipment_drone
+}  // namespace hades::pilot::shipment_drone

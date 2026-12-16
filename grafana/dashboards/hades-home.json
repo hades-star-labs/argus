@@ -21,7 +21,7 @@
       "transparent": true,
       "options": {
         "mode": "html",
-        "content": "<style>\n@font-face { font-family: \"Hades\"; src: url(\"/public/img/hades/RobotoCondensed-Regular.ttf\") format(\"truetype\"); }\nbody.theme-dark {\n  background: linear-gradient(rgba(3, 5, 11, 0.8), rgba(3, 5, 11, 0.93)), url(\"/public/img/hades/dark_nebula_splash.jpg\") center / cover fixed, #03050b !important;\n}\nbody.theme-dark, body.theme-dark button, body.theme-dark input { font-family: \"Hades\", \"Roboto Condensed\", Inter, sans-serif !important; }\n[class*=\"-panel-container\"] {\n  background: rgba(7, 13, 26, 0.84) !important;\n  border: 1px solid rgba(96, 170, 255, 0.28) !important;\n  border-radius: 3px !important;\n  box-shadow: inset 0 0 18px rgba(64, 205, 254, 0.06);\n}\n[class*=\"-panel-container\"] h2 { color: #9fe5ff !important; letter-spacing: 0.03em; }\n[data-testid^=\"data-testid dashboard-row-title-\"] { color: #40cdfe !important; text-transform: uppercase; letter-spacing: 0.14em; }\n[data-testid=\"data-testid Nav toolbar\"] { background: rgba(3, 5, 11, 0.75) !important; }\n.hades-banner { display: flex; align-items: center; gap: 16px; height: 100%; padding: 0 8px; }\n.hades-banner img { height: 64px; width: 64px; border-radius: 50%; box-shadow: 0 0 18px rgba(64, 205, 254, 0.45); }\n.hades-title { font-size: 30px; letter-spacing: 0.3em; color: #e4eeff; }\n.hades-sub { font-size: 13px; letter-spacing: 0.12em; color: #9fe5ff; text-transform: uppercase; }\n.hades-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }\n</style><div class=\"hades-banner\"><img src=\"/public/img/hades/dark_nebula_icon.png\" alt=\"\"><div><div class=\"hades-title\">ARGUS</div><div class=\"hades-sub\">Home star \u00b7 Hades' Star: Dark Nebula \u00b7 the watcher's account</div></div></div>",
+        "content": "<style>\n@font-face { font-family: \"Hades\"; src: url(\"/public/img/hades/RobotoCondensed-Regular.ttf\") format(\"truetype\"); }\nbody.theme-dark {\n  background: linear-gradient(rgba(3, 5, 11, 0.8), rgba(3, 5, 11, 0.93)), url(\"/public/img/hades/dark_nebula_splash.jpg\") center / cover fixed, #03050b !important;\n}\nbody.theme-dark, body.theme-dark button, body.theme-dark input { font-family: \"Hades\", \"Roboto Condensed\", Inter, sans-serif !important; }\n[class*=\"-panel-container\"] {\n  background: rgba(7, 13, 26, 0.84) !important;\n  border: 1px solid rgba(96, 170, 255, 0.28) !important;\n  border-radius: 3px !important;\n  box-shadow: inset 0 0 18px rgba(64, 205, 254, 0.06);\n}\n[class*=\"-panel-container\"] h2 { color: #9fe5ff !important; letter-spacing: 0.03em; }\n[data-testid^=\"data-testid dashboard-row-title-\"] { color: #40cdfe !important; text-transform: uppercase; letter-spacing: 0.14em; }\n[data-testid=\"data-testid Nav toolbar\"] { background: rgba(3, 5, 11, 0.75) !important; }\n.hades-banner { display: flex; align-items: center; gap: 16px; height: 100%; padding: 0 8px; }\n.hades-banner img { height: 64px; width: 64px; border-radius: 50%; box-shadow: 0 0 18px rgba(64, 205, 254, 0.45); }\n.hades-title { font-size: 30px; letter-spacing: 0.3em; color: #e4eeff; }\n.hades-sub { font-size: 13px; letter-spacing: 0.12em; color: #9fe5ff; text-transform: uppercase; }\n.hades-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }\n</style><div class=\"hades-banner\"><img src=\"/public/img/hades/dark_nebula_icon.png\" alt=\"\"><div><div class=\"hades-title\">ARGUS</div><div class=\"hades-sub\">Home star \u00b7 Hades' Star: Dark Nebula \u00b7 the home account</div></div></div>",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,
@@ -56,7 +56,7 @@
     {
       "type": "canvas",
       "title": "",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -1253,8 +1253,8 @@
     },
     {
       "type": "stat",
-      "title": "Watcher",
-      "description": "The star only reports while the watcher is in it: the server does not run the star while nobody is logged in.",
+      "title": "Pilot",
+      "description": "The star only reports while the pilot is in it: the server does not run the star while nobody is logged in.",
       "targets": [
         {
           "refId": "A",
@@ -1333,7 +1333,7 @@
     {
       "type": "stat",
       "title": "Random counter",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -1396,7 +1396,7 @@
     {
       "type": "stat",
       "title": "Asteroid hydrogen",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -1459,7 +1459,7 @@
     {
       "type": "stat",
       "title": "Asteroid fields",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -1533,7 +1533,7 @@
     {
       "type": "stat",
       "title": "Hexes explored",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -1659,7 +1659,7 @@
     {
       "type": "stat",
       "title": "Local issues",
-      "description": "Log lines marked LOCAL: the watcher's own hiccups, such as a shipment plan out of date or over its time limit, a home watch window reached late, or the process stalling.",
+      "description": "Log lines marked LOCAL: the pilot's own hiccups, such as a shipment plan out of date or over its time limit, a home watch window reached late, or the process stalling.",
       "targets": [
         {
           "refId": "A",
@@ -1722,7 +1722,7 @@
     {
       "type": "stat",
       "title": "Counter last seen",
-      "description": "When the random counter was last seen: the watcher's last time in the star (its live file, or the star as a login ended, which the backfill writes), else the last counter a job's log stated.",
+      "description": "When the random counter was last seen: the pilot's last time in the star (its live file, or the star as a login ended, which the backfill writes), else the last counter a job's log stated.",
       "targets": [
         {
           "refId": "A",
@@ -1785,7 +1785,7 @@
     {
       "type": "stat",
       "title": "Next login",
-      "description": "When the watcher service next logs in, as \"in 25 minutes\" (its hourly visit, sooner when research finishes, the scan's return, or the end of a pause), from its state file (watcher/Service.cs). Logged in while it is in the star; empty while the service is down or idle.",
+      "description": "When the service next logs in, as \"in 25 minutes\" (its hourly visit, sooner when research finishes, the scan's return, or the end of a pause), from its state file. Logged in while it is in the star; empty while the service is down or idle.",
       "targets": [
         {
           "refId": "A",
@@ -1872,7 +1872,7 @@
     {
       "type": "text",
       "title": "Home star viewer",
-      "description": "The home star viewer (viewer.argus.localhost): the star as the watcher sees it, live while it is in the star, otherwise as last seen. It needs that server running on this Mac.",
+      "description": "The home star viewer (viewer.argus.localhost): the star as the pilot sees it, live while it is in the star, otherwise as last seen. It needs that server running on this Mac.",
       "transparent": false,
       "options": {
         "mode": "html",
@@ -1911,7 +1911,7 @@
     {
       "type": "stat",
       "title": "Slow down: strategic artifact",
-      "description": "The scan counter's brake: the level 1 artifact kept aboard a transport, to park on a planet, whose shipment timer then skips its rolls. MISSING: it is on no ship, holder or research slot in the home star; bring one back from the alt. AT THE RESEARCH STATION: its transport is docked there, and the station takes it into the first free slot, or it is in a slot already, to be researched in its turn; take it back out before then. The watcher collects no research while its transport is docked there.",
+      "description": "The scan counter's brake: the level 1 artifact kept aboard a transport, to park on a planet, whose shipment timer then skips its rolls. MISSING: it is on no ship, holder or research slot in the home star; bring one back from the alt. AT THE RESEARCH STATION: its transport is docked there, and the station takes it into the first free slot, or it is in a slot already, to be researched in its turn; take it back out before then. The pilot collects no research while its transport is docked there.",
       "targets": [
         {
           "refId": "A",
@@ -2352,7 +2352,7 @@
     {
       "type": "stat",
       "title": "Scan steering",
-      "description": "Whether the scan can still finish on its planned counter, and on the 10 counters either side of it, worked out from the latest plan every 15 s, the cheapest way first: free (started so it finishes there by itself, or a running scan left alone); brake (the strategic artifact parked on a planet, or the one parked picked up sooner or kept on longer); Miner (kept at work for a while, with --mining yes); a number of crystals for a speed-up (within the watcher's cap of 100); or out of reach. Only what can be paid for counts: needs credits while the store holds less than the scan's cost before the start, not enough crystals for a speed-up dearer than the crystals in store. The brake and the Miner are worked out on a copy of the star after each plan and every 30 minutes, and drop out once their firings or fields are gone. Only the planned counter going out of reach needs doing (the Scan counter alert).",
+      "description": "Whether the scan can still finish on its planned counter, and on the 10 counters either side of it, worked out from the latest plan every 15 s, the cheapest way first: free (started so it finishes there by itself, or a running scan left alone); brake (the strategic artifact parked on a planet, or the one parked picked up sooner or kept on longer); Miner (kept at work for a while, with --mining yes); a number of crystals for a speed-up (within the pilot's cap of 100); or out of reach. Only what can be paid for counts: needs credits while the store holds less than the scan's cost before the start, not enough crystals for a speed-up dearer than the crystals in store. The brake and the Miner are worked out on a copy of the star after each plan and every 30 minutes, and drop out once their firings or fields are gone. Only the planned counter going out of reach needs doing (the Scan counter alert).",
       "targets": [
         {
           "refId": "A",
@@ -4639,7 +4639,7 @@
     {
       "type": "stat",
       "title": "Levers used",
-      "description": "How often the scan counter's levers have been used, counted from the watcher's log: the strategic Miner's programs during scans (speed up) and its stops once the counter needed no more rolls, the strategic artifact's brakes and the rolls they set out to take out (slow down), brakes given up, and the scans' crystal speed-ups and the crystals they cost.",
+      "description": "How often the scan counter's levers have been used, counted from the pilot's log: the strategic Miner's programs during scans (speed up) and its stops once the counter needed no more rolls, the strategic artifact's brakes and the rolls they set out to take out (slow down), brakes given up, and the scans' crystal speed-ups and the crystals they cost.",
       "targets": [
         {
           "refId": "A",
@@ -4820,7 +4820,7 @@
     {
       "type": "stat",
       "title": "Ready to collect",
-      "description": "Finished artifacts waiting at the research station; a full station takes no more until they are collected. The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "Finished artifacts waiting at the research station; a full station takes no more until they are collected. The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -4883,7 +4883,7 @@
     {
       "type": "stat",
       "title": "Under research",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -4946,7 +4946,7 @@
     {
       "type": "stat",
       "title": "Queued",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -5009,7 +5009,7 @@
     {
       "type": "stat",
       "title": "Free slots",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -5072,7 +5072,7 @@
     {
       "type": "stat",
       "title": "Credits waiting to collect",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -5135,7 +5135,7 @@
     {
       "type": "stat",
       "title": "All research done",
-      "description": "When the last artifact at the station will be researched, one at a time, as of the last time the watcher saw it.",
+      "description": "When the last artifact at the station will be researched, one at a time, as of the last time the pilot saw it.",
       "targets": [
         {
           "refId": "A",
@@ -5198,7 +5198,7 @@
     {
       "type": "timeseries",
       "title": "Research slots",
-      "description": "The station's slots over time, stacked: they always add up to its slot count. The star only reports while the watcher is in it: the server does not run the star while nobody is logged in.",
+      "description": "The station's slots over time, stacked: they always add up to its slot count. The star only reports while the pilot is in it: the server does not run the star while nobody is logged in.",
       "targets": [
         {
           "refId": "A",
@@ -5391,7 +5391,7 @@
     {
       "type": "bargauge",
       "title": "Artifacts by kind",
-      "description": "The artifacts at the station now. Empty while the watcher is away.",
+      "description": "The artifacts at the station now. Empty while the pilot is away.",
       "targets": [
         {
           "refId": "A",
@@ -5454,7 +5454,7 @@
     {
       "type": "timeseries",
       "title": "Research time left",
-      "description": "The star only reports while the watcher is in it: the server does not run the star while nobody is logged in. Dashed: filled in between logins by the backfill, the star as the client fast-forwarded it at the next login, and credits and hydrogen estimated from the hourly income.",
+      "description": "The star only reports while the pilot is in it: the server does not run the star while nobody is logged in. Dashed: filled in between logins by the backfill, the star as the client fast-forwarded it at the next login, and credits and hydrogen estimated from the hourly income.",
       "targets": [
         {
           "refId": "A",
@@ -5642,7 +5642,7 @@
     {
       "type": "timeseries",
       "title": "Random counter",
-      "description": "Each step is a roll. The star only reports while the watcher is in it: the server does not run the star while nobody is logged in. The dashed lines are the full-planet test's forecast (tooling/dev/rolltest): the counter the watcher should see during each test login if the server rolls full planets, and if it skips them. They draw in as each login runs, since points ahead of now cannot be stored. Dashed: filled in between logins by the backfill, the star as the client fast-forwarded it at the next login, and credits and hydrogen estimated from the hourly income.",
+      "description": "Each step is a roll. The star only reports while the pilot is in it: the server does not run the star while nobody is logged in. The dashed lines are the full-planet test's forecast: the counter the pilot should see during each test login if the server rolls full planets, and if it skips them. They draw in as each login runs, since points ahead of now cannot be stored. Dashed: filled in between logins by the backfill, the star as the client fast-forwarded it at the next login, and credits and hydrogen estimated from the hourly income.",
       "targets": [
         {
           "refId": "A",
@@ -6186,7 +6186,7 @@
     },
     {
       "type": "state-timeline",
-      "title": "Watcher in the home star",
+      "title": "Pilot in the home star",
       "description": "",
       "targets": [
         {
@@ -6196,7 +6196,7 @@
             "uid": "hades-vm"
           },
           "expr": "hades_home_live{filled=\"\"}",
-          "legendFormat": "watcher",
+          "legendFormat": "pilot",
           "range": true
         }
       ],
@@ -7026,7 +7026,7 @@
     {
       "type": "bargauge",
       "title": "Planet levels",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -7102,7 +7102,7 @@
     {
       "type": "state-timeline",
       "title": "Shipments waiting by holder",
-      "description": "Each row is a planet, moon or building; darker is more shipments, out of 8. The star only reports while the watcher is in it: the server does not run the star while nobody is logged in.",
+      "description": "Each row is a planet, moon or building; darker is more shipments, out of 8. The star only reports while the pilot is in it: the server does not run the star while nobody is logged in.",
       "targets": [
         {
           "refId": "A",
@@ -7160,7 +7160,7 @@
     {
       "type": "bargauge",
       "title": "How full each holder is",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -8487,7 +8487,7 @@
     {
       "type": "state-timeline",
       "title": "Asteroid fields by hex",
-      "description": "Each row is an explored hex; darker is more fields. A hex at its most fields does not roll at its regrowth timer. The star only reports while the watcher is in it: the server does not run the star while nobody is logged in.",
+      "description": "Each row is an explored hex; darker is more fields. A hex at its most fields does not roll at its regrowth timer. The star only reports while the pilot is in it: the server does not run the star while nobody is logged in.",
       "targets": [
         {
           "refId": "A",
@@ -8545,7 +8545,7 @@
     {
       "type": "bargauge",
       "title": "How full each hex is",
-      "description": "Asteroid fields against the most the hex's sector type grows. The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "Asteroid fields against the most the hex's sector type grows. The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -8617,7 +8617,7 @@
     {
       "type": "timeseries",
       "title": "Hydrogen in asteroids by hex",
-      "description": "Stacked: the top of the stack is all the hydrogen in the star's asteroids. The star only reports while the watcher is in it: the server does not run the star while nobody is logged in.",
+      "description": "Stacked: the top of the stack is all the hydrogen in the star's asteroids. The star only reports while the pilot is in it: the server does not run the star while nobody is logged in.",
       "targets": [
         {
           "refId": "A",
@@ -8679,7 +8679,7 @@
     {
       "type": "bargauge",
       "title": "Hydrogen per asteroid",
-      "description": "The fields now. Empty while the watcher is away, since fields come and go.",
+      "description": "The fields now. Empty while the pilot is away, since fields come and go.",
       "targets": [
         {
           "refId": "A",
@@ -8944,7 +8944,7 @@
     {
       "type": "timeseries",
       "title": "Asteroid fields and room to grow",
-      "description": "Stacked: the top is the most fields the explored hexes can hold. The star only reports while the watcher is in it: the server does not run the star while nobody is logged in.",
+      "description": "Stacked: the top is the most fields the explored hexes can hold. The star only reports while the pilot is in it: the server does not run the star while nobody is logged in.",
       "targets": [
         {
           "refId": "A",
@@ -9370,7 +9370,7 @@
     {
       "type": "state-timeline",
       "title": "Hex each ship is in",
-      "description": "The hex number as text: it is a name, not a quantity, so it has no line or scale. The star only reports while the watcher is in it: the server does not run the star while nobody is logged in.",
+      "description": "The hex number as text: it is a name, not a quantity, so it has no line or scale. The star only reports while the pilot is in it: the server does not run the star while nobody is logged in.",
       "targets": [
         {
           "refId": "A",
@@ -9923,7 +9923,7 @@
     {
       "type": "bargauge",
       "title": "Ships in the star",
-      "description": "The ships now. Empty while the watcher is away.",
+      "description": "The ships now. Empty while the pilot is away.",
       "targets": [
         {
           "refId": "A",
@@ -9999,7 +9999,7 @@
     {
       "type": "bargauge",
       "title": "Building levels",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -10134,7 +10134,7 @@
     {
       "type": "bargauge",
       "title": "Scan progress",
-      "description": "Each scan in progress now. Empty while the watcher is away or nothing is being scanned.",
+      "description": "Each scan in progress now. Empty while the pilot is away or nothing is being scanned.",
       "targets": [
         {
           "refId": "A",
@@ -10206,7 +10206,7 @@
     {
       "type": "stat",
       "title": "Scan finishes",
-      "description": "When each scan seen finishes, worked out from its time left, so it stays right while the watcher is away; in the past once done.",
+      "description": "When each scan seen finishes, worked out from its time left, so it stays right while the pilot is away; in the past once done.",
       "targets": [
         {
           "refId": "A",
@@ -10332,7 +10332,7 @@
     {
       "type": "bargauge",
       "title": "Hexes by state",
-      "description": "The value now while the watcher is in the star; otherwise the last value seen.",
+      "description": "The value now while the pilot is in the star; otherwise the last value seen.",
       "targets": [
         {
           "refId": "A",
@@ -10395,7 +10395,7 @@
     {
       "type": "table",
       "title": "Explored hexes",
-      "description": "The hexes as the watcher last saw them while in the star.",
+      "description": "The hexes as the pilot last saw them while in the star.",
       "targets": [
         {
           "refId": "A",
@@ -10447,7 +10447,7 @@
     {
       "id": 89,
       "type": "row",
-      "title": "Watcher",
+      "title": "Pilot",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -12326,7 +12326,7 @@
     {
       "type": "bargauge",
       "title": "Messages withheld or blocked",
-      "description": "Withheld: listed but not written by the recorder (logins and keys). Blocked: dropped by the watcher's allow list.",
+      "description": "Withheld: listed but not written by the recorder (logins and keys). Blocked: dropped by the pilot's allow list.",
       "targets": [
         {
           "refId": "A",

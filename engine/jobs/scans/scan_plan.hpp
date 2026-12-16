@@ -1,6 +1,6 @@
-// The scan job's planning (watcher/ScanJob.cs): what a scan's finish can be and which to take, the forecast of the
-// counter's rolls on a copy of the star, the free levers' room to steer it, what is kept across logins, and the holds
-// on planning (a trip fetching an artifact, shipment work under way, a surprise). The job's loop is scan_job.cpp.
+// The scan job's planning: what a scan's finish can be and which to take, the forecast of the counter's rolls on a copy
+// of the star, the free levers' room to steer it, what is kept across logins, and the holds on planning (a trip
+// fetching an artifact, shipment work under way, a surprise). The job's loop is scan_job.cpp.
 //
 // What a scan reveals is drawn when it finishes, from the star's random counter then (home_star). The start command
 // draws nothing, so the counter's other rolls go on as they would without the scan. A finish between two rolls
@@ -22,20 +22,20 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::mining {
+namespace hades::pilot::mining {
 class MiningDuty;
 }
-namespace hades::watcher {
+namespace hades::pilot {
 class ShipmentDuty;
 }
 
-namespace hades::watcher::scan {
+namespace hades::pilot::scan {
 
 using game::Object;
 using objects::Vector2;
 using Hex = std::pair<int, int>;
 
-// Root CLAUDE.md rule 8: no speed-up above this, which Tap enforces.
+// No speed-up above this, which Tap enforces.
 constexpr int MaxSpeedUpCrystals = 100;
 // What a started scan may spend to keep its planned result.
 constexpr int RescueCrystals = 100;
@@ -306,4 +306,4 @@ private:
 std::optional<bool> SteerMiner(bool requestMining, const ScanPlan &plan, mining::MiningDuty *mining,
                                std::optional<bool> atWork, std::optional<int> target, RollFreeze &freeze);
 
-}  // namespace hades::watcher::scan
+}  // namespace hades::pilot::scan

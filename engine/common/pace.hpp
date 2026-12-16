@@ -1,10 +1,9 @@
-// The pauses of a person's length the jobs take before their orders (Program.HumanPause and BeforeOrder in
-// watcher/MineJob.cs).
+// The pauses of a person's length the jobs take before their orders.
 #pragma once
 
 #include "utc.hpp"
 
-namespace hades::watcher::pace {
+namespace hades::pilot::pace {
 
 struct Range {
     double Low, High;
@@ -18,4 +17,4 @@ constexpr Range StayAfter{5, 20};
 // A time in the range, the mean of two uniform draws, so nearer the middle than the ends.
 utc::Ticks HumanPause(Range range);
 
-}  // namespace hades::watcher::pace
+}  // namespace hades::pilot::pace

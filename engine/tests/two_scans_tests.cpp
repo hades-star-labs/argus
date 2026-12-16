@@ -1,8 +1,8 @@
 // Two scans at once on Argus's star at the scan 12 dry run: hex 13 scanned by the scanner in hex 12, and hex 18 planned
 // for the scanner in hex 1. The game has no limit on scans at once (each scanner checks only that it is idle,
-// LogicUnlockYellowStarSectorCommand.IsValidCommandForSolarSystem), gives a hex the lowest level idle scanner next to it
-// (GetAvailableScannerToRevealSector), and draws a hex's sector type when its scan finishes, from the types not yet
-// used (tooling/watcher-tests/TwoScansTests.cs).
+// LogicUnlockYellowStarSectorCommand.IsValidCommandForSolarSystem), gives a hex the lowest level idle scanner next to
+// it (GetAvailableScannerToRevealSector), and draws a hex's sector type when its scan finishes, from the types not yet
+// used.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -13,8 +13,8 @@
 #include <algorithm>
 
 using namespace hades;
-namespace scan = hades::watcher::scan;
-namespace home_star = hades::watcher::home_star;
+namespace scan = hades::pilot::scan;
+namespace home_star = hades::pilot::home_star;
 
 namespace {
 
@@ -77,11 +77,11 @@ TEST_CASE("APlanForHex18TakesOnlyFinishesBeforeHex13IsRevealed") {
 
     auto planAlone = scan::PlanScanFinish(alone, scanner, {q, r}, false, scanTicks, waitTicks, 0, std::string("lava_lv2"),
                                           toward, std::nullopt);
-    game::Object *scannerWith = test::StaticObject(withHex13, watcher::objects::ObjectId(scanner));
+    game::Object *scannerWith = test::StaticObject(withHex13, pilot::objects::ObjectId(scanner));
     auto planWith = scan::PlanScanFinish(withHex13, scannerWith, {q, r}, false, scanTicks, waitTicks, 0,
                                          std::string("lava_lv2"), toward, std::nullopt);
 
-    game::Object *scanner13 = test::StaticObject(withHex13, watcher::objects::ObjectId(stars.scanner13));
+    game::Object *scanner13 = test::StaticObject(withHex13, pilot::objects::ObjectId(stars.scanner13));
     int reveal = TicksForScout.Read<int>(test::Component(scanner13, LogicSectorScannerComponent));
     int cut = reveal - scan::MarginTicks();
     CHECK(reveal >= 35 * 3600 * test::TicksPerSecond);

@@ -1,7 +1,7 @@
-// `home --state <folder> --out <folder> --windows <start>/<end>[,<start>/<end>...]`: watch-only logins to the watching
+// `home --state <folder> --out <folder> --windows <start>/<end>[,<start>/<end>...]`: watch-only logins to the home
 // account's home star, one per window of UTC times (ISO 8601), sending nothing that changes the game (the allow list
-// admits no command: tap::HomeStarCommandTypes is empty) (tooling/watcher/HomeWatch.cs). Each login is a session folder
-// like any other, so rebuild reads it.
+// admits no command: tap::HomeStarCommandTypes is empty). Each login is a session folder like any other, so rebuild
+// reads it.
 //
 // It is for watching how the star's random counter (home_star::Counter) moves while a client is in the star, against
 // what the server's next save holds: the server ticks the star only while someone is logged in, and at the next login
@@ -37,7 +37,7 @@
 #include <map>
 #include <thread>
 
-namespace hades::watcher::program::parts {
+namespace hades::pilot::program::parts {
 
 namespace {
 
@@ -307,4 +307,4 @@ int WatchHome(const std::string &state, const std::string &outFolder, const std:
     return 0;
 }
 
-}  // namespace hades::watcher::program::parts
+}  // namespace hades::pilot::program::parts

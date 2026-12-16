@@ -9,8 +9,8 @@ namespace hades::test {
 
 namespace {
 
-namespace names = hades::watcher::names;
-namespace objects = hades::watcher::objects;
+namespace names = hades::pilot::names;
+namespace objects = hades::pilot::objects;
 
 const game::ClassName LogicHexGridMap{"Logic", "Logic", "LogicHexGridMap"};
 const game::MethodName GetSector{LogicHexGridMap, "GetSector", 2};
@@ -40,7 +40,7 @@ const game::MethodName SpeedUpCostMethod{SpeedUpUnlock, "GetPremiumCurrencyCost"
 }  // namespace
 
 std::pair<int, int> Hex(int number) {
-    auto cell = hades::watcher::home_star::Cell(number);
+    auto cell = hades::pilot::home_star::Cell(number);
     if (!cell) throw std::invalid_argument("no hex " + std::to_string(number));
     return *cell;
 }

@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <memory>
 
-namespace hades::watcher::mining {
+namespace hades::pilot::mining {
 
 namespace {
 
@@ -659,4 +659,4 @@ void MiningDuty::Stop(Object *system, Object *player, utc::Ticks now, Expectatio
     log::Line("the Miner has no building of the account's it can fly to, so it goes on mining");
 }
 
-}  // namespace hades::watcher::mining
+}  // namespace hades::pilot::mining

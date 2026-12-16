@@ -9,8 +9,8 @@
 
 namespace hades::test {
 
-namespace objects = watcher::objects;
-namespace miner_loadout = watcher::miner_loadout;
+namespace objects = pilot::objects;
+namespace miner_loadout = pilot::miner_loadout;
 
 namespace {
 const game::ClassName LogicDataTables{"Logic", "Logic", "LogicDataTables"};
@@ -24,7 +24,7 @@ const game::FieldName ShipDataIdx{ShipDesign, "ShipDataIdx"};
 const game::FieldName Modules{ShipDesign, "Modules"};
 const game::FieldName ModulesSlotIndex{ShipDesign, "ModulesSlotIndex"};
 const game::FieldName ModulesQuantumTypes{ShipDesign, "ModulesQuantumTypes"};
-const game::MethodName GetShipDesignLibrary{watcher::names::LogicHumanPlayer, "get_ShipDesignLibrary", 0};
+const game::MethodName GetShipDesignLibrary{pilot::names::LogicHumanPlayer, "get_ShipDesignLibrary", 0};
 const game::ClassName ShipDesignLibrary{"Logic", "Logic", "LogicPlayerShipDesignLibrary"};
 const game::FieldName CustomShipDesigns{ShipDesignLibrary, "CustomShipDesigns"};
 const game::ClassName GenericList{"mscorlib", "System.Collections.Generic", "List`1"};

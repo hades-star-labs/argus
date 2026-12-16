@@ -17,7 +17,7 @@
 #include <set>
 #include <sstream>
 
-namespace hades::watcher::rebuild {
+namespace hades::pilot::rebuild {
 
 namespace {
 
@@ -174,7 +174,7 @@ Object *Load(Object *snapshot) {
     return system;
 }
 
-// A player's name as the star knows it: "Cerberus" for 0, "player <id>" for one it does not name (Rebuild.cs Name).
+// A player's name as the star knows it: "Cerberus" for 0, "player <id>" for one it does not name.
 std::string PlayerName(Object *system, int64_t player) {
     if (player == 0) return "Cerberus";
     auto info = objects::DictionaryGet<int64_t, Object *>(AllPlayers.Read<Object *>(system), player);
@@ -204,11 +204,11 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
     Object *system = Load(visit.Snapshot);
     game::Handle held(system);
     int startSubtick = names::CurrentSubtick(system);
-    // The files capture's rebuild writes (Rebuild.cs RunVisit): rebuild-<star><suffix>.json, every command and whether
-    // it ran, every ship lost, player Battleships' hulls every 5 s, what is left; and replay-<star><suffix>.json for
-    // the replay viewer, with the commands and losses. Not ported: the Quantum Star base's destroyed effect (the
-    // listener's PlayQSBaseDestroyedEffectAtPosition), and shipments- and home- for the local player's home star,
-    // which the service writes itself.
+    // The files capture's rebuild writes: rebuild-<star><suffix>.json, every command and whether it ran, every ship
+    // lost, player Battleships' hulls every 5 s, what is left; and replay-<star><suffix>.json for the replay viewer,
+    // with the commands and losses. Not ported: the Quantum Star base's destroyed effect (the listener's
+    // PlayQSBaseDestroyedEffectAtPosition), and shipments- and home- for the local player's home star, which the
+    // service writes itself.
     std::unique_ptr<replay::Recorder> replay;
     struct Alive {
         std::string name;
@@ -502,4 +502,4 @@ int64_t FirstStar(const std::string &sessionFolder) {
     return 0;
 }
 
-}  // namespace hades::watcher::rebuild
+}  // namespace hades::pilot::rebuild

@@ -1,7 +1,6 @@
-// The Quantum Star as the service records it during a flare-up (docs/llm/active/plan-qs-metrics.md): the star's
-// timers and counters (LogicQuantumStarInstanceData), each member's link gate and the artifacts it holds, the Ice
-// Planet's boosts, the star's log (LogicSolarSystem.SystemLog) and a per-player tally of it. Read through the game's
-// own objects by name; new code of the C++ watcher, with no C# counterpart.
+// The Quantum Star as the service records it during a flare-up: the star's timers and counters
+// (LogicQuantumStarInstanceData), each member's link gate and the artifacts it holds, the Ice Planet's boosts, the
+// star's log (LogicSolarSystem.SystemLog) and a per-player tally of it. Read through the game's own objects by name.
 #pragma once
 
 #include "game.hpp"
@@ -11,7 +10,7 @@
 #include <optional>
 #include <string>
 
-namespace hades::watcher::qs_view {
+namespace hades::pilot::qs_view {
 
 // Whether the star has Quantum Star data (LogicSolarSystem.QuantumStar not null).
 bool IsQuantumStar(game::Object *system);
@@ -20,8 +19,8 @@ bool IsQuantumStar(game::Object *system);
 // parts appear.
 service::Json State(game::Object *system, bool objects = false);
 
-// What happens to the star's ships, found as the replay rebuild finds losses (capture/Rebuild.cs), stepped every few
-// hundred ms so the last damager is the one that finished a ship:
+// What happens to the star's ships, found as the replay rebuild finds losses, stepped every few hundred ms so the last
+// damager is the one that finished a ship:
 // - kill: a Cerberus ship (owner 0) a player damaged, gone since the last step, credited to its LastDamagerPlayerId
 //   (the player the game gives the kill's Quantum Star influence);
 // - loss: a player's Transport, Miner or Battleship turning DestroyedPendingJump (drones are not counted);
@@ -74,4 +73,4 @@ void Count(bool on);
 // The totals since the last Take, per player id: {toCerberus, toBases, received}; then zeroed.
 service::Json TakeDamage();
 
-}  // namespace hades::watcher::qs_view
+}  // namespace hades::pilot::qs_view

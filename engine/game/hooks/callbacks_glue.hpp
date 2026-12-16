@@ -1,13 +1,13 @@
-// How the game reaches Callbacks (callbacks.hpp): an object of a class of the watcher's own deriving from
+// How the game reaches Callbacks (callbacks.hpp): an object of a class of the pilot's own deriving from
 // Logic.LogicCallbacks, in LogicCallbacks.Instance, and one deriving from client_lib.ClientLog.ClientLogProvider, in
 // ClientLog.m_provider. Each build of the game needs its own way to make a class (callbacks_bnm.cpp through BNM on
-// IL2CPP, watcher-aot/callbacks_aot.cpp through the layer's NewDerived on NativeAOT); both pass the game's calls to
-// the functions here, which hand them to the active Callbacks (callbacks.cpp).
+// IL2CPP, callbacks_aot.cpp through the layer's NewDerived on NativeAOT); both pass the game's calls to the functions
+// here, which hand them to the active Callbacks (callbacks.cpp).
 #pragma once
 
 #include "game.hpp"
 
-namespace hades::watcher::callbacks_glue {
+namespace hades::pilot::callbacks_glue {
 
 namespace game = hades::game;
 
@@ -15,7 +15,7 @@ namespace game = hades::game;
 game::Object *NewGameCallbacks();
 game::Object *NewConsoleLog();
 
-// The game's calls, as LogicCallbacks declares them (the parameters the watcher has no use for left out).
+// The game's calls, as LogicCallbacks declares them (the parameters the pilot has no use for left out).
 void OnServerConnectionLost(int reason);
 void ReloadGame();
 void OnPlayerLoggedIn();
@@ -44,4 +44,4 @@ ConnectionDelegates NewConnectionDelegates();
 void SocialLoginFailed();
 void Connected(int serverIndex);
 
-}  // namespace hades::watcher::callbacks_glue
+}  // namespace hades::pilot::callbacks_glue

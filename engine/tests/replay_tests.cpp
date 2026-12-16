@@ -1,6 +1,5 @@
-// The replay recorder (replay::Recorder) over the same ticks as capture's C# recorder (capture/Replay.cs) wrote for
-// them, compared value by value (golden.hpp). These replace the temporary bridge's ReplayParity check, which ran both
-// side by side and kept the C# recorder's JSON.
+// The replay recorder (replay::Recorder) over the same ticks as capture's C# recorder wrote for them, compared value by
+// value (golden.hpp). The C# recorder's JSON is the reference.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -12,7 +11,7 @@
 #include <filesystem>
 
 using namespace hades;
-namespace names = hades::watcher::names;
+namespace names = hades::pilot::names;
 
 namespace {
 
@@ -30,7 +29,7 @@ void Check(const std::string &fixture, int seconds, bool trim) {
     auto login = test::Load(fixture);
     game::Object *system = login.system;
     auto *name = PlayerName.Read<game::String *>(login.player);
-    watcher::replay::Recorder recorder(system, test::CurrentSubtick(system), test::PlayerId(login.player),
+    pilot::replay::Recorder recorder(system, test::CurrentSubtick(system), test::PlayerId(login.player),
                                        name ? std::optional<std::string>(game::Text(name)) : std::nullopt);
     for (int tick = 0; tick < seconds * test::TicksPerSecond; tick++) {
         test::Tick(system, 1);

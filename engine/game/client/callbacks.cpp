@@ -7,7 +7,7 @@
 
 #include <fstream>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 namespace {
 
@@ -258,4 +258,4 @@ void Callbacks::ClientLogLine(const std::string &message) {
     log::Line(first.rfind("Logged in", 0) == 0 ? "Logged in" : first, true);
 }
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

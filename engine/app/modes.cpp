@@ -35,14 +35,14 @@
 #include <sstream>
 #include <thread>
 
-namespace hades::watcher::program {
+namespace hades::pilot::program {
 
 using namespace parts;
 
 namespace {
 
 const char *const Usage =
-    "usage: Watcher link|run|scan|mine|home|serve|fastforward --state <folder> [--code <link code>] [--out <folder>] "
+    "usage: argus-pilot link|run|scan|mine|home|serve|fastforward --state <folder> [--code <link code>] [--out <folder>] "
     "[--star <star id>] [--hex <n>] [--want <planet type>|empty] [--toward <n>[,<n>]|<planet type>] [--wait <minutes>] "
     "[--max-crystals <n>] [--counter <n>] [--face yes|smile] [--shipments yes|no] [--mining yes|no] [--reserve <n>] "
     "[--every <minutes>] [--jitter <minutes>] [--once yes] [--dry-run yes] [--windows <start>/<end>,...] "
@@ -115,8 +115,8 @@ int Main(const std::vector<std::string> &args) {
     // The client's own LogicCallbacks.Instance, set before any client is made: its constructor calls OnStartup.
     static Callbacks callbacks(*state + "/csv");
     callbacks.Use();
-    // The watching account is played on an Android phone, whose game logs in with the account's ID and password
-    // (LoginFlow_Android.OnConnectionToServerSucceeded), so the watcher reports that platform too.
+    // The home account is played on an Android phone, whose game logs in with the account's ID and password
+    // (LoginFlow_Android.OnConnectionToServerSucceeded), so the pilot reports that platform too.
     AppPlatform.Write(nullptr, game::Call([] { return PlatformAndroid.As<uint8_t>()(); }));
     struct sigaction action{};
     action.sa_handler = Stop;
@@ -205,4 +205,4 @@ int Main(const std::vector<std::string> &args) {
     return 2;
 }
 
-}  // namespace hades::watcher::program
+}  // namespace hades::pilot::program

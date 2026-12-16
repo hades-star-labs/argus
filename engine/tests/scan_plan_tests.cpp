@@ -1,5 +1,5 @@
 // Planning a scan's finish (scan::PlanScanFinish) on replayed logins. Scan 5's plan is checked against what the hex
-// really became; scan 6's against the job's dry run from the same login (tooling/watcher-tests/ScanPlanTests.cs).
+// really became; scan 6's against the job's dry run from the same login.
 #include <doctest.h>
 
 #include "dotnet_format.hpp"
@@ -15,9 +15,9 @@
 #include <regex>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace home_star = hades::watcher::home_star;
-namespace scan = hades::watcher::scan;
+namespace objects = hades::pilot::objects;
+namespace home_star = hades::pilot::home_star;
+namespace scan = hades::pilot::scan;
 using game::Object;
 using scan::ScanPlan;
 
@@ -31,7 +31,7 @@ const game::FieldName ScanQ{LogicSectorScannerComponent, "m_sectorQ"};
 const game::FieldName ScanR{LogicSectorScannerComponent, "m_sectorR"};
 const game::MethodName FinishSectorReveal{LogicSectorScannerComponent, "FinishSectorReveal", 0};
 const game::ClassName LogicCerberusStation{"Logic", "Logic", "LogicCerberusStation"};
-const game::MethodName CreateNewRandom{watcher::names::LogicSolarSystem, "CreateNewRandom", 0};
+const game::MethodName CreateNewRandom{pilot::names::LogicSolarSystem, "CreateNewRandom", 0};
 
 std::pair<bool, bool> MinerKeptAtWork(std::optional<int> target, bool started, int counter, const std::vector<int> &stopped,
                                       int scanTicks, int earliestStart = 0,
@@ -240,7 +240,7 @@ TEST_CASE("BaseIsAimedAtAndDescribedWhenTheHexHasNoPlanet") {
     REQUIRE(withBase->Distance);
     // As xUnit's Assert.Equal with a precision of 3: both rounded to 3 decimals, half to even.
     CHECK(std::nearbyint(*withBase->Distance * 1000) == std::nearbyint(expected * 1000));
-    CHECK(withBase->Result.find("; Cerberus base " + watcher::dotnet::Whole(expected) + " at ") != std::string::npos);
+    CHECK(withBase->Result.find("; Cerberus base " + pilot::dotnet::Whole(expected) + " at ") != std::string::npos);
     for (const auto &option : plan.Options) {
         if (StartsWith(option.Result, "SL1_2,")) CHECK(!option.Distance);
     }

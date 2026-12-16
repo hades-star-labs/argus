@@ -1,7 +1,7 @@
-// One connection's recording (tooling/capture/Proxy.cs, Session), in the capture tool's format so rebuild, decode and
-// the viewer read it like a proxy recording: index.tsv lists every message both ways with its time, sender, type,
-// class and size on the wire, and each message the session keeps is written, decrypted, to its own file
-// (<number>-<sender>-<type>.bin). Lines starting "# " are notes.
+// One connection's recording (Session), in the capture tool's format so rebuild, decode and the viewer read it like a
+// proxy recording: index.tsv lists every message both ways with its time, sender, type, class and size on the wire, and
+// each message the session keeps is written, decrypted, to its own file (<number>-<sender>-<type>.bin). Lines starting
+// "# " are notes.
 //
 // The C# recorder also writes <number>-system.fb and .json beside each star, and <number>-player.json beside each
 // player record. These are not written here: the capture tool's decode writes them from the .bin files.
@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 class Session : public tap::Recorder {
 public:
@@ -48,4 +48,4 @@ private:
     int count_ = 0;
 };
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

@@ -8,7 +8,7 @@
 #include <mutex>
 #include <vector>
 
-namespace hades::watcher::outcomes {
+namespace hades::pilot::outcomes {
 
 namespace {
 
@@ -46,7 +46,7 @@ int CommandType(game::Object *command) {
     return game::CallVirtual<int>(command, GetCommandType);
 }
 
-// The star and player the watcher is in, or nulls.
+// The star and player the pilot is in, or nulls.
 std::pair<game::Ref, game::Ref> Current() {
     game::Object *app = names::ApplicationInstance.Read<game::Object *>(nullptr);
     if (!app) return {nullptr, nullptr};
@@ -147,4 +147,4 @@ std::string Text(const std::string &tid) {
     }
 }
 
-}  // namespace hades::watcher::outcomes
+}  // namespace hades::pilot::outcomes

@@ -17,7 +17,7 @@
 #include <memory>
 #include <mutex>
 
-namespace hades::watcher::fast_forward {
+namespace hades::pilot::fast_forward {
 
 namespace {
 
@@ -253,4 +253,4 @@ std::vector<std::string> Write(const std::string &sessionFolder, int64_t starId,
     return kept;
 }
 
-}  // namespace hades::watcher::fast_forward
+}  // namespace hades::pilot::fast_forward

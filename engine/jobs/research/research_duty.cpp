@@ -12,7 +12,7 @@
 #include <sstream>
 #include <vector>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 namespace {
 
@@ -266,4 +266,4 @@ std::map<int, int> ResearchDuty::ReadPayouts(const std::string &state) {
     return payouts;
 }
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

@@ -1,10 +1,10 @@
 // `scan --state <folder> --out <folder> --hex <1-36> [--want <planet type>|empty] [--toward <hex>[,<hex>...]|<planet
-// type>|star] [--wait <minutes>] [--max-crystals <n>] [--counter <n>] [--face yes|smile] [--shipments yes]
-// [--mining yes] [--allow-planet-artifacts yes] [--dry-run yes]`: the scan job's logins (tooling/watcher/ScanJob.cs,
-// ScanSector and ScanConnection). Each login plans the scan of the hex from a copy of the live star (scan_plan.cpp),
-// starts it when the plan says, keeps the plan's counter with the free levers (the strategic artifact's brake, the
-// Miner) and, when the counter leaves the plan, plans again and spends crystals within the budget to keep the planned
-// result. It stays until the hex is revealed, flying shipment runs and collecting research meanwhile when asked.
+// type>|star] [--wait <minutes>] [--max-crystals <n>] [--counter <n>] [--face yes|smile] [--shipments yes] [--mining
+// yes] [--allow-planet-artifacts yes] [--dry-run yes]`: the scan job's logins (ScanSector and ScanConnection). Each
+// login plans the scan of the hex from a copy of the live star (scan_plan.cpp), starts it when the plan says, keeps the
+// plan's counter with the free levers (the strategic artifact's brake, the Miner) and, when the counter leaves the
+// plan, plans again and spends crystals within the budget to keep the planned result. It stays until the hex is
+// revealed, flying shipment runs and collecting research meanwhile when asked.
 //
 // Results: 0 the hex revealed as planned (or a dry run's plan made), 1 a failure, 2 a request it cannot carry out, 3
 // the hex revealed otherwise than planned.
@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher::scan {
+namespace hades::pilot::scan {
 
 struct ScanRequest {
     int Hex = 0;
@@ -48,9 +48,9 @@ int ScanSector(const std::string &state, const std::string &outFolder, int hex, 
                bool smile = false);
 
 // Dry runs: the best CandidatesShown finishes in RankScans order, each written to `folder` as the home star viewer's
-// document of the star just after it (home_view.cpp), with index.json describing them, for tooling/dev/candidates.py
-// to picture with the game's art. Times are as LogPlan gives them, from now.
+// document of the star just after it (home_view.cpp), with index.json describing them, so they can be drawn with
+// the game's art. Times are as LogPlan gives them, from now.
 void WriteCandidates(Object *system, Object *player, Object *scanner, scan::Hex target, const ScanPlan &plan, bool face,
                      const std::string &folder);
 
-}  // namespace hades::watcher::scan
+}  // namespace hades::pilot::scan

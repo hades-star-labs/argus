@@ -1,6 +1,6 @@
-// The callbacks Logic and client_lib make into the game's front end, for a client with no screen
-// (tooling/watcher/WatcherCallbacks.cs). It keeps what the watcher acts on, does what the game's own front end
-// (UnityCallbacks) does that the client library needs, and leaves the rest to LogicCallbacks' empty defaults.
+// The callbacks Logic and client_lib make into the game's front end, for a client with no screen. It keeps what the
+// pilot acts on, does what the game's own front end (UnityCallbacks) does that the client library needs, and leaves the
+// rest to LogicCallbacks' empty defaults.
 //
 // Callbacks holds the state and the handling; the game reaches it as each build allows (callbacks_glue.hpp: a class
 // made through BNM deriving from LogicCallbacks on IL2CPP, hooks on the game's methods that make the calls on
@@ -15,19 +15,19 @@
 #include <optional>
 #include <string>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 namespace game = hades::game;
 
 class Callbacks {
 public:
     explicit Callbacks(std::string tables) : tables_(std::move(tables)) {}
-    // The game's calls to the watcher's LogicCallbacks then reach no object until another Use.
+    // The game's calls to the pilot's LogicCallbacks then reach no object until another Use.
     ~Callbacks();
     Callbacks(const Callbacks &) = delete;
     Callbacks &operator=(const Callbacks &) = delete;
 
-    // Makes the game's LogicCallbacks.Instance call this object, and the client library's log go to the watcher's.
+    // Makes the game's LogicCallbacks.Instance call this object, and the client library's log go to the pilot's.
     void Use();
 
     // The first reason given for losing the connection: a login result code (LogicMessageLoginResult), 100 plus a
@@ -78,4 +78,4 @@ private:
     std::optional<std::string> linkRefusal_;
 };
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

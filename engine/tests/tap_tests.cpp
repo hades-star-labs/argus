@@ -1,5 +1,5 @@
-// The allow list (tooling/watcher-tests/TapTests.cs): which game commands each job may send, and the checks on each
-// command in the account's home star (RefusedHomeStarCommand: null when it may go, otherwise why not).
+// The allow list: which game commands each job may send, and the checks on each command in the account's home star
+// (RefusedHomeStarCommand: null when it may go, otherwise why not).
 #include <doctest.h>
 
 #include "artifact_trip.hpp"
@@ -22,22 +22,22 @@
 namespace {
 
 namespace game = hades::game;
-namespace tap = hades::watcher::tap;
-namespace names = hades::watcher::names;
+namespace tap = hades::pilot::tap;
+namespace names = hades::pilot::names;
 namespace test = hades::test;
-namespace objects = hades::watcher::objects;
-namespace home_star = hades::watcher::home_star;
-namespace artifact_trip = hades::watcher::artifact_trip;
-namespace shipment_drone = hades::watcher::shipment_drone;
-namespace miner_loadout = hades::watcher::miner_loadout;
-namespace lane_route = hades::watcher::lane_route;
-using hades::watcher::ShipmentRun;
+namespace objects = hades::pilot::objects;
+namespace home_star = hades::pilot::home_star;
+namespace artifact_trip = hades::pilot::artifact_trip;
+namespace shipment_drone = hades::pilot::shipment_drone;
+namespace miner_loadout = hades::pilot::miner_loadout;
+namespace lane_route = hades::pilot::lane_route;
+using hades::pilot::ShipmentRun;
 using game::Object;
 using Commands = tap::Commands;
 
 const game::FieldName CommandPlayer{names::LogicCommand, "m_playerId"};
 const game::MethodName IsValidForPlayer{names::LogicCommand, "IsValidCommandForPlayer", 1};
-const game::FieldName RequestedCommand{hades::watcher::messages::AddCommand.Class(), "RequestedCommand"};
+const game::FieldName RequestedCommand{hades::pilot::messages::AddCommand.Class(), "RequestedCommand"};
 const game::FieldName SortedShips{names::LogicSolarSystem, "SortedShips"};
 const game::ClassName GameObject{"Logic", "Logic", "LogicGameObject"};
 const game::FieldName OwnerPlayerId{GameObject, "OwnerPlayerId"};
@@ -68,7 +68,7 @@ std::optional<std::string> Refused(game::Object *command) {
     game::Object *player = names::LocalPlayer.Read<game::Object *>(app);
     CommandPlayer.Write(command, names::PlayerId(player));
     game::CallVirtual<bool>(command, IsValidForPlayer, player);
-    game::Object *message = hades::watcher::messages::AddCommand.Class().Get().CreateNewObjectParameters();
+    game::Object *message = hades::pilot::messages::AddCommand.Class().Get().CreateNewObjectParameters();
     RequestedCommand.Write(message, command);
     return tap::RefusedHomeStarCommand(message);
 }
@@ -283,8 +283,7 @@ TEST_CASE("ResearchCollectionIsTheClaimCommandOnly") {
     CHECK(Subset(tap::MineCommands, tap::ResearchCommands));
 }
 
-// Rule 8 (the user's request of 28 November 2026): a job that runs shipments may link a lapsed warp lane again for the
-// drone; a scan job without shipments may not.
+// A job that runs shipments may link a lapsed warp lane again for the drone; a scan job without shipments may not.
 TEST_CASE("LaneLinkingIsTheLinkCommandOnlyForJobsThatRunShipments") {
     CHECK(tap::LaneCommands == Commands{"LogicCommandLinkWarpGateHubs"});
     CHECK(Subset(tap::MineCommands, tap::LaneCommands));
@@ -477,8 +476,7 @@ TEST_CASE("TransportWithNoLegMayNotDepartNow") {
           "artifact, its research station");
 }
 
-// Rule 8 (the user's request of 17 November 2026): a transport carrying an artifact may fly to the account's own
-// research station, which takes the artifact.
+// A transport carrying an artifact may fly to the account's own research station, which takes the artifact.
 TEST_CASE("ATransportCarryingAnArtifactMayFlyAndDepartNowToTheResearchStation") {
     KeepJobCommands keep;
     auto carrier = ArtifactCarrier();
@@ -528,8 +526,8 @@ TEST_CASE("ATransportCarryingTheStrategicArtifactMayNotFlyToTheResearchStation")
     CHECK(Refused(Waypoint(carrier.login.system, carrier.transport, carrier.station)) == WaypointRefused);
 }
 
-// Rule 8 (the user's request of 17 November 2026): either job may launch the Shipment Drone of the account's own
-// transport at its own holder; the scan job may activate no other module.
+// Either job may launch the Shipment Drone of the account's own transport at its own holder; the scan job may activate
+// no other module.
 TEST_CASE("TheShipmentDroneMayBeLaunchedAndTheScanJobMayNotBoostAMiner") {
     KeepJobCommands keep;
     auto login = test::Load(test::DroneEvening);
@@ -594,7 +592,7 @@ TEST_CASE("TheShipmentDroneMayBeLaunchedAndTheScanJobMayNotBoostAMiner") {
                            "unlocked mining speed module on one of its own Miners, may be activated");
 }
 
-// Rule 8 allows Depart Now only on the account's own transports, as part of a shipment leg.
+// Depart Now is allowed only on the account's own transports, as part of a shipment leg.
 TEST_CASE("MinerMayNotDepartNow") {
     KeepJobCommands keep;
     auto picked = Ships();
@@ -602,7 +600,7 @@ TEST_CASE("MinerMayNotDepartNow") {
     CHECK(Refused(DepartNow(picked.miner)));
 }
 
-// Rule 8: the mining job may put the account's own Miner in its saved Mining or Red Star loadout, and nothing else.
+// The mining job may put the account's own Miner in its saved Mining or Red Star loadout, and nothing else.
 TEST_CASE("MinerMayChangeToItsSavedMiningAndRedStarLoadouts") {
     KeepJobCommands keep;
     auto saved = test::Saved();
@@ -688,7 +686,7 @@ TEST_CASE("ATransportMayNotChangeLoadout") {
     CHECK(Refused(Refit(transport, cargo)) == LoadoutRefused);
 }
 
-// Rule 8: a speed-up of at most MaxSpeedUpCrystals. The cost a command carries is what the server charges.
+// A speed-up of at most MaxSpeedUpCrystals. The cost a command carries is what the server charges.
 TEST_CASE("SpeedUpUpToTheCapPassesAndAboveItIsRefused") {
     KeepJobCommands keep;
     auto login = test::Load(test::MineVisit);

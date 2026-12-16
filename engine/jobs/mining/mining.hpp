@@ -1,6 +1,5 @@
-// Mining the home star's asteroid fields: what the mining job (watcher/MineJob.cs) and the scan job's mining duty
-// (watcher/MiningDuty.cs) choose, and the Miner as the home view words it (capture/HomeView.cs: MinerBusy,
-// DescribeMiner).
+// Mining the home star's asteroid fields: what the mining job and the scan job's mining duty choose, and the Miner as
+// the home view words it (MinerBusy, DescribeMiner).
 //
 // The game mines by itself once given a program (LogicMiningComponent): the Miner works through its program's sectors
 // in order, takes its hold to the nearest planet when it is full or an asteroid field runs dry, and goes back, until
@@ -20,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::mining {
+namespace hades::pilot::mining {
 
 using game::Object;
 
@@ -125,4 +124,4 @@ private:
     bool steered_ = false;
 };
 
-}  // namespace hades::watcher::mining
+}  // namespace hades::pilot::mining

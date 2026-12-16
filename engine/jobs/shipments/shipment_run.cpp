@@ -7,7 +7,7 @@
 
 #include <algorithm>
 
-namespace hades::watcher {
+namespace hades::pilot {
 
 namespace {
 
@@ -251,4 +251,4 @@ void ShipmentRun::Stop(Cursor &cursor, const std::string &why) {
     cursor.Phase = Stage::Done;
 }
 
-}  // namespace hades::watcher
+}  // namespace hades::pilot

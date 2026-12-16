@@ -13,18 +13,18 @@
 #include <string>
 #include <vector>
 
-namespace hades::watcher::service::parts {
+namespace hades::pilot::service::parts {
 
 inline const Ticks HoldLongest = utc::Minutes(10);
 
 extern std::recursive_mutex lock;
 extern ServiceRequests requests;
 extern std::string requestsPath;
-// The scan under way, which the scan job fills as it goes (holding ::hades::watcher::scan::progressLock while it does; readers hold it
+// The scan under way, which the scan job fills as it goes (holding ::hades::pilot::scan::progressLock while it does; readers hold it
 // too).
-extern std::shared_ptr<::hades::watcher::scan::ScanProgress> scan;
+extern std::shared_ptr<::hades::pilot::scan::ScanProgress> scan;
 // The last scan once it is over, for its alerts, until another scan is asked for or cancelled.
-extern std::shared_ptr<::hades::watcher::scan::ScanProgress> lastScan;
+extern std::shared_ptr<::hades::pilot::scan::ScanProgress> lastScan;
 extern Time nextLogin;
 extern std::string activity;
 extern std::atomic<bool> inGame;
@@ -41,4 +41,4 @@ void LoginAt(Time when);
 void ChangeRequests(const std::function<void(ServiceRequests &)> &change, bool interrupt);
 void StartHttp(int apiPort, int viewPort, const std::string &viewerFolder, const std::string &outFolder);
 
-}  // namespace hades::watcher::service::parts
+}  // namespace hades::pilot::service::parts

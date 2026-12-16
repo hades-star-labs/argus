@@ -1,4 +1,4 @@
-// The native layer's own tests: each thing the watcher needs from the game's runtime, on game code where it can be.
+// The native layer's own tests: each thing the pilot needs from the game's runtime, on game code where it can be.
 #include <doctest.h>
 
 #include "fixture.hpp"

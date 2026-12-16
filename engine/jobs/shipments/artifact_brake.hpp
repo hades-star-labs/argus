@@ -1,9 +1,9 @@
-// The level 1 artifacts as the scan counter's brake (watcher/ArtifactBrake.cs, the user's requests of 18 and 20
-// November 2026). A planet holding an artifact, or with a moon holding one, makes no shipments, and its shipment timer
-// then skips its roll, so parking a level 1 artifact on a planet before some of its timer's firings, and loading it
-// again after the last, takes exactly those rolls out. The transport carrying most of them is the block ship: with
-// several aboard it parks one on each of several planets at once. A running scan can only be made to end sooner, so
-// when the counter would be ahead of the planned one at its finish, the scan job takes the surplus out this way.
+// The level 1 artifacts as the scan counter's brake. A planet holding an artifact, or with a moon holding one, makes no
+// shipments, and its shipment timer then skips its roll, so parking a level 1 artifact on a planet before some of its
+// timer's firings, and loading it again after the last, takes exactly those rolls out. The transport carrying most of
+// them is the block ship: with several aboard it parks one on each of several planets at once. A running scan can only
+// be made to end sooner, so when the counter would be ahead of the planned one at its finish, the scan job takes the
+// surplus out this way.
 //
 // - Choose: one window shared by every park, from the park, which starts at once and is done within the lead, to the
 //   pickup a minute after one of the parked planets' firings. A planet counts when none of its firings falls where
@@ -27,7 +27,7 @@
 #include <utility>
 #include <vector>
 
-namespace hades::watcher::artifact_brake {
+namespace hades::pilot::artifact_brake {
 
 // Room around a firing for the park before it and the pickup after it.
 constexpr utc::Ticks AroundFiring = utc::Minutes(1);
@@ -105,4 +105,4 @@ private:
     bool changed_ = false;
 };
 
-}  // namespace hades::watcher::artifact_brake
+}  // namespace hades::pilot::artifact_brake

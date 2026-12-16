@@ -1,5 +1,5 @@
 // The shipment planner (shipment_plan) and the run that flies its plan (ShipmentRun), on the mining visit of 15
-// November 2026 08:00:22Z, whose live run delivered everything it planned (tooling/watcher-tests/ShipmentTests.cs).
+// November 2026 08:00:22Z, whose live run delivered everything it planned.
 #include <doctest.h>
 
 #include "fixture.hpp"
@@ -14,12 +14,12 @@
 #include <set>
 
 using namespace hades;
-namespace objects = hades::watcher::objects;
-namespace home_star = hades::watcher::home_star;
-namespace shipment_plan = hades::watcher::shipment_plan;
-namespace shipment_drone = hades::watcher::shipment_drone;
-namespace utc = hades::watcher::utc;
-using hades::watcher::ShipmentRun;
+namespace objects = hades::pilot::objects;
+namespace home_star = hades::pilot::home_star;
+namespace shipment_plan = hades::pilot::shipment_plan;
+namespace shipment_drone = hades::pilot::shipment_drone;
+namespace utc = hades::pilot::utc;
+using hades::pilot::ShipmentRun;
 
 namespace {
 

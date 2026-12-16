@@ -1,9 +1,9 @@
 "use strict";
 
 // The home star viewer: the replay viewer (viewer.js, loaded first, whose globals this uses) showing the watching
-// account's home star as the watcher sees it, with no controls on screen. Every second it asks home_serve.py for the
-// watcher's home document (capture/HomeView.cs): the last minute of the star's replay, the player's resources and
-// level, and the star's buildings, scans and hexes. While the watcher is in the star the replay plays LIVE_LAG_SECONDS
+// account's home star as the pilot sees it, with no controls on screen. Every second it asks the service for the
+// pilot's home document: the last minute of the star's replay, the player's resources and
+// level, and the star's buildings, scans and hexes. While the pilot is in the star the replay plays LIVE_LAG_SECONDS
 // behind its newest frame; once it has left, the last state stays on screen with its timers counted on from when it
 // was written. The map can still be dragged and zoomed.
 //
@@ -18,7 +18,7 @@ const HOME_PANELS_MS = 250;
 const LIVE_LAG_SECONDS = 2;
 // A live view further than this from where it should be jumps there, as after the page was in the background.
 const LIVE_RESYNC_SECONDS = 6;
-// A live document not rewritten for this long means the watcher stopped without marking it, as when its container stops.
+// A live document not rewritten for this long means the pilot stopped without marking it, as when its container stops.
 const LIVE_STALE_MS = 15000;
 const FEED_LINES = 6;
 const SCANNABLE = 1;
@@ -57,7 +57,7 @@ async function homePoll() {
   }
   const doc = await response.json();
   if (doc.none) {
-    document.getElementById("loading").textContent = "No home star yet: the watcher writes one while it is in its home star";
+    document.getElementById("loading").textContent = "No home star yet: the pilot writes one while it is in its home star";
     return;
   }
   home.file = response.headers.get("X-Home-File");
@@ -263,7 +263,7 @@ function drawWarpLanes(state) {
   }
 }
 
-// The next scan of the account's scan plan (the live document's nextScan, watcher/ScanPreview.cs), which the game does
+// The next scan of the account's scan plan (the live document's nextScan), which the game does
 // not show: its hex outlined and faintly filled, and what it would hold if revealed (nextScan.layout, the game's own
 // reveal run on a copy of the star): planets, moons, asteroid fields, Cerberus bases and the Cerberus group, dimmed, and
 // at full strength while a click has its requirements open (home.nextScanOpen). With a scan planned by the scan job the
@@ -730,7 +730,7 @@ function homeCargoLayers(id, info) {
 }
 
 // The slots in use against the hold, beside each transport and drone carrying anything. The scan counter's levers are
-// marked only while in use: the strategic artifact (capture/StrategicArtifact.cs, the brake) at the planet or moon it is
+// marked only while in use: the strategic artifact (the brake) at the planet or moon it is
 // parked on, and a Miner while a scan keeps it at work (the document's levers.speedUp). The game has no such labels; the
 // bars in the bay are its only sign.
 function drawCargoCounts(state, ships) {
@@ -1227,7 +1227,7 @@ function findHudNode(node, name) {
   return null;
 }
 
-// ---------- the watcher's panel ----------
+// ---------- the pilot's panel ----------
 
 // A building's name from the game's text, which is in capitals (SHORT RANGE SCANNER), in the panel's case.
 function buildingName(name) {
@@ -1287,7 +1287,7 @@ function updateFeed() {
   state.innerHTML = homeLive()
     ? `<span class="live">&#9679; Live</span> · ${escapeHtml(doc.source)}`
     : doc.live
-      ? `<span class="stale">&#9679; No word from the watcher since ${at} (${ago} ago)</span> · ${escapeHtml(doc.source)}`
+      ? `<span class="stale">&#9679; No word from the pilot since ${at} (${ago} ago)</span> · ${escapeHtml(doc.source)}`
       : `<span class="stale">&#9675; Not in the home star now</span> · last seen ${at} (${ago} ago); timers counted on since · ${escapeHtml(doc.source)}`;
   const rows = [];
   for (const building of doc.home.buildings) {
@@ -1329,8 +1329,8 @@ function laneRow(building, buildings) {
 
 // ---------- buttons ----------
 
-// For the selected Miner or transport on the live view, buttons that ask the watcher service to act now (POST
-// api/force on the viewer's own port, watcher/ServiceHttp.cs Force): mining for a Miner, a shipment check or an
+// For the selected Miner or transport on the live view, buttons that ask the service to act now (POST
+// api/force on the viewer's own port): mining for a Miner, a shipment check or an
 // artifact trip for a transport. The answer shows under them. A recording has no service behind it, so none show.
 function updateActions() {
   const panel = home.actions || (home.actions = createActionsPanel());
@@ -1364,13 +1364,13 @@ function createActionsPanel() {
       return;
     }
     const answer = panel.querySelector(".answer");
-    answer.textContent = "asking the watcher";
+    answer.textContent = "asking the service";
     try {
       const response = await fetch("api/force", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
       const body = await response.json().catch(() => ({}));
-      answer.textContent = body.note || body.error || `the watcher answered ${response.status}`;
+      answer.textContent = body.note || body.error || `the service answered ${response.status}`;
     } catch (error) {
-      answer.textContent = `no answer from the watcher: ${error.message}`;
+      answer.textContent = `no answer from the service: ${error.message}`;
     }
   });
   document.getElementById("stage").appendChild(panel);

@@ -11,7 +11,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace hades::watcher::home_star {
+namespace hades::pilot::home_star {
 
 namespace {
 
@@ -404,4 +404,4 @@ std::function<bool(Object *command)> CopySender(Object *copy, Object *player) {
     };
 }
 
-}  // namespace hades::watcher::home_star
+}  // namespace hades::pilot::home_star
