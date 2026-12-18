@@ -90,6 +90,22 @@ func TestThePageAndTheLiveDocumentAnswer(t *testing.T) {
 	}
 }
 
+// The Quantum Star's live document is answered as the home star's is.
+func TestTheQuantumStarsDocumentAnswers(t *testing.T) {
+	server, out, _ := serve(t)
+	if _, body := get(t, server.URL+"/api/qs"); body != "{\n  \"none\": true\n}" {
+		t.Errorf("before there is a document: %q", body)
+	}
+	write(t, filepath.Join(out, "live", "qs-view.json"), `{"live":true,"replay":{}}`)
+	qs, body := get(t, server.URL+"/api/qs")
+	if qs.StatusCode != http.StatusOK || body != `{"live":true,"replay":{}}` || qs.Header.Get("X-Home-File") != "qs-view.json" {
+		t.Errorf("the Quantum Star's document: %d %q %v", qs.StatusCode, body, qs.Header)
+	}
+	if again, _ := get(t, server.URL+"/api/qs?file=qs-view.json&mtime="+qs.Header.Get("X-Home-Mtime")); again.StatusCode != http.StatusNoContent {
+		t.Errorf("a page that has it is answered %d", again.StatusCode)
+	}
+}
+
 // The overlay's buttons go to the pilot, whose answer comes back as it gave it.
 func TestTheButtonsAreThePilotsToAnswer(t *testing.T) {
 	server, _, forced := serve(t)

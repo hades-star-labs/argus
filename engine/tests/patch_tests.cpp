@@ -318,6 +318,34 @@ TEST_CASE("TheClientsFastForwardAndTicksReachTheLiveView") {
     CHECK_MESSAGE(fs::exists(folder / "live" / "home.json"), "the live view followed the client's ticks");
 }
 
+// The Quantum Star watch's login: the client in the corporation's Quantum Star. Its ticks reach the Quantum Star's own
+// live view, written with the star's replay, and leave the home star's alone.
+TEST_CASE("TheQuantumStarsTicksReachItsOwnLiveView") {
+    REQUIRE(test::Available(test::QuantumStar6625));
+    auto login = test::LoadStar(test::QuantumStar6625, 1);
+    REQUIRE(names::CurrentSolarSystem.Read<game::Object *>(login.app) == login.system);
+    fs::path folder = fs::temp_directory_path() / ("patches-" + RandomGuid());
+    fs::create_directories(folder);
+    hades::pilot::home_live::Install();
+    hades::pilot::home_live::Begin(login.app, folder.string(), "patch tests", std::nullopt);
+    struct EndLive {
+        ~EndLive() { hades::pilot::home_live::End(); }
+    } endLive;
+    int subtick = names::CurrentSubtick(login.system);
+    test::AcknowledgedCheckpoint.Write(login.app, subtick + test::TicksPerSecond);
+    game::Invoke([&] { Update.As<void>()[login.app](1.0f); });
+    REQUIRE_MESSAGE(names::CurrentSubtick(login.system) > subtick, "the client's update ticked the star");
+    hades::pilot::home_live::Flush();
+    REQUIRE_MESSAGE(fs::exists(folder / "live" / "qs-view.json"), "the Quantum Star's view followed its ticks");
+    CHECK_FALSE(fs::exists(folder / "live" / "home.json"));
+    std::ifstream in(folder / "live" / "qs-view.json");
+    auto document = hades::pilot::service::Json::parse(in);
+    CHECK(document.at("live") == true);
+    CHECK(document.at("replay").at("statics").size() > 0);
+    CHECK(document.at("replay").at("frames").size() > 0);
+    CHECK_FALSE(document.contains("home"));
+}
+
 // At a tick the game runs a command the pilot sent, and later tells the player something (a Miner needing orders,
 // hydrogen full, a shipment); outcomes logs both.
 TEST_CASE("TheGamesOwnTicksRunCommandsAndSendNoticesToOutcomes") {

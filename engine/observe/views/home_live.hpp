@@ -5,6 +5,9 @@
 // resources, the star's buildings, scans and hexes, and the pilot's latest log lines. When a connection ends the file
 // stays, marked not live, until the next one writes it.
 //
+// While the client is in a Quantum Star instead, a second recorder follows that star, and <out>/live/qs-view.json is
+// written the same way: the replay and the log's lines, with no home state.
+//
 // It only reads the client's state: it sends nothing and changes nothing in the star.
 #pragma once
 

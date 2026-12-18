@@ -4,6 +4,7 @@
 #include "game_names.hpp"
 #include "home_view.hpp"
 #include "log.hpp"
+#include "qs_view.hpp"
 #include "replay.hpp"
 #include "utc.hpp"
 
@@ -54,23 +55,36 @@ std::optional<std::string> planFolder;
 bool speedingUp = false;
 std::optional<scan_preview::Planned> plannedScan;
 
+// The Quantum Star, while it is the client's current star: recorded as the home star is, and written to
+// <out>/live/qs-view.json with the same replay, the pilot's status lines, and no home state.
+struct Quantum {
+    std::string file;
+    game::Handle system;
+    std::unique_ptr<replay::Recorder> recorder;
+    utc::Time lastWrite{};
+    bool failed = false;
+} quantum;
+
 using TickCode = void (*)(Object *, const game::MethodInfo *);
 TickCode originalTick;
 
-// The live view must never stop the pilot: the first failure is logged and the view stops for this run.
-void Guarded(const std::function<void()> &action) {
-    if (failed) return;
+// The live view must never stop the pilot: the first failure is logged and the view stops for this run. The home
+// star's and the Quantum Star's views stop each on their own.
+void Guarded(const std::function<void()> &action, bool &stopped = failed, const char *view = "home star") {
+    if (stopped) return;
     try {
         action();
     } catch (const std::exception &error) {
-        failed = true;
+        stopped = true;
         // The C# line printed the exception with Console.WriteLine, outside the log.
         std::string at = utc::Iso(utc::Now()).substr(0, 19);
         at[10] = ' ';
-        std::printf("%sZ the home star view stopped: %s\n", at.c_str(), error.what());
+        std::printf("%sZ the %s view stopped: %s\n", at.c_str(), view, error.what());
         std::fflush(stdout);
     }
 }
+
+void GuardedQuantum(const std::function<void()> &action) { Guarded(action, quantum.failed, "Quantum Star"); }
 
 // Writes `data` to path.partial and renames it over path, so a reader never sees half a file; says why when it
 // cannot (the system's reason and how far it got), and goes on through a write a signal interrupted.
@@ -115,6 +129,38 @@ std::string Write(bool live) {
     return json;
 }
 
+std::vector<std::string> StatusLinesNow() {
+    ::hades::game::LockGuard guard(statusLock);
+    return {status.begin(), status.end()};
+}
+
+void WriteQuantum(bool live) {
+    quantum.lastWrite = utc::Now();
+    quantum.recorder->KeepFramesFrom(quantum.recorder->Now() - KeptSeconds);
+    service::Json document = {{"live", live},
+                              {"updated", utc::UnixMilliseconds(utc::Now())},
+                              {"source", source},
+                              {"status", StatusLinesNow()},
+                              {"replay", quantum.recorder->ToJson(SolarSystemId.Read<int64_t>(quantum.system.Get()))}};
+    fs::create_directories(fs::path(quantum.file).parent_path());
+    WriteWhole(quantum.file, document.dump());
+}
+
+void SampleQuantum(Object *ticked, Object *localPlayer) {
+    if (quantum.file.empty()) return;
+    GuardedQuantum([&] {
+        if (!qs_view::IsQuantumStar(ticked)) return;
+        if (ticked != quantum.system.Get()) {
+            quantum.system = game::Handle(ticked);
+            auto *name = PlayerName.Read<game::String *>(localPlayer);
+            quantum.recorder = std::make_unique<replay::Recorder>(ticked, game::Run<int>(CurrentSubtick, ticked),
+                                                                  names::PlayerId(localPlayer),
+                                                                  name ? std::optional(game::Text(name)) : std::nullopt);
+        }
+        quantum.recorder->Sample();
+    });
+}
+
 void TickHook(Object *ticked, const game::MethodInfo *method) {
     originalTick(ticked, method);
     try {
@@ -122,7 +168,11 @@ void TickHook(Object *ticked, const game::MethodInfo *method) {
         Object *appNow = app.Get();
         if (!appNow || ticked != names::CurrentSolarSystem.Read<Object *>(appNow)) return;
         Object *localPlayer = names::LocalPlayer.Read<Object *>(appNow);
-        if (!localPlayer || SolarSystemId.Read<int64_t>(ticked) != names::HomeSolarSystemId(localPlayer)) return;
+        if (!localPlayer) return;
+        if (SolarSystemId.Read<int64_t>(ticked) != names::HomeSolarSystemId(localPlayer)) {
+            SampleQuantum(ticked, localPlayer);
+            return;
+        }
         Guarded([&] {
             if (ticked != system.Get()) {
                 system = game::Handle(ticked);
@@ -150,6 +200,10 @@ void Begin(Object *newApp, const std::string &outFolder, const std::string &newS
     ::hades::game::LockGuard guard(lock);
     app = game::Handle(newApp);
     file = (fs::path(outFolder) / "live" / "home.json").string();
+    quantum.file = (fs::path(outFolder) / "live" / "qs-view.json").string();
+    quantum.system = game::Handle();
+    quantum.recorder.reset();
+    quantum.failed = false;
     source = newSource;
     sessionFolder = folder;
     // The time away the client fast-forwards as it arrives, written down beside the session (fast_forward.cpp).
@@ -177,6 +231,12 @@ namespace {
 
 void Flush() {
     ::hades::game::LockGuard guard(lock);
+    if (quantum.recorder && utc::Now() - quantum.lastWrite >= WriteEvery) {
+        GuardedQuantum([] {
+            Object *appNow = app.Get();
+            WriteQuantum(appNow && names::CurrentSolarSystem.Read<Object *>(appNow) == quantum.system.Get());
+        });
+    }
     if (!recorder || utc::Now() - lastWrite < WriteEvery) return;
     Guarded([] {
         Object *appNow = app.Get();
@@ -186,6 +246,9 @@ void Flush() {
 
 void End() {
     ::hades::game::LockGuard guard(lock);
+    if (quantum.recorder) GuardedQuantum([] { WriteQuantum(false); });
+    quantum.recorder.reset();
+    quantum.system = game::Handle();
     if (recorder) {
         Guarded([] {
             std::string json = Write(false);

@@ -5,6 +5,7 @@
 //	GET  /art/<name>.png, /planet/<name>.png, /tex/<name>.png                    its pictures
 //	GET  /api/home[?file=&mtime=]   <out>/live/home.json: 204 when the page already has it, else the document with
 //	                                X-Home-File and X-Home-Mtime; {"none": true} before there is one
+//	GET  /api/qs[?file=&mtime=]     <out>/live/qs-view.json, the Quantum Star while the pilot is in it, the same way
 //	POST /api/force                 the pilot's own answer
 package viewer
 
@@ -52,7 +53,9 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && path == "/api/force":
 		h.Force.ServeHTTP(w, r)
 	case path == "/api/home":
-		h.liveHome(w, r)
+		h.live(w, r, "home.json")
+	case path == "/api/qs":
+		h.live(w, r, "qs-view.json")
 	default:
 		if known, ok := files[path]; ok {
 			sendFile(w, filepath.Join(h.Folder, known[0]), known[1])
@@ -85,8 +88,9 @@ func sendFile(w http.ResponseWriter, file, contentType string) {
 // Ticks is a time as .NET's DateTime.Ticks: 100 ns steps from 0001-01-01. The page sends the value back as it got it.
 func Ticks(t time.Time) int64 { return t.UnixNano()/100 + 621_355_968_000_000_000 }
 
-func (h Handler) liveHome(w http.ResponseWriter, r *http.Request) {
-	file := filepath.Join(h.Out, "live", "home.json")
+// live answers with one of the pilot's live documents.
+func (h Handler) live(w http.ResponseWriter, r *http.Request, name string) {
+	file := filepath.Join(h.Out, "live", name)
 	info, err := os.Stat(file)
 	if os.IsNotExist(err) {
 		sendJSON(w, http.StatusOK, map[string]bool{"none": true})
@@ -97,7 +101,7 @@ func (h Handler) liveHome(w http.ResponseWriter, r *http.Request) {
 		sendJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not read the time of " + file})
 		return
 	}
-	mtime, name := strconv.FormatInt(Ticks(info.ModTime()), 10), filepath.Base(file)
+	mtime := strconv.FormatInt(Ticks(info.ModTime()), 10)
 	w.Header().Set("Cache-Control", "no-store")
 	query := r.URL.Query()
 	if query.Get("mtime") == mtime && query.Get("file") == name {
