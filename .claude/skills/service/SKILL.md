@@ -13,7 +13,7 @@ make service DO='pause 2h'        # no new login for that long; DO=resume ends i
 make service DO='mining off'      # also shipments, drones, research; on|off
 make service DO='now mining'      # also shipments, artifacts: logs in if needed
 make service DO='quantum 30m'     # watch the Quantum Star, with no home visits; 'quantum stop'
-make service DO='scan -hex 5 -dry-run'   # plan a scan; without -dry-run it spends credits
+make service DO='scan -hex 5 -dry-run'   # plan a scan; logs in now; without -dry-run it spends credits
 make service DO=help              # everything
 ```
 
@@ -37,7 +37,8 @@ during the next visit. After time with nothing running, use the `metrics` skill'
 - **One login per account at a time.** Never run two services, or the pilot by hand, on one state folder. The phone
   playing the account ends the service's login, and the service's login ends the phone's.
 - Ask before anything that logs in or spends: starting the service, `now`, `quantum`, `scan`, turning a duty on.
-  Reading status and logs, `pause` and dry runs need no asking.
+  A scan dry run logs in too, at once, to plan from the star as it is, and so does `scan cancel` when the service
+  starts its next visit straight after: ask before both. Reading status and logs and `pause` need no asking.
 - Never `docker kill` it or remove its container while it is logged in: an unclean end delays the next login.
 - To try a change without the account, use `make trial-up` and `make trial-down`: the whole stack on other ports,
   never logging in.
