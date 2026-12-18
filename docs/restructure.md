@@ -33,14 +33,15 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
    output. `make viewer-art` writes the viewer's art from `data/site`.
 4. The game-file pipeline: **done** (`pipeline/README.md`). For 66253 the library and name index come out identical
    to the staged files. Pulling from a phone is not yet tried on a device.
-5. Harness and capture: **done**, with byte-identical replays. Still to move: the simulator's bundle for a PHP host, and
-   the port checks and one-off measurements. The site is **done**: the same pages as the old tree's generator, served by its own
+5. Harness and capture: **done**, with byte-identical replays. The simulator's bundle for a PHP host is
+   `make sim-bundle`. Still to move: the port checks and one-off measurements. The site is **done**: the same pages as the old tree's generator, served by its own
    container behind Caddy at `wiki.<domain>`. Its extraction steps still need `make` targets.
 6. Archive to `~/hades-archive` (its README): **done** for the IL2CPP layer, tools and stage, the C# bridge, the
    earlier archive and the loose top-level files. Code is copied, so the old tree still runs; it is archived whole
    after the service switch.
 7. Final scans, commit, push to hades-star-labs/argus.
-8. Switch the service to compose at a safe moment; old tree kept for rollback.
+8. Switch the service to compose: **done**, on the same login state, store and Grafana data; the old containers are
+   stopped, not removed, for rollback.
 9. Common scripts, `make` targets and `.claude/skills/` for recurring workflows; the analysis behind them stays
    local and the skills carry no recording details.
 

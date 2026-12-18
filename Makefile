@@ -11,7 +11,7 @@ GO_RUN      := $(GO_DOCKER) $(GO_IMAGE)
 # Dev tools are pinned in their own module (tools/go/go.mod), so the app's go.mod never depends on them.
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
-.PHONY: help go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
+.PHONY: help sim-harness sim-bundle go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
         pilot-fastforward pilot-names pilot-keycheck keyscan scan harness-image game-data harness-build harness lab lab-tool capture-build capture capture-test capture-record replay simulator viewer-art wiki-build wiki-parity wiki-scan wiki-up wiki-down lint-cpp format-cpp \
         service-image service-up service-down service-update service-logs service catch-up metrics-up metrics-down dashboards-test \
         dashboards proxy-up proxy-trust status trial-up trial-down phone-pair game-pull game-import game-extract game-index game-files
@@ -254,6 +254,30 @@ simulator:
 	mkdir -p $(LAB)/sim
 	$(VIEWER_RUN) --name argus-simulator -p 127.0.0.1:$(SIM_PORT):7100 -v $(DOTNET_OUT):/build:ro -v $(GAME_DATA):/data:ro -v $(LAB)/sim:/lab -v $(CAPTURES):/captures $(HARNESS_IMAGE) \
 	  python3 -I /src/capture/replay/sim_serve.py --host 0.0.0.0 --lab /lab --captures /captures --harness /build/harness/Harness --data /data
+
+# The wiki and the simulator in one zip for a private PHP host (tools/sim-bundle/README.md): build/hades-sim.zip. The
+# harness is published self-contained for linux-x64, so this step fetches the .NET runtime pack and has the network.
+sim-harness: harness-image game-data
+	mkdir -p $(DOTNET_OUT)/home $(DOTNET_OUT)/harness-linux
+	docker run --rm -u $(ARGUS_USER) -e HOME=/home -e NUGET_PACKAGES=/home/nuget \
+	  -v $(CURDIR):/src:ro -v $(CURDIR)/data/managed:/managed:ro -v $(DOTNET_OUT):/build -v $(DOTNET_OUT)/home:/home \
+	  $(DOTNET_SDK) dotnet publish /src/harness/Harness.csproj -c Release -r linux-x64 --self-contained true \
+	  -p:InvariantGlobalization=true -p:PublishReadyToRun=true -p:GameManaged=/managed \
+	  -p:BaseIntermediateOutputPath=/build/obj/harness-linux/ \
+	  -p:BaseOutputPath=/build/bin/harness-linux/ -o /build/harness-linux
+	@test ! -e $(DOTNET_OUT)/harness-linux/client_lib.dll || { echo "client_lib.dll is in the harness build"; exit 1; }
+
+sim-bundle: sim-harness
+	@test -f $(WIKI)/index.html || { echo "no wiki in $(WIKI): make wiki-build first"; exit 1; }
+	mkdir -p build
+	$(VIEWER_RUN) --network none -v $(WIKI):/wiki:ro -v $(DOTNET_OUT)/harness-linux:/harness:ro \
+	  -v $(GAME_DATA):/data:ro -v $(CAPTURES):/captures -v $(CURDIR)/build:/out $(HARNESS_IMAGE) \
+	  python3 -I /src/tools/sim-bundle/bundle.py --wiki /wiki --harness /harness --data /data --captures /captures \
+	  --out /out/hades-sim.zip
+	@# What goes into the zip, unpacked: the scan reads folders, and a compressed zip's bytes would prove nothing.
+	for from in $(WIKI) $(DOTNET_OUT)/harness-linux $(GAME_DATA) $(CAPTURES)/flare-sim $(SITE_DATA)/sprites-web \
+	  $(SITE_DATA)/models $(SITE_DATA)/fonts; do \
+	  $(PILOT_RUN) -v $$from:/scan:ro $(USERLAND) /out/argus-pilot keyscan $(PILOT_ARGS) --path /scan || exit 1; done
 
 # Everything to check before a push. The names come from the recordings and are never printed.
 scan: keyscan | $(CACHE)/go
