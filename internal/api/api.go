@@ -35,9 +35,9 @@ func NewServer(pilotURL string, client *http.Client, link StatusSource) (http.Ha
 		return nil, err
 	}
 	return oas.NewServer(Pilot{Client: pilot, Link: link},
-		oas.WithErrorHandler(writeError),
-		oas.WithNotFound(nowhere),
-		oas.WithMethodNotAllowed(func(w http.ResponseWriter, r *http.Request, _ string) { nowhere(w, r) }),
+		oas.WithErrorHandler(WriteError),
+		oas.WithNotFound(Nowhere),
+		oas.WithMethodNotAllowed(func(w http.ResponseWriter, r *http.Request, _ string) { Nowhere(w, r) }),
 	)
 }
 
@@ -50,12 +50,13 @@ func sendError(w http.ResponseWriter, status int, text string) {
 	_, _ = w.Write(body)
 }
 
-// writeError answers a request the server refused before the pilot saw it, such as a body that does not decode.
-func writeError(_ context.Context, w http.ResponseWriter, _ *http.Request, err error) {
+// WriteError answers a request the server refused before the pilot saw it, such as a body that does not decode.
+func WriteError(_ context.Context, w http.ResponseWriter, _ *http.Request, err error) {
 	sendError(w, ogenerrors.ErrorCode(err), err.Error())
 }
 
-func nowhere(w http.ResponseWriter, r *http.Request) {
+// Nowhere answers a path or method the API does not have.
+func Nowhere(w http.ResponseWriter, r *http.Request) {
 	sendError(w, http.StatusNotFound, "no "+r.Method+" "+r.URL.Path)
 }
 

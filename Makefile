@@ -383,6 +383,8 @@ viewer-art: | $(CACHE)/go
 	rm -rf $(CACHE)/viewer-art
 	$(GO_RUN) go run ./cmd/argus viewer-art data/site .cache/viewer-art
 
+# The service's image; the trial builds and runs its own (SERVICE_IMAGE=argus/service:trial), leaving the live one be.
+SERVICE_IMAGE ?= argus/service:local
 service-image: | $(CACHE)/go
 	rm -rf $(CACHE)/image && mkdir -p $(CACHE)/image/game $(CACHE)/image/viewer
 	cp $(GAME)/libHs.App.Android.so $(GAME)/names.tsv $(CACHE)/image/game/
@@ -390,7 +392,7 @@ service-image: | $(CACHE)/go
 	$(GO_DOCKER) -e CGO_ENABLED=0 -e GOOS=linux -e GOARCH=arm64 $(GO_IMAGE) go build -trimpath -buildvcs=false -o .cache/bin/android/ ./cmd/argus-service
 	cp $(CACHE)/bin/android/argus-service $(CACHE)/image/
 	cp -R $(CACHE)/viewer-art/. viewer/ $(CACHE)/image/viewer/
-	docker build --platform linux/arm64 -t argus/service:local -f docker/pilot/Dockerfile $(CACHE)/image
+	docker build --platform linux/arm64 -t $(SERVICE_IMAGE) -f docker/pilot/Dockerfile $(CACHE)/image
 
 # One login per account at a time, so it never starts beside another service on the same state.
 service-up:
@@ -451,7 +453,7 @@ status:
 
 # The trial: its own state and store, no account, --idle, the real recordings read-only for the metrics alone.
 TRIAL := $(CACHE)/trial
-TRIAL_COMPOSE := ARGUS_STATE=$(TRIAL)/state ARGUS_METRICS=$(TRIAL)/metrics ARGUS_IDLE=yes \
+TRIAL_COMPOSE := ARGUS_IMAGE=$(SERVICE_IMAGE) ARGUS_STATE=$(TRIAL)/state ARGUS_METRICS=$(TRIAL)/metrics ARGUS_IDLE=yes \
                  ARGUS_HTTP_PORT=10080 ARGUS_HTTPS_PORT=10443 ARGUS_API_PORT=17300 ARGUS_VM_PORT=18430 \
                  TRIAL_OUT=$(TRIAL)/captures \
                  docker compose -p argus-trial -f compose.yaml -f compose.trial.yaml

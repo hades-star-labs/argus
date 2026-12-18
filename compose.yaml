@@ -5,11 +5,13 @@ name: argus
 
 services:
   service:
-    image: argus/service:local
+    image: ${ARGUS_IMAGE:-argus/service:local}
     platform: linux/arm64
     # --idle yes serves the API and viewer and never logs in.
     command: ["--idle", "${ARGUS_IDLE:-no}"]
     environment:
+      # Which keeps the requests and decides when to log in: pilot (its own loop) or go (argus-service drives it).
+      ARGUS_SCHEDULER: ${ARGUS_SCHEDULER:-pilot}
       # Where the service sends the recorded history; it goes on without VictoriaMetrics and catches up later.
       ARGUS_VM: http://victoriametrics:8428
     # A public resolver: an entry for the game's server in the host's hosts file does not reach the pilot.
