@@ -15,7 +15,7 @@ OURS := -Wall -Wextra -Wno-unused-parameter
 THEIRS := -w
 
 CORE := $(patsubst %.cpp,$(OUT)/%.o,$(wildcard common/*.cpp game/*/*.cpp jobs/*/*.cpp observe/*/*.cpp control/*.cpp service/*.cpp))
-RUNTIME := $(OUT)/runtime/game.o $(OUT)/runtime/android_log.o $(OUT)/and64inlinehook.o
+RUNTIME := $(patsubst %.cpp,$(OUT)/%.o,$(wildcard runtime/*.cpp)) $(OUT)/and64inlinehook.o
 APP := $(OUT)/game/hooks/callbacks_aot.o $(OUT)/game/hooks/crypto.o
 
 all: $(OUT)/argus-pilot $(OUT)/pilot-tests

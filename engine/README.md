@@ -35,7 +35,11 @@ engine/
 
 ### runtime/
 
-`game.hpp` is the interface every other module uses to reach the game; `game.cpp` implements it for NativeAOT.
+`game.hpp` is the interface every other module uses to reach the game, implemented for NativeAOT in `game.cpp` (the
+name index, names, starting the runtime and its reports), `game_types.cpp` (generic instantiations, methods and
+fields), `game_threads.cpp` (handles, and threads entering the game's code), `game_values.cpp` (strings, arrays, lists
+and readers) and `game_hooks.cpp` (hooks and virtual calls). `game_internal.hpp` holds what they share and is
+included only in `runtime/`.
 
 - **Loading:** maps `libHs.App.Android.so`, starts its runtime and resolves names through the index (`names.tsv`,
   made by the pipeline from the library) to method code, field offsets and type layouts.
