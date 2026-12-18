@@ -103,7 +103,11 @@ func (b *Backfill) run(ctx context.Context, store Store) (string, error) {
 	if err := b.history.points(adder("log", seen)); err != nil {
 		return "", err
 	}
-	flares, err := b.each(ctx, flareFiles(b.recordings), func(path string) error { return flarePoints(path, adder("flare", seen)) })
+	since := map[string]float64{}
+	for _, f := range readFlares(flareFiles(b.recordings)) {
+		since[f.Key] = f.Since
+	}
+	flares, err := b.each(ctx, flareFiles(b.recordings), func(path string) error { return flarePoints(path, since, adder("flare", seen)) })
 	if err != nil {
 		return "", err
 	}
@@ -299,12 +303,13 @@ func (b *Backfill) estimatePoints(add func(string) error) error {
 	return nil
 }
 
-// flarePoints is a flare-up's totals at every minute one changed.
-func flarePoints(path string, add func(string) error) error {
+// flarePoints is a flare-up's totals at every minute one changed. since: when each flare-up before ended, by key.
+func flarePoints(path string, since map[string]float64, add func(string) error) error {
 	f := readJSON[flare](path)
 	if f == nil {
 		return nil
 	}
+	f.Since = since[f.Key]
 	for _, moment := range f.moments() {
 		out := newExposition()
 		f.metrics(out, moment)

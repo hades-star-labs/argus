@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"maps"
+	"math"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -88,28 +89,48 @@ type star struct {
 		} `json:"storage"`
 	} `json:"gates"`
 	Players   []member       `json:"players"`
+	Log       []logEntry     `json:"log"`
 	Bases     []base         `json:"bases"`
 	Cerberus  map[string]num `json:"cerberus"`
 	IcePlanet *icePlanet     `json:"icePlanet"`
 }
 
+// logEntry is an entry of the star's log (LogicStarSystemLogEntry).
+type logEntry struct {
+	Type     string  `json:"type"`
+	Time     num     `json:"time"` // seconds since gameEpoch
+	Player   *member `json:"player"`
+	Player2  *member `json:"player2"`
+	Object   num     `json:"object"`
+	Data     num     `json:"data"`
+	Position []num   `json:"position"`
+}
+
+// same says whether two entries tell of the same thing, their times aside.
+func (e logEntry) same(o logEntry) bool {
+	who := func(m *member) string {
+		if m == nil {
+			return ""
+		}
+		return m.key()
+	}
+	return e.Type == o.Type && who(e.Player) == who(o.Player) && who(e.Player2) == who(o.Player2) &&
+		e.Object == o.Object && e.Data == o.Data && slices.Equal(e.Position, o.Position)
+}
+
 // flare is a flare-up's file (qs/flare-<yyyymmdd-hh>.json). Log is the star's log kept whole, past the game's 400
 // entries; Events the kills, losses, jumps and refreshes seen; Damage the hit points per player id; Last the latest
-// document. An older recording carries Source and Missing, naming what it lacks.
+// document. An older recording carries Source and Missing, naming what it lacks. Since is when the flare-up before it
+// ended (Unix s), or 0 when none is known: rushes since then brought this one on.
 type flare struct {
-	Key     string   `json:"flare"`
-	Updated num      `json:"updated"` // Unix ms
-	First   num      `json:"first"`   // Unix s, as End
-	End     num      `json:"end"`
-	Source  string   `json:"source"`
-	Missing []string `json:"missing"`
-	Log     []struct {
-		Type   string  `json:"type"`
-		Time   num     `json:"time"` // seconds since gameEpoch
-		Player *member `json:"player"`
-		Object num     `json:"object"`
-	} `json:"log"`
-	Events []struct {
+	Key     string     `json:"flare"`
+	Updated num        `json:"updated"` // Unix ms
+	First   num        `json:"first"`   // Unix s, as End
+	End     num        `json:"end"`
+	Source  string     `json:"source"`
+	Missing []string   `json:"missing"`
+	Log     []logEntry `json:"log"`
+	Events  []struct {
 		Kind  string  `json:"kind"`
 		Time  num     `json:"time"` // Unix s
 		Ship  string  `json:"ship"`
@@ -122,7 +143,81 @@ type flare struct {
 		ToBases    num `json:"toBases"`
 		Received   num `json:"received"`
 	} `json:"damage"`
-	Last star `json:"last"`
+	Last  star `json:"last"`
+	Since float64
+}
+
+// start is when the flare-up began (Unix s): a day before its end.
+func (f *flare) start() float64 { return f.End.f - 86400 }
+
+// entries are the star's log entries that belong to this flare-up: those from its start to its end, and the rushes
+// that brought it on. The game keeps 400 entries, which reach back days, so the last document's log is whole for the
+// flare-up when it reaches back to its start. A star read again after a reload gives some entries a second later
+// than before, so the file's log, merged from many reads, can hold one entry twice; it is used only when the last
+// document's log falls short, with each entry a second or less from one already taken counted once.
+func (f *flare) entries() []logEntry {
+	var from []logEntry
+	if len(f.Last.Log) > 0 && slices.MinFunc(f.Last.Log, func(a, b logEntry) int { return cmp.Compare(a.Time.f, b.Time.f) }).Time.f+gameEpoch <= f.start() {
+		from = f.Last.Log
+	} else {
+		from = once(append(slices.Clone(f.Log), f.Last.Log...))
+	}
+	var kept []logEntry
+	for _, entry := range from {
+		at := entry.Time.f + gameEpoch
+		during := at >= f.start() && (!f.End.set() || at <= f.End.f)
+		if entry.Type == "QS_FlareupRushed" {
+			during = at > f.Since && at <= f.start()
+		}
+		if during || !f.End.set() {
+			kept = append(kept, entry)
+		}
+	}
+	return kept
+}
+
+// once drops each entry that is another read's copy of an earlier one: the same, or a second later, each earlier one
+// matched at most once. Two alike entries a second apart in one read count once here too.
+func once(log []logEntry) []logEntry {
+	var kept, seen []logEntry
+	matched := map[int]bool{}
+	for _, entry := range log {
+		// The same entry from another read: the file's log and the last document's share most of them.
+		if slices.ContainsFunc(seen, func(k logEntry) bool { return k.same(entry) && k.Time == entry.Time }) {
+			continue
+		}
+		seen = append(seen, entry)
+		repeat := slices.IndexFunc(kept, func(k logEntry) bool { return k.same(entry) && math.Abs(k.Time.f-entry.Time.f) <= 1 })
+		for repeat >= 0 && matched[repeat] {
+			next := slices.IndexFunc(kept[repeat+1:], func(k logEntry) bool { return k.same(entry) && math.Abs(k.Time.f-entry.Time.f) <= 1 })
+			if next < 0 {
+				repeat = -1
+				break
+			}
+			repeat += 1 + next
+		}
+		if repeat >= 0 {
+			matched[repeat] = true
+			continue
+		}
+		kept = append(kept, entry)
+	}
+	return kept
+}
+
+// readFlares reads the flare-up files, each knowing when the one before it ended.
+func readFlares(paths []string) []*flare {
+	var flares []*flare
+	for _, path := range paths {
+		if f := readJSON[flare](path); f != nil {
+			flares = append(flares, f)
+		}
+	}
+	slices.SortFunc(flares, func(a, b *flare) int { return cmp.Compare(a.End.f, b.End.f) })
+	for i := 1; i < len(flares); i++ {
+		flares[i].Since = flares[i-1].End.f
+	}
+	return flares
 }
 
 func (f *flare) updated() float64 { return f.Updated.f / 1000 }
@@ -141,7 +236,7 @@ func (f *flare) members() map[string]*member {
 	for _, b := range f.Last.Bases {
 		take(b.VulnerableTo)
 	}
-	for _, entry := range f.Log {
+	for _, entry := range f.entries() {
 		take(entry.Player)
 	}
 	for _, event := range f.Events {
@@ -198,7 +293,7 @@ func (f *flare) metrics(out *exposition, upto float64) {
 	}
 	one := integer(1)
 	fire := map[string]bool{}
-	for _, entry := range f.Log {
+	for _, entry := range f.entries() {
 		if entry.Time.f+gameEpoch > upto {
 			continue
 		}
@@ -367,8 +462,8 @@ func (f *flare) moments() []float64 {
 			all = append(all, end)
 		}
 	}
-	for _, entry := range f.Log {
-		add(entry.Time.f + gameEpoch)
+	for _, entry := range f.entries() {
+		add(max(entry.Time.f+gameEpoch, f.start()))
 	}
 	for _, event := range f.Events {
 		add(event.Time.f)

@@ -70,8 +70,8 @@ func (e *Exporter) Text() (string, error) {
 	sessionMetrics(out, e.sessions.all())
 	e.forecast.metrics(out, now)
 	quantumLive(out, readJSON[liveStar](filepath.Join(e.recordings, "live", "qs.json")), now)
-	for _, path := range flareFiles(e.recordings) {
-		if f := readJSON[flare](path); f != nil && f.End.f+currentAfterEnd > now {
+	for _, f := range readFlares(flareFiles(e.recordings)) {
+		if f.End.f+currentAfterEnd > now {
 			f.metrics(out, math.Inf(1))
 		}
 	}

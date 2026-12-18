@@ -3,6 +3,7 @@ package metrics
 import (
 	"fmt"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -69,4 +70,50 @@ func TestTheLiveStar(t *testing.T) {
 	if got := out.samples(); len(got) != 1 || got[0] != "hades_qs_live 0" {
 		t.Errorf("a stale file serves %q", got)
 	}
+}
+
+func flareWithLog(t *testing.T, log, last string) *flare {
+	t.Helper()
+	return decode[flare](t, `{"flare": "20261218-11", "updated": 1797600000000, "end": 1797600000, "first": 1797513600,
+		"log": [`+log+`], "last": {"log": [`+last+`]}}`)
+}
+
+func logEntryAt(kind string, at int, player string, object int) string {
+	return fmt.Sprintf(`{"type": %q, "time": %d, "player": %s, "object": %d, "data": 10, "position": [260, 0]}`, kind, at-gameEpoch, player, object)
+}
+
+func TestOnlyTheFlareUpsOwnEntriesCount(t *testing.T) {
+	// The star's log reaches back past earlier flare-ups: a base, credits and a rush from then are not this one's.
+	f := flareWithLog(t, logEntryAt("QS_CerbBaseDestroyed", 1797000000, alice, 12)+","+
+		logEntryAt("QS_FirePlanetShipmentLoaded", 1797100000, alice, 486202)+","+
+		logEntryAt("QS_FlareupRushed", 1797200000, bob, 8)+","+
+		logEntryAt("QS_FlareupRushed", 1797400000, bob, 1)+","+
+		logEntryAt("QS_CerbBaseDestroyed", 1797520000, alice, 23), "")
+	f.Since = 1797300000
+	s := serve(t, func(out *exposition) { f.metrics(out, math.Inf(1)) })
+	s.has(`hades_qs_bases_destroyed_total{flare="20261218-11",player="Alice",player_id="1"} 1`,
+		`hades_qs_rush_hours_total{flare="20261218-11",player="Bob",player_id="2"} 1`)
+	s.lacks("hades_qs_fire_credits")
+	if moments := f.moments(); moments[0] < f.start() {
+		t.Errorf("a point at %v, before the flare-up began", moments[0])
+	}
+}
+
+func TestTheLastReadOfTheLogIsWhole(t *testing.T) {
+	// Read again after a reload, the game gives entries a second later; the last read holds each once, and two boosts
+	// of alike artifacts in one second are two.
+	boost := func(at int) string { return logEntryAt("QS_IcePlanetArtifactBoosted", at, alice, 3) }
+	merged := strings.Join([]string{boost(1797500000), boost(1797520000), boost(1797520001), boost(1797530000), boost(1797530001)}, ",")
+	last := strings.Join([]string{boost(1797500000), boost(1797520001), boost(1797530001), boost(1797530002)}, ",")
+	serve(t, func(out *exposition) { flareWithLog(t, merged, last).metrics(out, math.Inf(1)) }).has(
+		`hades_qs_ice_boosts_total{flare="20261218-11",player="Alice",player_id="1"} 3`)
+}
+
+func TestAMergedLogCountsARereadEntryOnce(t *testing.T) {
+	// The last read falls short of the start, so the merged log counts, an entry read again a second later once.
+	boost := func(at int) string { return logEntryAt("QS_IcePlanetArtifactBoosted", at, alice, 3) }
+	merged := strings.Join([]string{boost(1797520000), boost(1797520001), boost(1797525000)}, ",")
+	last := strings.Join([]string{boost(1797520001), boost(1797525000)}, ",")
+	serve(t, func(out *exposition) { flareWithLog(t, merged, last).metrics(out, math.Inf(1)) }).has(
+		`hades_qs_ice_boosts_total{flare="20261218-11",player="Alice",player_id="1"} 2`)
 }
