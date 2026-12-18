@@ -426,7 +426,7 @@ def build():
     d.row("Home star, live")
     d.html("Home star viewer", VIEWER, 0, 24, 18,
            description="The home star viewer (viewer.argus.localhost): the star as the pilot sees it, "
-                       "live while it is in the star, otherwise as last seen. It needs that server running on this Mac.")
+                       "live while it is in the star, otherwise as last seen. It needs that server running on this computer.")
     d.next_line(18)
 
     d.row("Alerts")

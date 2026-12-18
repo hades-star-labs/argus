@@ -24,7 +24,7 @@ namespace {
 
 constexpr int Tps = test::TicksPerSecond;
 const utc::Time DryRunLogout = *utc::ParseIso("2026-11-15T20:23:17Z");
-// 18:00 NZ on 16 November 2026, when the Mac is back on power.
+// 18:00 NZ on 16 November 2026, when the computer is back on power.
 const utc::Time FirstLogin = *utc::ParseIso("2026-11-16T05:00:00Z");
 constexpr double BeforeStart = 10;
 constexpr double StayAfterStart = 30;

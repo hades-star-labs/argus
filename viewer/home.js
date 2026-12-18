@@ -26,7 +26,7 @@ const SCANNABLE = 1;
 // opacity (ClientSector.RefreshFillColor; ClientSector.MaxOpacity 0.75 is taken as the setting).
 const SCANNABLE_OUTLINE = "rgba(89, 89, 89, 0.75)";
 // The canvas scale of the game's UI at the default interface scale: Screen.width / 1920 * 0.4
-// (ClientSettingsManager.RefreshUIScale, the Mac build's). The viewer keeps it at least UI_SCALE_LEAST, the scale on a
+// (ClientSettingsManager.RefreshUIScale, the macOS build's). The viewer keeps it at least UI_SCALE_LEAST, the scale on a
 // window about 1,440 pixels wide, so the HUD stays readable on a narrow page, while the profile and the currency column
 // (HUD_WIDTH units side by side) still fit.
 const UI_SCALE_PER_WIDTH = 0.4 / 1920;

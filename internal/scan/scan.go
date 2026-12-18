@@ -14,7 +14,7 @@ import (
 )
 
 // allowed are names that are also the project's own words: the home account, the game's faction, the computer.
-var allowed = []string{"Argus", "Cerberus", "Mac"}
+var allowed = []string{"Argus", "Cerberus"}
 
 // secrets are the shapes of Google API keys, GitHub tokens and private keys.
 var secrets = regexp.MustCompile(`AIza[0-9A-Za-z_\-]{35}|gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{50,}|-----BEGIN [A-Z ]*PRIVATE KEY-----`)

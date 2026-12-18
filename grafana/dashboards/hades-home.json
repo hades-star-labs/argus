@@ -1872,7 +1872,7 @@
     {
       "type": "text",
       "title": "Home star viewer",
-      "description": "The home star viewer (viewer.argus.localhost): the star as the pilot sees it, live while it is in the star, otherwise as last seen. It needs that server running on this Mac.",
+      "description": "The home star viewer (viewer.argus.localhost): the star as the pilot sees it, live while it is in the star, otherwise as last seen. It needs that server running on this computer.",
       "transparent": false,
       "options": {
         "mode": "html",

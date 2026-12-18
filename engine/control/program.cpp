@@ -203,7 +203,7 @@ void Leave(game::Object *app) {
     ShutDown(app);
 }
 
-// By the wall clock: a monotonic clock stops while the Mac sleeps, which would put a wait's end off by the time
+// By the wall clock: a monotonic clock stops while the computer sleeps, which would put a wait's end off by the time
 // asleep. Forever when `time` is nullopt.
 std::atomic<bool> drones{true};
 std::atomic<bool> miningOn{true};
