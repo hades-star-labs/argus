@@ -142,6 +142,9 @@ type flare struct {
 		ToCerberus num `json:"toCerberus"`
 		ToBases    num `json:"toBases"`
 		Received   num `json:"received"`
+		Mined      num `json:"hydrogenMined"`
+		Uploaded   num `json:"hydrogenUploaded"`
+		Delivered  num `json:"hydrogenDelivered"`
 	} `json:"damage"`
 	Last  star `json:"last"`
 	Since float64
@@ -368,6 +371,18 @@ func (f *flare) metrics(out *exposition, upto float64) {
 			out.gauge("hades_qs_damage_total", "Hit points dealt to Cerberus ships and bases, and taken from Cerberus, while the watch counted",
 				each.value, flareLabels(append([]string{"kind", each.kind}, who.labels()...)...)...)
 		}
+		for _, each := range []struct {
+			kind  string
+			value num
+		}{{"mined", dealt.Mined}, {"uploaded", dealt.Uploaded}, {"delivered", dealt.Delivered}} {
+			// Absent from recordings made before the watch counted hydrogen.
+			out.gauge("hades_qs_hydrogen_total", "Hydrogen the player's Miners took from hydrogen fields, uploaded by module, and delivered to a planet, while the watch counted",
+				each.value, flareLabels(append([]string{"kind", each.kind}, who.labels()...)...)...)
+		}
+	}
+	for _, p := range f.Last.Players {
+		out.gauge("hades_qs_player_in_star", "1 for each player in the star's player list at the flare-up's last read",
+			integer(1), flareLabels(p.labels()...)...)
 	}
 	for _, b := range f.Last.Bases {
 		if b.VulnerableTo != nil {

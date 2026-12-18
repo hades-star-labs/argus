@@ -1286,7 +1286,7 @@
     {
       "type": "table",
       "title": "Leaderboard",
-      "description": "Cerberus ships destroyed, credited to the player who hit each last. Bases: the player's own base. Transports, Miners and Battleships destroyed (not drones). Ships jumped in; again: after a loss. A dash: not recorded.",
+      "description": "Cerberus ships destroyed, credited to the player who hit each last. Transports, Miners and Battleships destroyed (not drones). Ships jumped in; again: after a loss. A dash: none, or not recorded.",
       "targets": [
         {
           "refId": "A",
@@ -1390,8 +1390,8 @@
             "type": "prometheus",
             "uid": "hades-vm"
           },
-          "expr": "sum by (player) (last_over_time(hades_qs_jump_hydrogen_total{filled=\"\", flare=\"$flare\"}[1y] @ now()))",
-          "legendFormat": "Hydrogen",
+          "expr": "sum by (player) (last_over_time(hades_qs_ice_boosts_total{filled=\"\", flare=\"$flare\"}[1y] @ now()))",
+          "legendFormat": "Ice boosts",
           "instant": true,
           "range": false,
           "format": "table"
@@ -1414,8 +1414,8 @@
             "type": "prometheus",
             "uid": "hades-vm"
           },
-          "expr": "sum by (player) (last_over_time(hades_qs_ice_boosts_total{filled=\"\", flare=\"$flare\"}[1y] @ now()))",
-          "legendFormat": "Ice boosts",
+          "expr": "sum by (player) (last_over_time(hades_qs_jump_hydrogen_total{filled=\"\", flare=\"$flare\"}[1y] @ now()))",
+          "legendFormat": "Hydrogen to jump",
           "instant": true,
           "range": false,
           "format": "table"
@@ -1426,8 +1426,44 @@
             "type": "prometheus",
             "uid": "hades-vm"
           },
+          "expr": "sum by (player) (last_over_time(hades_qs_hydrogen_total{filled=\"\", flare=\"$flare\", kind=\"mined\"}[1y] @ now()))",
+          "legendFormat": "Hydrogen mined",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "M",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hades-vm"
+          },
+          "expr": "sum by (player) (last_over_time(hades_qs_hydrogen_total{filled=\"\", flare=\"$flare\", kind=\"uploaded\"}[1y] @ now()))",
+          "legendFormat": "Hydrogen uploaded",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "N",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hades-vm"
+          },
           "expr": "sum by (player) (last_over_time(hades_qs_rush_hours_total{filled=\"\", flare=\"$flare\"}[1y] @ now()))",
           "legendFormat": "Hours rushed",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "O",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hades-vm"
+          },
+          "expr": "sum by (player) (last_over_time(hades_qs_player_in_star{filled=\"\", flare=\"$flare\"}[1y] @ now()))",
+          "legendFormat": "In the star",
           "instant": true,
           "range": false,
           "format": "table"
@@ -1442,7 +1478,10 @@
           "id": "organize",
           "options": {
             "excludeByName": {
-              "Time": true
+              "Time": true,
+              "Value #B": true,
+              "Value #H": true,
+              "Value #O": true
             },
             "renameByName": {
               "Value #A": "Kills",
@@ -1453,10 +1492,13 @@
               "Value #F": "Ships lost",
               "Value #G": "Jumps",
               "Value #H": "Jumps again",
-              "Value #I": "Hydrogen",
+              "Value #I": "Ice boosts",
               "Value #J": "Credits",
-              "Value #K": "Ice boosts",
-              "Value #L": "Hours rushed",
+              "Value #K": "Hydrogen to jump",
+              "Value #L": "Hydrogen mined",
+              "Value #M": "Hydrogen uploaded",
+              "Value #N": "Hours rushed",
+              "Value #O": "In the star",
               "player": "Player",
               "flare": "Flare-up",
               "base": "Base"
@@ -1468,7 +1510,7 @@
           "options": {
             "sort": [
               {
-                "field": "Kills",
+                "field": "Ice boosts",
                 "desc": true
               }
             ]
@@ -1538,7 +1580,31 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Hydrogen"
+              "options": "Hydrogen to jump"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "-"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hydrogen mined"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "-"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hydrogen uploaded"
             },
             "properties": [
               {
@@ -1573,7 +1639,7 @@
         "x": 0,
         "y": 17,
         "w": 24,
-        "h": 14
+        "h": 22
       },
       "datasource": {
         "type": "prometheus",
@@ -1587,7 +1653,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 39,
         "w": 24,
         "h": 1
       },
@@ -1745,7 +1811,7 @@
       "id": 23,
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 40,
         "w": 12,
         "h": 14
       },
@@ -1906,7 +1972,7 @@
       "id": 24,
       "gridPos": {
         "x": 12,
-        "y": 32,
+        "y": 40,
         "w": 12,
         "h": 14
       },
@@ -1973,7 +2039,7 @@
       "id": 25,
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 54,
         "w": 12,
         "h": 9
       },
@@ -2040,7 +2106,7 @@
       "id": 26,
       "gridPos": {
         "x": 12,
-        "y": 46,
+        "y": 54,
         "w": 12,
         "h": 9
       },
@@ -2056,7 +2122,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 55,
+        "y": 63,
         "w": 24,
         "h": 1
       },
@@ -2226,7 +2292,7 @@
       "id": 28,
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 64,
         "w": 12,
         "h": 9
       },
@@ -2359,7 +2425,7 @@
       "id": 29,
       "gridPos": {
         "x": 12,
-        "y": 56,
+        "y": 64,
         "w": 12,
         "h": 9
       },
@@ -2453,7 +2519,7 @@
       "id": 30,
       "gridPos": {
         "x": 0,
-        "y": 65,
+        "y": 73,
         "w": 12,
         "h": 8
       },
@@ -2547,7 +2613,7 @@
       "id": 31,
       "gridPos": {
         "x": 12,
-        "y": 65,
+        "y": 73,
         "w": 12,
         "h": 8
       },
@@ -2563,7 +2629,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 73,
+        "y": 81,
         "w": 24,
         "h": 1
       },
@@ -2693,7 +2759,7 @@
       "id": 33,
       "gridPos": {
         "x": 0,
-        "y": 74,
+        "y": 82,
         "w": 8,
         "h": 13
       },
@@ -2846,7 +2912,7 @@
       "id": 34,
       "gridPos": {
         "x": 8,
-        "y": 74,
+        "y": 82,
         "w": 8,
         "h": 13
       },
@@ -2974,7 +3040,7 @@
       "id": 35,
       "gridPos": {
         "x": 16,
-        "y": 74,
+        "y": 82,
         "w": 8,
         "h": 13
       },
@@ -2990,7 +3056,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 87,
+        "y": 95,
         "w": 24,
         "h": 1
       },
@@ -3054,7 +3120,7 @@
       "id": 37,
       "gridPos": {
         "x": 0,
-        "y": 88,
+        "y": 96,
         "w": 24,
         "h": 8
       },

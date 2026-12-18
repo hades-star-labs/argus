@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Quantum Star hydrogen mined and uploaded per player, in the leaderboard and the player view.
+- The Quantum Star leaderboard lists every player in the star, those with nothing recorded included.
 - Project layout: Go control plane (`cmd/`, `internal/`), C++ engine (`engine/`), engine protocol, Grafana.
 - Make targets for building, testing, linting and vulnerability checks, all run in Docker.
 - Go dev tools pinned in their own module.
@@ -30,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude skills for the pilot, the service, metrics and publishing.
 
 ### Changed
+- Quantum Star leaderboard: taller, Ice boosts first in the sort, hydrogen columns together, Bases and Jumps again hidden.
 - Cache and generated data live inside the project, outside version control.
 
 ### Fixed

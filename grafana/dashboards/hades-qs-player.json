@@ -1710,13 +1710,37 @@
             "uid": "hades-vm"
           },
           "expr": "sum by (flare) (last_over_time(hades_qs_jump_hydrogen_total{filled=\"\", player=\"$player\"}[1y] @ now()))",
-          "legendFormat": "Hydrogen",
+          "legendFormat": "Hydrogen to jump",
           "instant": true,
           "range": false,
           "format": "table"
         },
         {
           "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hades-vm"
+          },
+          "expr": "sum by (flare) (last_over_time(hades_qs_hydrogen_total{filled=\"\", player=\"$player\", kind=\"mined\"}[1y] @ now()))",
+          "legendFormat": "Hydrogen mined",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hades-vm"
+          },
+          "expr": "sum by (flare) (last_over_time(hades_qs_hydrogen_total{filled=\"\", player=\"$player\", kind=\"uploaded\"}[1y] @ now()))",
+          "legendFormat": "Hydrogen uploaded",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "H",
           "datasource": {
             "type": "prometheus",
             "uid": "hades-vm"
@@ -1728,7 +1752,7 @@
           "format": "table"
         },
         {
-          "refId": "G",
+          "refId": "I",
           "datasource": {
             "type": "prometheus",
             "uid": "hades-vm"
@@ -1740,7 +1764,7 @@
           "format": "table"
         },
         {
-          "refId": "H",
+          "refId": "J",
           "datasource": {
             "type": "prometheus",
             "uid": "hades-vm"
@@ -1752,7 +1776,7 @@
           "format": "table"
         },
         {
-          "refId": "I",
+          "refId": "K",
           "datasource": {
             "type": "prometheus",
             "uid": "hades-vm"
@@ -1780,11 +1804,13 @@
               "Value #B": "Bases",
               "Value #C": "Ships lost",
               "Value #D": "Jumps",
-              "Value #E": "Hydrogen",
-              "Value #F": "Damage dealt",
-              "Value #G": "Damage taken",
-              "Value #H": "Credits",
-              "Value #I": "Ice boosts",
+              "Value #E": "Hydrogen to jump",
+              "Value #F": "Hydrogen mined",
+              "Value #G": "Hydrogen uploaded",
+              "Value #H": "Damage dealt",
+              "Value #I": "Damage taken",
+              "Value #J": "Credits",
+              "Value #K": "Ice boosts",
               "player": "Player",
               "flare": "Flare-up",
               "base": "Base"
@@ -1866,7 +1892,31 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Hydrogen"
+              "options": "Hydrogen to jump"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "-"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hydrogen mined"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "-"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hydrogen uploaded"
             },
             "properties": [
               {

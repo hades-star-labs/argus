@@ -77,7 +77,7 @@ def link(title, url, tooltip):
 
 
 class QuantumDashboard(dashboard.Dashboard):
-    def joined(self, title, columns, x, w, h=10, units=None, links=None, description="", sort=None, unknown=()):
+    def joined(self, title, columns, x, w, h=10, units=None, links=None, description="", sort=None, unknown=(), hidden=()):
         """One row per key (the player, unless the queries sum by something else): each column a query, joined. No
         value shows a dash: none, or not recorded."""
         targets = [{**self._target(expr, header, chr(65 + i), True), "format": "table"} for i, (header, expr) in enumerate(columns)]
@@ -90,7 +90,9 @@ class QuantumDashboard(dashboard.Dashboard):
         overrides += [{"matcher": {"id": "byName", "options": field}, "properties": [{"id": "noValue", "value": "-"}]} for field in unknown]
         self._add({"type": "table", "title": title, "description": description, "targets": targets,
                    "transformations": [{"id": "merge", "options": {}},
-                                       {"id": "organize", "options": {"excludeByName": {"Time": True}, "renameByName": rename}},
+                                       {"id": "organize", "options": {"excludeByName": {"Time": True, **{
+                                           f"Value #{chr(65 + i)}": True for i, (header, _) in enumerate(columns) if header in hidden}},
+                                           "renameByName": rename}},
                                        {"id": "sortBy", "options": {"sort": [{"field": sort or columns[0][0], "desc": True}]}}],
                    "fieldConfig": {"defaults": {"unit": "locale", "decimals": 0, "noValue": "-"}, "overrides": overrides},
                    "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}}, x, w, h)
@@ -140,12 +142,18 @@ LEADERBOARD = [
     ("Ships lost", "hades_qs_losses_total", ""),
     ("Jumps", "hades_qs_jumps_total", 'kind="jump"'),
     ("Jumps again", "hades_qs_jumps_total", 'kind="refresh"'),
-    ("Hydrogen", "hades_qs_jump_hydrogen_total", ""),
-    ("Credits", "hades_qs_fire_credits", ""),
     ("Ice boosts", "hades_qs_ice_boosts_total", ""),
+    ("Credits", "hades_qs_fire_credits", ""),
+    ("Hydrogen to jump", "hades_qs_jump_hydrogen_total", ""),
+    ("Hydrogen mined", "hades_qs_hydrogen_total", 'kind="mined"'),
+    ("Hydrogen uploaded", "hades_qs_hydrogen_total", 'kind="uploaded"'),
     ("Hours rushed", "hades_qs_rush_hours_total", ""),
+    # Gives a row to every player in the star, those who did nothing counted included.
+    ("In the star", "hades_qs_player_in_star", ""),
 ]
-DAMAGE_COLUMNS = ("Damage dealt", "Damage to bases", "Damage taken", "Hydrogen", "Credits")
+LEADERBOARD_HIDDEN = ("Bases", "Jumps again", "In the star")
+DAMAGE_COLUMNS = ("Damage dealt", "Damage to bases", "Damage taken", "Hydrogen to jump", "Hydrogen mined",
+                  "Hydrogen uploaded", "Credits")
 
 
 def corporation():
@@ -194,10 +202,10 @@ def corporation():
     d.next_line(3)
 
     d.row("Leaderboard")
-    d.joined("Leaderboard", [(header, total(metric, where)) for header, metric, where in LEADERBOARD], 0, 24, h=14,
-             links={"Player": ("Open this player", PLAYER_LINK)}, unknown=DAMAGE_COLUMNS,
-             description=f"{KILLS} Bases: the player's own base. {LOSSES} {JUMPS} A dash: not recorded.")
-    d.next_line(14)
+    d.joined("Leaderboard", [(header, total(metric, where)) for header, metric, where in LEADERBOARD], 0, 24, h=22,
+             links={"Player": ("Open this player", PLAYER_LINK)}, unknown=DAMAGE_COLUMNS, sort="Ice boosts",
+             hidden=LEADERBOARD_HIDDEN, description=f"{KILLS} {LOSSES} {JUMPS} A dash: none, or not recorded.")
+    d.next_line(22)
 
     d.row("Ships")
     d.stacked("Ships jumped", total("hades_qs_jumps_total", by="player, ship"), 0, 12, h=14, description=JUMPS)
@@ -323,7 +331,9 @@ def player():
         ("Bases", every("hades_qs_bases_destroyed_total")),
         ("Ships lost", every("hades_qs_losses_total")),
         ("Jumps", every("hades_qs_jumps_total")),
-        ("Hydrogen", every("hades_qs_jump_hydrogen_total")),
+        ("Hydrogen to jump", every("hades_qs_jump_hydrogen_total")),
+        ("Hydrogen mined", every("hades_qs_hydrogen_total", 'kind="mined"')),
+        ("Hydrogen uploaded", every("hades_qs_hydrogen_total", 'kind="uploaded"')),
         ("Damage dealt", every("hades_qs_damage_total", 'kind="toCerberus"')),
         ("Damage taken", every("hades_qs_damage_total", 'kind="received"')),
         ("Credits", every("hades_qs_fire_credits")),

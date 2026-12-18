@@ -117,3 +117,22 @@ func TestAMergedLogCountsARereadEntryOnce(t *testing.T) {
 	serve(t, func(out *exposition) { flareWithLog(t, merged, last).metrics(out, math.Inf(1)) }).has(
 		`hades_qs_ice_boosts_total{flare="20261218-11",player="Alice",player_id="1"} 2`)
 }
+
+func TestHydrogenIsTotalledPerPlayerWhenTheRecordingHasIt(t *testing.T) {
+	f := decode[flare](t, `{"flare": "20261218-11", "updated": 1797600000000, "end": 1797600000, "first": 1797513600,
+		"players": [], "damage": {"1": {"toCerberus": 10, "hydrogenMined": 5200, "hydrogenUploaded": 4100, "hydrogenDelivered": 0},
+		"2": {"toCerberus": 7}}}`)
+	s := serve(t, func(out *exposition) { f.metrics(out, math.Inf(1)) })
+	s.has(`hades_qs_hydrogen_total{flare="20261218-11",kind="mined",player="player 1",player_id="1"} 5200`,
+		`hades_qs_hydrogen_total{flare="20261218-11",kind="uploaded",player="player 1",player_id="1"} 4100`,
+		`hades_qs_hydrogen_total{flare="20261218-11",kind="delivered",player="player 1",player_id="1"} 0`)
+	// An older recording, without hydrogen, has none rather than 0.
+	s.lacks(`hades_qs_hydrogen_total{flare="20261218-11",kind="mined",player="player 2",player_id="2"}`)
+}
+
+func TestEveryPlayerInTheStarIsListed(t *testing.T) {
+	f := decode[flare](t, `{"flare": "20261218-11", "updated": 1797600000000, "end": 1797600000, "first": 1797513600,
+		"last": {"players": [`+alice+`]}}`)
+	serve(t, func(out *exposition) { f.metrics(out, math.Inf(1)) }).has(
+		`hades_qs_player_in_star{flare="20261218-11",player="Alice",player_id="1"} 1`)
+}
