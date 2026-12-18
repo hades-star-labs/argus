@@ -384,8 +384,9 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
     }
     std::ofstream(state + "/service.running") << utc::UnixSeconds(utc::Now()) << '\n';
     StartHttp(apiPort, viewPort, viewerFolder, outFolder);
-    log::Line("the service is up: API on port " + std::to_string(apiPort) + ", viewer on port " +
-              std::to_string(viewPort) + (dryRun ? ", dry run" : "") + (idleAsked ? ", idle" : ""));
+    log::Line("the service is up: API on port " + std::to_string(apiPort) +
+              (viewerFolder.empty() ? "" : ", viewer on port " + std::to_string(viewPort)) +
+              (dryRun ? ", dry run" : "") + (idleAsked ? ", idle" : ""));
     bool stayIdle = idleAsked;
     if (!stayIdle && !fs::exists(state + "/login.info")) {
         log::Line(state + "/login.info is missing: link an account first; staying idle");
