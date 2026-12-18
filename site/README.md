@@ -37,6 +37,12 @@ Derived from the game and never committed.
 | `il2cpp/` | Il2CppDumper's output: names and signatures only |
 | `maps/` | the harness's `export` mode: one map a line per Red and Dark Red Star level |
 
+`make wiki-extract UNITY=<Unity data folder> [EXTRACT=<out>]` runs the exports in the UnityPy image into
+`.cache/site-extract`, never over `data/site`: tables, sprites and their web copies, fonts, the splash image and the
+models. Run on the decoded 6.600.1 data it gives `data/site`'s files byte for byte, except `modules.txt` (the wiki's
+comes from the macOS build, below) and the models' `textures/` and `render.json` (`export_render.py`, which needs the
+IL2CPP metadata). Copy into `data/site` by hand what a new build should change.
+
 The wiki describes the game at 6.600.1, the last build with .NET assemblies: the tables are that build's and the art is
 from the Android 6.600.0 build. A build that is NativeAOT has neither IL2CPP metadata nor Mono assemblies, so
 `export_render.py` and Il2CppDumper do not work on it.

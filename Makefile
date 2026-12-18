@@ -11,7 +11,7 @@ GO_RUN      := $(GO_DOCKER) $(GO_IMAGE)
 # Dev tools are pinned in their own module (tools/go/go.mod), so the app's go.mod never depends on them.
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
-.PHONY: help candidates sim-harness sim-bundle go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
+.PHONY: help wiki-extract candidates sim-harness sim-bundle go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
         pilot-fastforward pilot-names pilot-keycheck keyscan scan harness-image game-data harness-build harness lab lab-tool capture-build capture capture-test capture-record replay simulator viewer-art wiki-build wiki-parity wiki-scan wiki-up wiki-down lint-cpp format-cpp \
         service-image service-up service-down service-update service-logs service catch-up metrics-up metrics-down dashboards-test \
         dashboards proxy-up proxy-trust status trial-up trial-down phone-pair game-pull game-import game-extract game-index game-files
@@ -164,6 +164,23 @@ wiki-parity:
 # The built wiki, archives included, holds neither the startup key nor the IV.
 wiki-scan:
 	$(PILOT_RUN) -v $(WIKI):/scan:ro $(USERLAND) /out/argus-pilot keyscan $(PILOT_ARGS) --path /scan
+
+# The wiki's art, fonts, tables and models exported from a build's Unity data (UNITY: the folder UnityPy loads, such as
+# a decoded base APK's assets/bin/Data) into EXTRACT, never over data/site: the wiki's inputs change only by hand, as
+# site/README.md says which build each comes from.
+UNITYPY_IMAGE := argus/unitypy:local
+EXTRACT       ?= $(CACHE)/site-extract
+UNITYPY_RUN    = docker run --rm --network none -u $(ARGUS_USER) -e HOME=/tmp -v $(CURDIR)/site/scripts:/scripts:ro
+wiki-extract:
+	@test -n "$(UNITY)" || { echo "usage: make wiki-extract UNITY=<Unity data folder> [EXTRACT=<out>]"; exit 1; }
+	docker build -q -t $(UNITYPY_IMAGE) -f site/docker/Dockerfile.unitypy site/docker >/dev/null
+	mkdir -p $(EXTRACT)/textassets $(EXTRACT)/sprites $(EXTRACT)/sprites-web $(EXTRACT)/fonts $(EXTRACT)/models
+	for step in textassets:export_textassets.py sprites:export_all_sprites.py fonts:export_fonts.py models:export_models.py; do \
+	  $(UNITYPY_RUN) -v $(abspath $(UNITY)):/data:ro -v $(EXTRACT)/$${step%%:*}:/o $(UNITYPY_IMAGE) \
+	    python -I /scripts/$${step#*:} /data /o || exit 1; done
+	$(UNITYPY_RUN) -v $(EXTRACT):/x $(UNITYPY_IMAGE) python -I /scripts/web_sprites.py /x/sprites /x/sprites-web 480
+	$(UNITYPY_RUN) -v $(EXTRACT):/x $(UNITYPY_IMAGE) python -I -c 'from PIL import Image; \
+	  Image.open("/x/sprites/dark_nebula_splash.png").convert("RGB").save("/x/dark_nebula_splash.jpg", quality=82, optimize=True, progressive=True)'
 
 wiki-up:
 	@test -f $(WIKI)/index.html || { echo "no wiki yet: make wiki-build"; exit 1; }

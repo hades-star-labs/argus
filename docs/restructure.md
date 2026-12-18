@@ -38,7 +38,7 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
    `ports_check.py`) describe the retired C# watcher and are to be rewritten for the pilot; the phone DNS relay moves
    with the phone capture. The one-off measurements, model checks and pre-watch flare-up conversions stay in the old
    tree, archived whole. The site is **done**: the same pages as the old tree's generator, served by its own
-   container behind Caddy at `wiki.<domain>`. Its extraction steps still need `make` targets.
+   container behind Caddy at `wiki.<domain>`. Its extraction is `make wiki-extract`.
 6. Archive to `~/hades-archive` (its README): **done** for the IL2CPP layer, tools and stage, the C# bridge, the
    earlier archive and the loose top-level files. Code is copied, so the old tree still runs; it is archived whole
    after the service switch.
