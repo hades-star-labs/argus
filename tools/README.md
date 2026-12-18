@@ -6,6 +6,7 @@ Helpers that are not part of the service.
 |---|---|
 | `go/` | the pinned Go development tools (`make lint`, `make vuln`) |
 | `lab/` | analysis on the harness, run with `make lab-tool TOOL=<name> ARGS='...'` |
+| `candidates/` | pictures of a scan dry run's candidate finishes and a page to pick one (`make candidates SESSION=...`) |
 | `sim-bundle/` | the wiki and the simulator in one zip for a private PHP host (`make sim-bundle`), and a probe for such a host |
 
 ## The lab's tools

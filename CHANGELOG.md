@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `make candidates`: pictures of a scan dry run's candidate finishes, taken in a headless browser container.
 - `make sim-bundle`: the wiki and the simulator in one zip for a private PHP host, with a probe for the host.
 - Quantum Star hydrogen mined and uploaded per player, in the leaderboard and the player view.
 - The Quantum Star leaderboard lists every player in the star, those with nothing recorded included.

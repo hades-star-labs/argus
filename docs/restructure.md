@@ -34,7 +34,10 @@ into the containers, so nothing depends on the host's OS layout. Recordings and 
 4. The game-file pipeline: **done** (`pipeline/README.md`). For 66253 the library and name index come out identical
    to the staged files. Pulling from a phone is not yet tried on a device.
 5. Harness and capture: **done**, with byte-identical replays. The simulator's bundle for a PHP host is
-   `make sim-bundle`. Still to move: the port checks and one-off measurements. The site is **done**: the same pages as the old tree's generator, served by its own
+   `make sim-bundle`, and the scan candidates' pictures `make candidates`. The port inventories (`PORTS.md`,
+   `ports_check.py`) describe the retired C# watcher and are to be rewritten for the pilot; the phone DNS relay moves
+   with the phone capture. The one-off measurements, model checks and pre-watch flare-up conversions stay in the old
+   tree, archived whole. The site is **done**: the same pages as the old tree's generator, served by its own
    container behind Caddy at `wiki.<domain>`. Its extraction steps still need `make` targets.
 6. Archive to `~/hades-archive` (its README): **done** for the IL2CPP layer, tools and stage, the C# bridge, the
    earlier archive and the loose top-level files. Code is copied, so the old tree still runs; it is archived whole

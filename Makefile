@@ -11,7 +11,7 @@ GO_RUN      := $(GO_DOCKER) $(GO_IMAGE)
 # Dev tools are pinned in their own module (tools/go/go.mod), so the app's go.mod never depends on them.
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
-.PHONY: help sim-harness sim-bundle go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
+.PHONY: help candidates sim-harness sim-bundle go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
         pilot-fastforward pilot-names pilot-keycheck keyscan scan harness-image game-data harness-build harness lab lab-tool capture-build capture capture-test capture-record replay simulator viewer-art wiki-build wiki-parity wiki-scan wiki-up wiki-down lint-cpp format-cpp \
         service-image service-up service-down service-update service-logs service catch-up metrics-up metrics-down dashboards-test \
         dashboards proxy-up proxy-trust status trial-up trial-down phone-pair game-pull game-import game-extract game-index game-files
@@ -254,6 +254,17 @@ simulator:
 	mkdir -p $(LAB)/sim
 	$(VIEWER_RUN) --name argus-simulator -p 127.0.0.1:$(SIM_PORT):7100 -v $(DOTNET_OUT):/build:ro -v $(GAME_DATA):/data:ro -v $(LAB)/sim:/lab -v $(CAPTURES):/captures $(HARNESS_IMAGE) \
 	  python3 -I /src/capture/replay/sim_serve.py --host 0.0.0.0 --lab /lab --captures /captures --harness /build/harness/Harness --data /data
+
+# Pictures of a scan dry run's candidate finishes and a page to pick one (tools/candidates): SESSION names a folder of
+# $(RECORDINGS)/candidates, or CANDIDATES a folder elsewhere. The pictures and page are written into that folder.
+CANDIDATES_IMAGE := argus/candidates:local
+candidates:
+	@test -n "$(CANDIDATES)$(SESSION)" || { echo "usage: make candidates SESSION=<folder of $(RECORDINGS)/candidates> [ARGS=...]"; exit 1; }
+	@test -f $(CACHE)/viewer-art/art.json || { echo "no viewer art: make viewer-art first"; exit 1; }
+	docker build -q -t $(CANDIDATES_IMAGE) docker/candidates >/dev/null
+	docker run --rm --init --network none --shm-size 512m --tmpfs /tmp -u $(ARGUS_USER) -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+	  -v $(CURDIR):/src:ro -v $(CACHE)/viewer-art:/art:ro -v $(or $(CANDIDATES),$(RECORDINGS)/candidates/$(SESSION)):/folder \
+	  $(CANDIDATES_IMAGE) python3 -I /src/tools/candidates/candidates.py /folder $(ARGS)
 
 # The wiki and the simulator in one zip for a private PHP host (tools/sim-bundle/README.md): build/hades-sim.zip. The
 # harness is published self-contained for linux-x64, so this step fetches the .NET runtime pack and has the network.
