@@ -1,7 +1,10 @@
 // Command argus-service is the service's container: it runs the pilot, serves the metrics, and keeps VictoriaMetrics'
 // history filled in.
 //
-//	argus-service run -- <pilot> <arguments>          until the pilot ends, with its exit code
+//	argus-service run [-viewer <folder>] -- <pilot> <arguments>
+//	                                                  until the pilot ends, with its exit code; with -viewer, serves
+//	                                                  the home star viewer on :7200, its buttons going to the
+//	                                                  pilot's API on :7300
 //	argus-service catch-up [-since <yyyy-mm-dd>] -- <pilot> fastforward <arguments>
 //	                                                  records what is missing of the star's times away, then backfills
 //
@@ -17,6 +20,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -27,10 +32,13 @@ import (
 
 	"github.com/hades-star-labs/argus/internal/metrics"
 	"github.com/hades-star-labs/argus/internal/pilot"
+	"github.com/hades-star-labs/argus/internal/viewer"
 )
 
 const (
 	metricsAddress = ":9470"
+	viewerAddress  = ":7200"
+	pilotAPI       = "http://127.0.0.1:7300"
 	backfillEvery  = 10 * time.Minute
 )
 
@@ -54,9 +62,17 @@ func run(args []string) (int, error) {
 	recordings, vm := cmp.Or(os.Getenv("ARGUS_METRICS_FROM"), "/captures"), os.Getenv("ARGUS_VM")
 	switch args[0] {
 	case "run":
+		flags := flag.NewFlagSet("run", flag.ContinueOnError)
+		folder := flags.String("viewer", "", "the home star viewer's folder; none serves no viewer")
+		if err := flags.Parse(own); err != nil {
+			return 2, err
+		}
 		// The game's ticks are timed: the metrics leave it the other cores.
 		runtime.GOMAXPROCS(1)
 		go serveMetrics(recordings)
+		if *folder != "" {
+			go serveViewer(*folder, recordings)
+		}
 		if vm != "" {
 			go metrics.NewBackfill(recordings).Every(context.Background(), func() metrics.Store { return store(vm) }, backfillEvery)
 		}
@@ -80,6 +96,14 @@ func serveMetrics(recordings string) {
 	mux.Handle("GET /metrics", metrics.NewExporter(recordings, nil))
 	server := http.Server{Addr: metricsAddress, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("no metrics: %v", server.ListenAndServe())
+}
+
+// serveViewer serves the home star viewer for good. The pilot goes on without it if it fails.
+func serveViewer(folder, out string) {
+	api, _ := url.Parse(pilotAPI)
+	handler := viewer.Handler{Folder: folder, Out: out, Force: httputil.NewSingleHostReverseProxy(api)}
+	server := http.Server{Addr: viewerAddress, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+	log.Printf("no viewer: %v", server.ListenAndServe())
 }
 
 func store(vm string) metrics.Store {

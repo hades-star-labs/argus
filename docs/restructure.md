@@ -71,6 +71,8 @@ to Go where possible. From the current sources (17.7k lines in `watcher/`):
 - **The seam:** the pilot runs as a child of the Go service and is to be driven over a local socket (JSON lines):
   visit, scan, watch QS, stop, status, and events back (progress, views, results). The pilot stays single-purpose
   and the thread model stays inside it. The view JSON is produced by the pilot and written by Go.
+- **Done:** serving the viewer (`internal/viewer`), its files identical to the pilot's; the pilot answers its
+  buttons through its API.
 - **Order:** after the move (phase 3) and proven identical; one piece at a time behind the same API, the C++
   version kept until its Go replacement passes the same tests. Python tools (pipeline, site generator,
   analyses) are candidates for Go later, case by case; the site generator (build_site.py, 4.5k lines) last, if ever.

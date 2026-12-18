@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude skills for the pilot, the service, metrics and publishing.
 
 ### Changed
+- The home star viewer is served by the Go service; the pilot still answers its buttons.
 - The pilot's runtime layer is split into files by concern.
 - The pilot's modules follow their layers with no exception: the Miner's readers are with the star's.
 - Quantum Star dashboards: "Damage dealt" is now "Damage to Cerberus", and the flare-up's damage chart shows damage to bases.
