@@ -132,6 +132,14 @@ TEST_CASE("RequestsSurviveARestartAndADamagedFileGivesTheDefaults") {
     fs::remove_all(folder);
 }
 
+TEST_CASE("ADryRunsCandidateCountIsKeptAndLeftOutWhenNotGiven") {
+    service::ScanSettings scan;
+    scan.Hex = 28;
+    CHECK_FALSE(service::ToJson(scan).contains("candidates"));
+    scan.Candidates = 30;
+    CHECK(service::ScanSettingsFrom(service::ToJson(scan)).Candidates == 30);
+}
+
 // The C# service's own file reads as it wrote it, and is written back the same, byte for byte.
 TEST_CASE("TheCSharpServicesFileCarriesOver") {
     const std::string written = R"({

@@ -69,6 +69,7 @@ Json ToJson(const ScanSettings &s) {
     json["mining"] = s.Mining;
     json["dryRun"] = s.DryRun;
     if (s.Alongside) json["alongside"] = *s.Alongside;
+    if (s.Candidates) json["candidates"] = s.Candidates;
     return json;
 }
 
@@ -114,6 +115,8 @@ ScanSettings ScanSettingsFrom(const Json &json) {
             s.DryRun = ReadBool(value, name);
         else if (name == "alongside")
             s.Alongside = ReadOptionalInt(value, name);
+        else if (name == "candidates")
+            s.Candidates = ReadInt(value, name);
     }
     return s;
 }

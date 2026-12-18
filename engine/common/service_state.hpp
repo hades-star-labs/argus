@@ -38,6 +38,8 @@ struct ScanSettings {
     bool DryRun = false;
     // A hex the scan job also starts a scan of, beside its own (--alongside).
     std::optional<int> Alongside;
+    // How many of a dry run's best finishes to write, or 0 for scan::CandidatesShown (--candidates).
+    int Candidates = 0;
 };
 
 // As System.Text.Json writes and reads it with the service's options: camelCase names, nulls left out, and a value

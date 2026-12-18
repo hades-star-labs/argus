@@ -14,6 +14,7 @@ make service DO='mining off'      # also shipments, drones, research; on|off
 make service DO='now mining'      # also shipments, artifacts: logs in if needed
 make service DO='quantum 30m'     # watch the Quantum Star, with no home visits; 'quantum stop'
 make service DO='scan -hex 5 -dry-run'   # plan a scan; logs in now; without -dry-run it spends credits
+make service DO='scan -hex 5 -wait 2880 -candidates 30 -dry-run'   # 30 finishes over two days, for make candidates
 make service DO=help              # everything
 ```
 

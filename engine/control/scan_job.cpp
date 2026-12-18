@@ -611,10 +611,10 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
                         LogPlan(made, towardLabel);
                         if (candidates) {
                             LogExtraRolls(snapshot->Get(), planScanner->Get(), target, made, aim, towardLabel);
+                            int shown = request.Candidates > 0 ? request.Candidates : CandidatesShown;
                             WriteCandidates(snapshot->Get(), planPlayer->Get(), planScanner->Get(), target, made, face,
-                                            *candidates);
-                            log::Line("the best " +
-                                      std::to_string(std::min<int>(CandidatesShown, (int)made.Options.size())) +
+                                            *candidates, shown);
+                            log::Line("the best " + std::to_string(std::min<int>(shown, (int)made.Options.size())) +
                                       " finishes are written in " + *candidates);
                         }
                         return made;
@@ -929,7 +929,8 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
 int ScanSector(const std::string &state, const std::string &outFolder, int hex, const std::optional<std::string> &want,
                const std::optional<std::vector<std::string>> &toward, int waitMinutes, int maxCrystals, bool dryRun,
                bool shipments, std::optional<int> wantCounter, bool face, bool allowPlanetArtifacts,
-               Callbacks &callbacks, ScanProgress *progress, bool mining, std::optional<int> alongsideHex, bool smile) {
+               Callbacks &callbacks, ScanProgress *progress, bool mining, std::optional<int> alongsideHex, bool smile,
+               int candidates) {
     std::optional<scan::Hex> target = home_star::Cell(hex);
     if (!target) {
         log::Line("hex " + std::to_string(hex) + " is not in a home star (1 to 36)");
@@ -977,7 +978,7 @@ int ScanSector(const std::string &state, const std::string &outFolder, int hex, 
     }
     ScanRequest request{hex,         *target,      want,   toward,    towardPlanet, towardCells, towardLabel,
                         waitMinutes, maxCrystals,  dryRun, shipments, wantCounter,  face,        allowPlanetArtifacts,
-                        mining,      alongsideHex, smile};
+                        mining,      alongsideHex, smile,  candidates};
     ScanProgress own;
     ScanProgress &kept = progress ? *progress : own;
     // Logins end, at the latest at the server's six hour cut, and a long scan outlives them: like `run`, the job logs
@@ -1009,9 +1010,10 @@ int ScanSector(const std::string &state, const std::string &outFolder, int hex, 
 }
 
 void WriteCandidates(Object *system, Object *player, Object *scanner, scan::Hex target, const ScanPlan &plan, bool face,
-                     const std::string &folder) {
+                     const std::string &folder, int count) {
     std::vector<ScanOption> ranked = RankScans(plan.Options, face);
-    if (ranked.size() > (size_t)CandidatesShown) ranked.resize(CandidatesShown);
+    size_t shown = count > 0 ? (size_t)count : (size_t)CandidatesShown;
+    if (ranked.size() > shown) ranked.resize(shown);
     if (ranked.empty()) return;
     fs::create_directories(folder);
     utc::Time planned = utc::Now();

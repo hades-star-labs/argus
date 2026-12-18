@@ -38,6 +38,8 @@ struct ScanRequest {
     bool Mining = false;
     std::optional<int> Alongside;
     bool Smile = false;
+    // How many of a dry run's best finishes to write: CandidatesShown when 0.
+    int Candidates = 0;
 };
 
 // progress: the caller's, when it needs to know how the scan went (the service).
@@ -45,12 +47,12 @@ int ScanSector(const std::string &state, const std::string &outFolder, int hex, 
                const std::optional<std::vector<std::string>> &toward, int waitMinutes, int maxCrystals, bool dryRun,
                bool shipments, std::optional<int> wantCounter, bool face, bool allowPlanetArtifacts,
                Callbacks &callbacks, ScanProgress *progress = nullptr, bool mining = false,
-               std::optional<int> alongsideHex = std::nullopt, bool smile = false);
+               std::optional<int> alongsideHex = std::nullopt, bool smile = false, int candidates = 0);
 
-// Dry runs: the best CandidatesShown finishes in RankScans order, each written to `folder` as the home star viewer's
-// document of the star just after it (home_view.cpp), with index.json describing them, so they can be drawn with
-// the game's art. Times are as LogPlan gives them, from now.
+// Dry runs: the best `count` finishes (CandidatesShown when 0) in RankScans order, each written to `folder` as the home
+// star viewer's document of the star just after it (home_view.cpp), with index.json describing them, so they can be
+// drawn with the game's art. Times are as LogPlan gives them, from now.
 void WriteCandidates(Object *system, Object *player, Object *scanner, scan::Hex target, const ScanPlan &plan, bool face,
-                     const std::string &folder);
+                     const std::string &folder, int count = 0);
 
 }  // namespace hades::pilot::scan

@@ -132,6 +132,7 @@ func scanRequest(args []string) (map[string]any, error) {
 	planetArtifacts := flags.Bool("allow-planet-artifacts", false, "allow artifacts from planets")
 	dry := flags.Bool("dry-run", false, "plan it without starting it")
 	alongside := flags.Int("alongside", 0, "the hex of a scan to run beside")
+	candidates := flags.Int("candidates", 0, "how many of a dry run's best finishes to write (12 unless given)")
 	if err := flags.Parse(args); err != nil {
 		return nil, err
 	}
@@ -155,6 +156,8 @@ func scanRequest(args []string) (map[string]any, error) {
 			body["counter"] = *counter
 		case "alongside":
 			body["alongside"] = *alongside
+		case "candidates":
+			body["candidates"] = *candidates
 		}
 	})
 	return body, nil

@@ -279,7 +279,7 @@ void RunScan(const std::string &state, const std::string &outFolder, const Servi
     int result = ::hades::pilot::scan::ScanSector(
         state, outFolder, settings.Hex, settings.Want, settings.Toward, settings.Wait, settings.MaxCrystals,
         sendNothing, asked.Shipments, settings.Counter, settings.Face, settings.AllowPlanetArtifacts, callbacks,
-        progress.get(), settings.Mining, settings.Alongside, settings.Smile);
+        progress.get(), settings.Mining, settings.Alongside, settings.Smile, settings.Candidates);
     inGame = false;
     program::parts::activeShipping = nullptr;
     home_live::Rewrite();

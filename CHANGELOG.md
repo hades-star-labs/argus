@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `argus service scan -candidates <n>`: how many of a dry run's best finishes to write, 12 unless given.
 - `make wiki-extract`: the wiki's tables, art, fonts and models exported from a build's Unity data.
 - `make candidates`: pictures of a scan dry run's candidate finishes, taken in a headless browser container.
 - `make sim-bundle`: the wiki and the simulator in one zip for a private PHP host, with a probe for the host.
