@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <thread>
@@ -69,10 +70,10 @@ Json ReadJson(const fs::path &path) {
 
 int64_t PlayerIdOf(const Json &player) { return player.is_object() ? player.at("id").get<int64_t>() : 0; }
 
+// What an entry tells, its time aside.
 auto Identity(const Json &entry) {
-    return std::make_tuple(entry.at("type").get<std::string>(), entry.at("time").get<int>(),
-                           PlayerIdOf(entry.at("player")), PlayerIdOf(entry.at("player2")),
-                           entry.at("object").get<int>(), entry.at("data").get<int>());
+    return std::make_tuple(entry.at("type").get<std::string>(), PlayerIdOf(entry.at("player")),
+                           PlayerIdOf(entry.at("player2")), entry.at("object").get<int>(), entry.at("data").get<int>());
 }
 
 // Writes the document and adds the log, and the kills and losses seen since the last write, to the flare-up's
@@ -106,12 +107,12 @@ bool Record(game::Object *system, const std::string &outFolder, const std::strin
     Json events = had && before.contains("events") ? before.at("events") : Json::array();
     for (const Json &kill : kills) events.push_back(kill);
     kills = Json::array();
-    // Per player id, added to what the flare-up's file holds.
+    // Per player id, added to what the flare-up's file holds: the hit points and the hydrogen.
     Json totals = had && before.contains("damage") ? before.at("damage") : Json::object();
     for (const auto &[player, tally] : damage.items()) {
         Json &total = totals[player];
-        for (const char *key : {"toCerberus", "toBases", "received"}) {
-            total[key] = (total.contains(key) ? total.at(key).get<int64_t>() : 0) + tally.at(key).get<int64_t>();
+        for (const auto &[key, value] : tally.items()) {
+            total[key] = (total.contains(key) ? total.at(key).get<int64_t>() : 0) + value.get<int64_t>();
         }
     }
     // The flare-up's end as the timer gives it, when this watch first saw it, its log, the kills, losses, jumps and
@@ -154,10 +155,36 @@ Json MergePlayers(const Json &kept, const Json &players, int64_t now) {
 
 Json MergeLog(const Json &kept, const Json &log) {
     Json merged = kept.is_array() ? kept : Json::array();
-    std::set<decltype(Identity(Json()))> seen;
-    for (const Json &entry : merged) seen.insert(Identity(entry));
-    for (const Json &entry : log) {
-        if (seen.insert(Identity(entry)).second) merged.push_back(entry);
+    // Each kind of entry in time order, kept and read alike, paired in order while a second or less apart: a read
+    // taken after a reload has its entries a second later together.
+    using Key = decltype(Identity(Json()));
+    std::map<Key, std::vector<size_t>> keptOf, readOf;
+    for (size_t i = 0; i < merged.size(); i++) keptOf[Identity(merged[i])].push_back(i);
+    for (size_t i = 0; i < log.size(); i++) readOf[Identity(log[i])].push_back(i);
+    auto time = [](const Json &entry) { return entry.at("time").get<int>(); };
+    std::vector<bool> paired(log.size(), false);
+    for (auto &[key, reads] : readOf) {
+        std::vector<size_t> &olds = keptOf[key];
+        auto byTime = [&](const Json &list) {
+            return [&](size_t a, size_t b) { return time(list[a]) < time(list[b]); };
+        };
+        std::stable_sort(olds.begin(), olds.end(), byTime(merged));
+        std::stable_sort(reads.begin(), reads.end(), byTime(log));
+        for (size_t o = 0, r = 0; o < olds.size() && r < reads.size();) {
+            int apart = time(log[reads[r]]) - time(merged[olds[o]]);
+            if (std::abs(apart) <= 1) {
+                merged[olds[o]]["time"] = time(log[reads[r]]);
+                paired[reads[r]] = true;
+                o++, r++;
+            } else if (apart > 0) {
+                o++;
+            } else {
+                r++;
+            }
+        }
+    }
+    for (size_t i = 0; i < log.size(); i++) {
+        if (!paired[i]) merged.push_back(log[i]);
     }
     return merged;
 }

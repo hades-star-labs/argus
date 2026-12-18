@@ -57,7 +57,10 @@ int JumpCost(int shipDataIndex, int rsLevel);
 
 // Hit points dealt and taken, from hooks on the game's ApplyDamage (LogicCapitalShip, LogicCerberusStation), counted
 // while Count(true): what a ship's shields and hull took, and a base's shield and hull lost. Per player:
-// toCerberus (damage to Cerberus ships), toBases, and received (damage to their ships from Cerberus).
+// toCerberus (damage to Cerberus ships), toBases, and received (damage to their ships from Cerberus). The same hooks
+// count hydrogen, from LogicMiningComponent.AddHydrogenFP3 and LogicSolarSystem.AddHydrogenFromMiningToPlayer:
+// hydrogenMined (taken from hydrogen fields by the player's Miners), hydrogenUploaded (by a Hydrogen Upload module)
+// and hydrogenDelivered (by a Miner at the player's planet).
 void InstallDamageHooks();
 
 // The Red Star level of each member of the corporation, which the star's player list leaves 0 for all but the
@@ -70,7 +73,8 @@ int64_t AllianceOf(game::Object *system);
 std::map<int64_t, int> ReadAllianceInfo(game::Object *message);
 std::map<int64_t, int> MemberRSLevels();
 void Count(bool on);
-// The totals since the last Take, per player id: {toCerberus, toBases, received}; then zeroed.
+// The totals since the last Take, per player id: {toCerberus, toBases, received, hydrogenMined, hydrogenUploaded,
+// hydrogenDelivered}; then zeroed, but for a part of a unit of hydrogen mined.
 service::Json TakeDamage();
 
 }  // namespace hades::pilot::qs_view

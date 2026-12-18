@@ -34,7 +34,9 @@ Ended Watch(const std::string &state, const std::string &outFolder, int number, 
 service::Json MergePlayers(const service::Json &kept, const service::Json &players, int64_t now);
 
 // The running copy of a flare-up's log: the entries of `log` (qs_view's) not already in `kept`, added in order. An
-// entry is the same as another when its type, time, players, object and data are.
+// entry of `log` is a reading of a kept one when its type, players, object and data are the same and its time is the
+// same or a second away: read again after a reload, the game gives some entries a second later. Each kept entry
+// stands for one entry of a read and takes that read's time, so two alike entries in one read stay two.
 service::Json MergeLog(const service::Json &kept, const service::Json &log);
 
 // The flare-up a document belongs to, as the UTC hour nearest its end (yyyymmdd-hh), or none between flare-ups.

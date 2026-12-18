@@ -51,6 +51,26 @@ TEST_CASE("TheFlareUpsLogIsKeptWholePastTheGamesCap") {
     CHECK(kept[2].at("time") == 3);
 }
 
+TEST_CASE("AnEntryReadAgainASecondLaterIsKeptOnce") {
+    auto boost = [](int time) {
+        return Json{{"type", "QS_IcePlanetArtifactBoosted"},
+                    {"time", time},
+                    {"player", {{"id", 7}, {"name", "a"}}},
+                    {"player2", nullptr},
+                    {"object", 3},
+                    {"data", 10}};
+    };
+    // Two alike boosts in one read are two; read again after a reload, each a second later, they are still two.
+    Json kept = pilot::qs_watch::MergeLog(Json::array(), Json::array({boost(100), boost(101), boost(500)}));
+    REQUIRE(kept.size() == 3);
+    kept = pilot::qs_watch::MergeLog(kept, Json::array({boost(101), boost(102), boost(501), boost(900)}));
+    REQUIRE(kept.size() == 4);
+    CHECK(kept[0].at("time") == 101);
+    CHECK(kept[1].at("time") == 102);
+    CHECK(kept[2].at("time") == 501);
+    CHECK(kept[3].at("time") == 900);
+}
+
 TEST_CASE("AFlareUpIsNamedByTheHourItEnds") {
     Json between = {{"timers", {{"ticksToConceal", 0}}}};
     CHECK_FALSE(pilot::qs_watch::FlareKey(between, pilot::utc::Now()).has_value());

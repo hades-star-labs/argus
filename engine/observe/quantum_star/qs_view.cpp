@@ -105,6 +105,13 @@ const game::FieldName QSJumpCostsM{SolarSystemGenData, "QSJumpCosts_M"};
 const game::FieldName QSJumpCostsB{SolarSystemGenData, "QSJumpCosts_B"};
 const game::MethodName ShipApplyDamage{LogicCapitalShip, "ApplyDamage", 4};
 const game::MethodName StationApplyDamage{CerberusStation, "ApplyDamage", 4};
+const game::ClassName LogicComponent{"Logic", "Logic", "LogicComponent"};
+const game::FieldName ComponentOwner{LogicComponent, "m_owner"};
+const game::ClassName MiningComponent{"Logic", "Logic", "LogicMiningComponent"};
+const game::MethodName MinerAddHydrogen{MiningComponent, "AddHydrogenFP3", 1};
+const game::MethodName AddHydrogenFromMining{names::LogicSolarSystem, "AddHydrogenFromMiningToPlayer", 3};
+// Hydrogen in thousandths (LogicEconomyManager.FuelFPUnit), as a Miner carries it.
+constexpr int64_t FuelFPUnit = 1000;
 const game::ClassName SlotTypes{LogicModuleData, "ModuleSlotType"};
 
 Json Player(Object *info) {
@@ -432,6 +439,8 @@ namespace {
 
 struct Tally {
     int64_t toCerberus = 0, toBases = 0, received = 0;
+    // Hydrogen: minedFP in thousandths; uploaded by a Hydrogen Upload module, delivered to a planet.
+    int64_t minedFP = 0, uploaded = 0, delivered = 0;
 };
 std::mutex damageLock;
 std::map<int64_t, Tally> damage;
@@ -440,6 +449,36 @@ std::atomic<bool> counting{false};
 using ApplyDamageCode = int (*)(Object *, int, Object *, int, bool, const game::MethodInfo *);
 ApplyDamageCode originalShipDamage;
 ApplyDamageCode originalStationDamage;
+using AddHydrogenCode = void (*)(Object *, int, const game::MethodInfo *);
+AddHydrogenCode originalMinerAddHydrogen;
+using AddFromMiningCode = void (*)(Object *, int64_t, int, int, const game::MethodInfo *);
+AddFromMiningCode originalAddFromMining;
+
+// A Miner's take from a hydrogen field, which the game also adds to the star's LastFlareupCollectedHydro.
+void MinerAddHydrogenHook(Object *miner, int amount, const game::MethodInfo *method) {
+    originalMinerAddHydrogen(miner, amount, method);
+    if (!counting || amount <= 0) return;
+    try {
+        Object *ship = ComponentOwner.Read<Object *>(miner);
+        int64_t player = ship ? Owner(ship) : 0;
+        if (player > 0) {
+            ::hades::game::LockGuard guard(damageLock);
+            damage[player].minedFP += amount;
+        }
+    } catch (...) {
+    }
+}
+
+// Hydrogen handed to a player: by a Hydrogen Upload module (no planet, -1) or a Miner at the player's planet.
+void AddFromMiningHook(Object *system, int64_t player, int amount, int planet, const game::MethodInfo *method) {
+    originalAddFromMining(system, player, amount, planet, method);
+    if (!counting || amount <= 0 || player <= 0) return;
+    try {
+        ::hades::game::LockGuard guard(damageLock);
+        (planet < 0 ? damage[player].uploaded : damage[player].delivered) += amount;
+    } catch (...) {
+    }
+}
 
 // The game's own code calls these, on the thread running the client's update. Nothing thrown here may reach it.
 int ShipDamageHook(Object *ship, int amount, Object *dealer, int weapon, bool ignoreShields,
@@ -565,6 +604,8 @@ void InstallDamageHooks() {
     std::call_once(once, [] {
         game::Hook(ShipApplyDamage, ShipDamageHook, originalShipDamage);
         game::Hook(StationApplyDamage, StationDamageHook, originalStationDamage);
+        game::Hook(MinerAddHydrogen, MinerAddHydrogenHook, originalMinerAddHydrogen);
+        game::Hook(AddHydrogenFromMining, AddFromMiningHook, originalAddFromMining);
     });
 }
 
@@ -575,11 +616,17 @@ Json TakeDamage() {
     {
         ::hades::game::LockGuard guard(damageLock);
         taken.swap(damage);
+        // A part of a unit of hydrogen waits for the rest.
+        for (auto &[player, tally] : taken) {
+            if (tally.minedFP % FuelFPUnit) damage[player].minedFP = tally.minedFP % FuelFPUnit;
+        }
     }
     Json json = Json::object();
     for (const auto &[player, tally] : taken) {
         json[std::to_string(player)] = {
-            {"toCerberus", tally.toCerberus}, {"toBases", tally.toBases}, {"received", tally.received}};
+            {"toCerberus", tally.toCerberus},     {"toBases", tally.toBases},
+            {"received", tally.received},         {"hydrogenMined", tally.minedFP / FuelFPUnit},
+            {"hydrogenUploaded", tally.uploaded}, {"hydrogenDelivered", tally.delivered}};
     }
     return json;
 }
