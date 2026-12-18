@@ -136,3 +136,14 @@ func TestEveryPlayerInTheStarIsListed(t *testing.T) {
 	serve(t, func(out *exposition) { f.metrics(out, math.Inf(1)) }).has(
 		`hades_qs_player_in_star{flare="20261218-11",player="Alice",player_id="1"} 1`)
 }
+
+func TestAlikeBoostsInTheSameSecondAreEachCounted(t *testing.T) {
+	// Two artifacts of the same type and level boosted in one second are two entries, in the last read and in a merged
+	// log whose last read falls short of the start.
+	boost := func(at int) string { return logEntryAt("QS_IcePlanetArtifactBoosted", at, alice, 3) }
+	both := boost(1797520000) + "," + boost(1797520000)
+	serve(t, func(out *exposition) { flareWithLog(t, both, boost(1797500000)+","+both).metrics(out, math.Inf(1)) }).has(
+		`hades_qs_ice_boosts_total{flare="20261218-11",player="Alice",player_id="1"} 2`)
+	serve(t, func(out *exposition) { flareWithLog(t, both, both).metrics(out, math.Inf(1)) }).has(
+		`hades_qs_ice_boosts_total{flare="20261218-11",player="Alice",player_id="1"} 2`)
+}

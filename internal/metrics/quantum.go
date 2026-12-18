@@ -163,7 +163,7 @@ func (f *flare) entries() []logEntry {
 	if len(f.Last.Log) > 0 && slices.MinFunc(f.Last.Log, func(a, b logEntry) int { return cmp.Compare(a.Time.f, b.Time.f) }).Time.f+gameEpoch <= f.start() {
 		from = f.Last.Log
 	} else {
-		from = once(append(slices.Clone(f.Log), f.Last.Log...))
+		from = once(union(f.Log, f.Last.Log))
 	}
 	var kept []logEntry
 	for _, entry := range from {
@@ -179,25 +179,42 @@ func (f *flare) entries() []logEntry {
 	return kept
 }
 
-// once drops each entry that is another read's copy of an earlier one: the same, or a second later, each earlier one
-// matched at most once. Two alike entries a second apart in one read count once here too.
-func once(log []logEntry) []logEntry {
-	var kept, seen []logEntry
-	matched := map[int]bool{}
-	for _, entry := range log {
-		// The same entry from another read: the file's log and the last document's share most of them.
-		if slices.ContainsFunc(seen, func(k logEntry) bool { return k.same(entry) && k.Time == entry.Time }) {
-			continue
-		}
-		seen = append(seen, entry)
-		repeat := slices.IndexFunc(kept, func(k logEntry) bool { return k.same(entry) && math.Abs(k.Time.f-entry.Time.f) <= 1 })
-		for repeat >= 0 && matched[repeat] {
-			next := slices.IndexFunc(kept[repeat+1:], func(k logEntry) bool { return k.same(entry) && math.Abs(k.Time.f-entry.Time.f) <= 1 })
+// union is the file's log with the entries of the last document's it lacks: each entry of the last document's stands
+// for one alike entry at the same time, so two alike entries in one read stay two.
+func union(log, last []logEntry) []logEntry {
+	kept := slices.Clone(log)
+	used := make([]bool, len(log))
+	for _, entry := range last {
+		at := slices.IndexFunc(kept[:len(log)], func(k logEntry) bool { return k.same(entry) && k.Time == entry.Time })
+		for at >= 0 && used[at] {
+			next := slices.IndexFunc(kept[at+1:len(log)], func(k logEntry) bool { return k.same(entry) && k.Time == entry.Time })
 			if next < 0 {
-				repeat = -1
+				at = -1
 				break
 			}
-			repeat += 1 + next
+			at += 1 + next
+		}
+		if at >= 0 {
+			used[at] = true
+		} else {
+			kept = append(kept, entry)
+		}
+	}
+	return kept
+}
+
+// once drops each entry that another read gave a second off an earlier one, each earlier one matched at most once.
+// Alike entries in the same second are each kept: the game logs one for each of two alike artifacts boosted at once.
+func once(log []logEntry) []logEntry {
+	var kept []logEntry
+	matched := map[int]bool{}
+	for _, entry := range log {
+		repeat := -1
+		for i, k := range kept {
+			if !matched[i] && k.same(entry) && math.Abs(k.Time.f-entry.Time.f) == 1 {
+				repeat = i
+				break
+			}
 		}
 		if repeat >= 0 {
 			matched[repeat] = true
