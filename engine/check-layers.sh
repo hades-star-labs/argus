@@ -11,8 +11,8 @@ rank() {
 }
 # header name -> its group
 find runtime common game jobs observe control service app -name '*.hpp' | awk -F/ '{print $NF, $1}' > /tmp/layers-map
-# Known exceptions, each to be removed by moving code down: file, then the header it may still include.
-EXCEPTIONS="observe/views/home_view.cpp mining.hpp"
+# Known exceptions, each to be removed by moving code down: file, then the header it may still include. None now.
+EXCEPTIONS=""
 bad=0
 for f in $(find runtime common game jobs observe control service app -name '*.cpp' -o -name '*.hpp'); do
   group=${f%%/*}

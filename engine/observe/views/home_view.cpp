@@ -3,7 +3,7 @@
 #include "game_names.hpp"
 #include "game_objects.hpp"
 #include "home_star.hpp"
-#include "mining.hpp"
+#include "miner.hpp"
 #include "rules.hpp"
 
 #include <cmath>
@@ -330,9 +330,9 @@ Json State(Object *system, Object *player, double seconds) {
         Object *mining = Component(miner, LogicMiningComponent);
         if (!mining) continue;
         miners.push_back({{"id", ObjectId(miner)},
-                          {"text", mining::DescribeMiner(system, miner)},
-                          {"program", mining::ProgramHexes(miner)},
-                          {"busy", mining::MinerBusy(miner)},
+                          {"text", objects::DescribeMiner(system, miner)},
+                          {"program", objects::ProgramHexes(miner)},
+                          {"busy", objects::MinerBusy(miner)},
                           {"hydrogen",
                            {CarriedHydrogen.Read<int>(mining) / FuelFPUnit(),
                             game::Run<int>(TotalHydroCapacity, mining) / FuelFPUnit()}}});

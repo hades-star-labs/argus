@@ -1,5 +1,4 @@
-// Mining the home star's asteroid fields: what the mining job and the scan job's mining duty choose, and the Miner as
-// the home view words it (MinerBusy, DescribeMiner).
+// Mining the home star's asteroid fields: what the mining job and the scan job's mining duty choose.
 //
 // The game mines by itself once given a program (LogicMiningComponent): the Miner works through its program's sectors
 // in order, takes its hold to the nearest planet when it is full or an asteroid field runs dry, and goes back, until
@@ -8,6 +7,7 @@
 #pragma once
 
 #include "game.hpp"
+#include "miner.hpp"
 #include "utc.hpp"
 
 #include <atomic>
@@ -34,13 +34,10 @@ using Send = std::function<bool(Object *command)>;
 using Order = std::pair<game::Ref, game::Refs>;  // a Miner and its program's sectors
 using Pair = std::pair<game::Ref, game::Ref>;    // a Miner and a module or a loadout
 
-// Mining, or on its way somewhere, so still working through its program.
-bool MinerBusy(Object *miner);
-// A Miner as a player would read it: where it is, what it is doing (mining a hex, on its way to one or to a planet,
-// or waiting for orders), the hydrogen aboard against its hold, and its program.
-std::string DescribeMiner(Object *system, Object *miner);
-// The hex numbers of the Miner's program.
-std::vector<int> ProgramHexes(Object *miner);
+// The Miner's readers (game/star/miner.hpp), by their names here too.
+using objects::DescribeMiner;
+using objects::MinerBusy;
+using objects::ProgramHexes;
 
 // How many asteroid sectors mining leaves alone to fill up, as reserves for a scan's speed-ups (ReserveSectors); the
 // service's `reserve` setting. A full sector's regrowth timer fires without rolling, so a field mined from it rolls

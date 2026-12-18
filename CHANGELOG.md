@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude skills for the pilot, the service, metrics and publishing.
 
 ### Changed
+- The pilot's modules follow their layers with no exception: the Miner's readers are with the star's.
 - Quantum Star dashboards: "Damage dealt" is now "Damage to Cerberus", and the flare-up's damage chart shows damage to bases.
 - Quantum Star leaderboard: taller, Ice boosts first in the sort, hydrogen columns together, Bases and Jumps again hidden.
 - Cache and generated data live inside the project, outside version control.

@@ -63,7 +63,7 @@ engine/
   - `crypto`: the game's encryption, done with OpenSSL; the startup key is read from the game in memory, never stored.
 - **client/** (`callbacks`, `outcomes`, `messages`): what the server said, what became of each command sent, and the
   message types by number and name.
-- **star/** (`game_objects`, `home_star`, `rules`): reading a star's objects, the home star's layout and hex numbers,
+- **star/** (`game_objects`, `home_star`, `miner`, `rules`): reading a star's objects, the home star's layout and hex numbers,
   and the game's rules for acting in it.
 
 ### jobs/
@@ -113,9 +113,7 @@ saved state, read by several modules).
 From the bottom: `runtime` → `game` → `jobs` and `observe` → `control` → `service` → `app`. `common` can be used by
 all. A module may include headers from its own group, from `common`, and from the groups below it; `jobs` and
 `observe` may not include each other. `make pilot-layers` (`check-layers.sh`) lists every include that breaks this,
-and exits 1 on any. Its `EXCEPTIONS` list holds the known ones still to be moved down:
-
-- `observe/views/home_view.cpp` uses `mining.hpp` for the Miner's description. Those readers belong in `game/star/`.
+and exits 1 on any. Its `EXCEPTIONS` list, for any known one still to be moved down, is empty.
 
 ## Build, test, run
 

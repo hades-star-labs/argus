@@ -21,7 +21,6 @@ const game::FieldName SortedShips{names::LogicSolarSystem, "SortedShips"};
 const game::FieldName HexGrid{names::LogicSolarSystem, "HexGrid"};
 const game::ClassName LogicHexGridMap{"Logic", "Logic", "LogicHexGridMap"};
 const game::FieldName GridSectors{LogicHexGridMap, "Sectors"};
-const game::MethodName GetClosestCell{LogicHexGridMap, "GetClosestCell", 1};
 const game::ClassName LogicSector{"Logic", "Logic", "LogicSector"};
 const game::FieldName SectorQ{LogicSector, "q"};
 const game::FieldName SectorR{LogicSector, "r"};
@@ -41,15 +40,9 @@ const game::FieldName AsteroidsMax{LogicYellowStarSectorData, "AsteroidsMax"};
 const game::FieldName HydrogenPerDay{LogicYellowStarSectorData, "HydrogenPerDay"};
 const game::ClassName LogicMath{"Logic", "Logic", "LogicMath"};
 const game::MethodName LenSquared{LogicMath, "LenSquared", 2};
-const game::FieldName MiningSector{LogicMiningComponent, "m_miningSector"};
-const game::FieldName LastAsteroidFieldId{LogicMiningComponent, "m_lastAsteroidFieldId"};
-const game::FieldName CarriedHydrogenFP3{LogicMiningComponent, "CarriedHydrogenFP3"};
-const game::FieldName AllowedMiningSectors{LogicMiningComponent, "AllowedMiningSectors"};
 const game::FieldName WaitingForStorage{LogicMiningComponent, "m_waitingForHydrogenStatus"};
 const game::MethodName GetIsMining{LogicMiningComponent, "get_IsMining", 0};
-const game::MethodName TotalHydrogenCapacityFP3{LogicMiningComponent, "GetTotalHydroCapacityFP3", 0};
 const game::MethodName MaxMiningSectors{LogicMiningComponent, "GetMaxMiningSectorsToClear", 0};
-const game::FieldName ShipUpgradeLevel{LogicCapitalShip, "ShipUpgradeLevel"};
 const game::ClassName LogicEconomyManager{"Logic", "Logic", "LogicEconomyManager"};
 const game::MethodName StoredFuelInt{LogicEconomyManager, "get_StoredFuelInt", 0};
 const game::MethodName MaxFuelStorageInt{LogicEconomyManager, "get_MaxFuelStorageInt", 0};
@@ -94,10 +87,6 @@ game::Refs AllSectors(Object *system) {
 int HexNumber(Object *sector) { return home_star::Number(SectorQ.Read<int>(sector), SectorR.Read<int>(sector)); }
 
 std::string Hex(Object *sector) { return sector ? "hex " + std::to_string(HexNumber(sector)) : "?"; }
-
-Object *ClosestCell(Object *system, Vector2 position) {
-    return game::Run<Object *>(GetClosestCell, Grid(system), position);
-}
 
 int64_t PlayerId(Object *player) { return game::Run<int64_t>(GetPlayerId, player); }
 
@@ -187,48 +176,6 @@ std::string Plural(int count, const char *one, const char *many) { return count 
 }  // namespace
 
 std::atomic<int> reserve{DefaultReserve};
-
-bool MinerBusy(Object *miner) {
-    Object *travel = TravelComponent(miner);
-    return IsMining(Mining(miner)) || (travel && (IsTravelling(travel) || IsPreparingToDepart(travel)));
-}
-
-std::vector<int> ProgramHexes(Object *miner) {
-    std::vector<int> hexes;
-    Object *mining = Mining(miner);
-    auto *sectors = mining ? AllowedMiningSectors.Read<game::List<int> *>(mining) : nullptr;
-    for (int i = 0; sectors && i + 1 < sectors->size; i += 2) {
-        hexes.push_back(home_star::Number(sectors->items->m_Items[i], sectors->items->m_Items[i + 1]));
-    }
-    return hexes;
-}
-
-std::string DescribeMiner(Object *system, Object *miner) {
-    Object *mining = Mining(miner);
-    Object *at = ClosestCell(system, Position(miner));
-    int lastField = LastAsteroidFieldId.Read<int>(mining);
-    Object *target = lastField >= 0 ? StaticObject(system, lastField) : nullptr;
-    std::string doing;
-    if (IsMining(mining)) {
-        Object *sector = MiningSector.Read<Object *>(mining);
-        doing = "mining " + Hex(sector ? sector : at);
-    } else if (MinerBusy(miner)) {
-        doing = target ? "on its way to an asteroid in " + Hex(ClosestCell(system, Position(target)))
-                       : "on its way to unload at a planet";
-    } else {
-        doing = "waiting for orders";
-    }
-    std::string text = "Miner " + std::to_string(ShipUpgradeLevel.Read<int>(miner) + 1) + " in " + Hex(at) + ": " +
-                       doing + ", " + std::to_string(CarriedHydrogenFP3.Read<int>(mining) / FuelFPUnit()) + " of " +
-                       std::to_string(game::Run<int>(TotalHydrogenCapacityFP3, mining) / FuelFPUnit()) +
-                       " hydrogen aboard";
-    std::vector<int> program = ProgramHexes(miner);
-    if (!program.empty()) {
-        text += "; program hexes ";
-        for (size_t i = 0; i < program.size(); i++) text += (i ? ", " : "") + std::to_string(program[i]);
-    }
-    return text;
-}
 
 game::Refs ReserveSectors(Object *system, Object *player, int count) {
     struct Entry {
