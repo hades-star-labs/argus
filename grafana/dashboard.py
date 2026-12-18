@@ -374,8 +374,9 @@ body.theme-dark, body.theme-dark button, body.theme-dark input {{ font-family: "
 BANNER = (THEME + f'''<div class="hades-banner"><img src="{ART}dark_nebula_icon.png" alt="">'''
           '''<div><div class="hades-title">ARGUS</div><div class="hades-sub">Home star · Hades' Star: Dark Nebula · the home account</div></div></div>''')
 
-# The viewer's address behind the proxy (proxy/Caddyfile).
-VIEWER = '''<iframe class="hades-frame" src="https://viewer.argus.localhost/" title="Home star viewer"></iframe>'''
+# The viewer under Grafana's own address (proxy/Caddyfile), so the frame works on whatever host and port the dashboard
+# is opened on.
+VIEWER = '''<iframe class="hades-frame" src="/viewer/" title="Home star viewer"></iframe>'''
 # The scan plan's picture (~/hades-captures/argus-plan/argus-final.html), which metrics.sh up copies beside the art.
 SCAN_PLAN = ('''<iframe class="hades-frame" src="/public/img/hades/scan-plan.html" title="Scan plan" '''
              '''style="position: absolute; inset: 0; width: 100%; height: 100%; border: 0;"></iframe>''')

@@ -1876,7 +1876,7 @@
       "transparent": false,
       "options": {
         "mode": "html",
-        "content": "<iframe class=\"hades-frame\" src=\"https://viewer.argus.localhost/\" title=\"Home star viewer\"></iframe>",
+        "content": "<iframe class=\"hades-frame\" src=\"/viewer/\" title=\"Home star viewer\"></iframe>",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,

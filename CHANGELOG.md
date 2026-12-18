@@ -41,5 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cache and generated data live inside the project, outside version control.
 
 ### Fixed
+- The home star dashboard shows the viewer again whatever port the proxy runs on; it is also at `/viewer/` under Grafana's address.
 - The Quantum Star watch keeps a log entry the game reports again a second later once.
 - Quantum Star flare-up totals count only that flare-up's own log entries, each once, and rushes since the previous flare-up.

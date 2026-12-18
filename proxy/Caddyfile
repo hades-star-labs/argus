@@ -18,8 +18,16 @@ http:// {
 	redir https://grafana.{$ARGUS_DOMAIN}{uri}
 }
 
+# The viewer is also at /viewer/ under Grafana's own address, for the home dashboard's frame: an address relative to
+# the dashboard works whatever host and port the proxy is reached on.
 grafana.{$ARGUS_DOMAIN} {
-	reverse_proxy grafana:3000
+	redir /viewer /viewer/
+	handle_path /viewer/* {
+		reverse_proxy service:7200
+	}
+	handle {
+		reverse_proxy grafana:3000
+	}
 }
 
 viewer.{$ARGUS_DOMAIN} {
