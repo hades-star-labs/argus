@@ -7,4 +7,4 @@ COPY --chmod=755 argus-service argus-pilot /app/
 COPY --chmod=755 viewer/ /viewer/
 # Viewer, control API, metrics.
 EXPOSE 7200 7300 9470
-ENTRYPOINT ["/entrypoint.sh", "/app/argus-service", "run", "-viewer", "/viewer", "--", "/app/argus-pilot", "serve", "--library", "/game/libHs.App.Android.so", "--index", "/game/names.tsv", "--state", "/state", "--out", "/captures", "--plan", "/plan"]
+ENTRYPOINT ["/entrypoint.sh", "/app/argus-service", "run", "-viewer", "/viewer", "--", "/app/argus-pilot", "serve", "--library", "/game/libHs.App.Android.so", "--index", "/game/names.tsv", "--state", "/state", "--out", "/captures", "--plan", "/plan", "--api", "7301"]

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The control API's OpenAPI description, with a generated Go server and client (`make api-gen`).
 - The pilot writes a live view of the Quantum Star while it is in the star, served at `/api/qs`.
 - `argus service scan -candidates <n>`: how many of a dry run's best finishes to write, 12 unless given.
 - `make wiki-extract`: the wiki's tables, art, fonts and models exported from a build's Unity data.
@@ -37,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude skills for the pilot, the service, metrics and publishing.
 
 ### Changed
+- The Go service serves the control API; the pilot still answers each request behind it.
 - The home star viewer is served by the Go service; the pilot still answers its buttons.
 - The pilot's runtime layer is split into files by concern.
 - The pilot's modules follow their layers with no exception: the Miner's readers are with the star's.

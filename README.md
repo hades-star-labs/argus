@@ -42,7 +42,7 @@ flowchart LR
 
 | Part | Language | Where | Does |
 |---|---|---|---|
-| `argus-service` | Go | `cmd/argus-service`, `internal/` | starts and stops the pilot, serves the metrics, fills in their history; the scheduler, API and viewer move here from the pilot |
+| `argus-service` | Go | `cmd/argus-service`, `internal/` | starts and stops the pilot, serves the control API (answered by the pilot for now), the viewer and the metrics, fills in their history; the scheduler moves here from the pilot |
 | `argus-pilot` | C++ | `engine/` | runs inside the game's process: login, jobs, recording, views ([engine/README.md](engine/README.md)) |
 | `argus` | Go | `cmd/argus` | command line: the service's API, the game-file pipeline, metrics, checks |
 | Grafana, VictoriaMetrics | | `grafana/`, `compose.yaml` | dashboards |
@@ -176,6 +176,7 @@ flowchart LR
 | `make lint-cpp`, `make format-cpp` | clang-tidy and clang-format over the pilot |
 | `make pilot-fastforward SESSION=<folder>` | fast-forwards a recorded session offline |
 | `make check`, `make scan` | Go linting, vulnerabilities and tests; keys, tokens and players' names |
+| `make api-gen` | generates the API's Go server and client from [api/openapi.yaml](api/openapi.yaml) |
 | `make viewer-art` | exports the game art the viewer draws with, needed once by `service-image` |
 | `make service-image`, `make service-up`, `make service-update` | builds, starts, and safely restarts the service |
 | `make service DO='pause 2h'` | commands to the running service; `DO=help` lists them |
@@ -217,6 +218,7 @@ can start visits and has no login, so it needs one before it is exposed.
 |---|---|
 | `engine/` | the pilot (C++) |
 | `cmd/`, `internal/` | Go programs and packages |
+| `api/` | the control API's OpenAPI description, from which its server and client are generated |
 | `protocol/` | the contract between the service and the pilot |
 | `metrics/` | VictoriaMetrics' scrape configuration |
 | `grafana/` | dashboards, their generators and provisioning |

@@ -99,8 +99,9 @@ and shipments), `scan_job`, `qs_watch` (the Quantum Star watch).
 
 ### service/
 
-The long-running loop that schedules visits, pauses after abnormal ends, and serves the API and viewer
-(`service`, `service_http`, `service_parts`). It moves to Go piece by piece.
+The long-running loop that schedules visits, pauses after abnormal ends, and answers the control API
+(`service`, `service_http`, `service_parts`). In the service's container it answers on 7301, behind the Go
+service's API on 7300, and the Go service serves the viewer. It moves to Go piece by piece.
 
 ### common/
 

@@ -1,0 +1,284 @@
+openapi: 3.0.3
+info:
+  title: Argus service API
+  version: 1.0.0
+  description: |
+    The running service's control API, for this machine only (127.0.0.1:7300). Requests and answers are JSON. A refused
+    request answers with an Error saying why. `make api-gen` generates the Go server and client (internal/api/oas) from
+    this file.
+servers:
+  - url: http://127.0.0.1:7300
+paths:
+  /api/status:
+    get:
+      operationId: getStatus
+      summary: What the service is doing, its duties, requests and latest log lines.
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/scan:
+    post:
+      operationId: askScan
+      summary: Ask for a scan. The login under way ends, so the scan's starts now.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScanSettings" }
+      responses:
+        "202":
+          description: Asked for; the status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: cancelScan
+      summary: Cancel the scan asked for, before it has started in the game.
+      responses:
+        "200":
+          description: Cancelled; the status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/duties:
+    post:
+      operationId: setDuties
+      summary: Switch duties on or off; a duty left out keeps its setting.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DutiesChange" }
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/pause:
+    post:
+      operationId: pause
+      summary: Start no login for so many minutes; during a scan the pause ends early for its next roll.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Minutes" }
+      responses:
+        "200":
+          description: Paused.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Paused" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: resume
+      summary: End the pause.
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/quantum:
+    post:
+      operationId: watchQuantumStar
+      summary: Watch the corporation's Quantum Star for so many minutes from now; a visit under way finishes first.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Minutes" }
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: endQuantumWatch
+      summary: End the Quantum Star watch.
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/update-ready:
+    post:
+      operationId: updateReady
+      summary: >
+        Whether a restart now would miss nothing. When ready, the service starts no login for 10 minutes; when not, the
+        answer says why and the caller asks again.
+      responses:
+        "200":
+          description: Ready or not.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Readiness" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/force:
+    post:
+      operationId: force
+      summary: A duty now, as the viewer's buttons ask; refused while paused, and mining during a scan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ForceAction" }
+      responses:
+        "202":
+          description: Asked for.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/log:
+    get:
+      operationId: getLog
+      summary: The log's lines after a line number; without one, the last 50.
+      parameters:
+        - name: since
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The lines.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogLines" }
+        default: { $ref: "#/components/responses/Error" }
+components:
+  responses:
+    Error:
+      description: Refused, or failed; the error says why.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Status:
+      type: object
+      required: [activity, inGame, holding, duties, log]
+      properties:
+        activity: { type: string, description: "What the service is doing, in words." }
+        inGame: { type: boolean }
+        nextLogin: { type: string, format: date-time, x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00", description: "The next login, when it is still to come." }
+        holding: { type: boolean, description: "Starting no login, ready for an update." }
+        duties: { $ref: "#/components/schemas/Duties" }
+        pausedUntil: { type: string, format: date-time, x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00" }
+        quantumUntil: { type: string, format: date-time, x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00" }
+        flare: { $ref: "#/components/schemas/Flare" }
+        scan: { $ref: "#/components/schemas/ScanStatus" }
+        log:
+          type: array
+          description: The latest log lines.
+          items: { type: string }
+    Duties:
+      type: object
+      required: [mining, shipments, drones, research, reserve]
+      properties:
+        mining: { type: boolean }
+        shipments: { type: boolean }
+        drones: { type: boolean }
+        research: { type: boolean }
+        reserve: { type: integer, description: "Sectors kept for speed-ups." }
+    DutiesChange:
+      type: object
+      properties:
+        mining: { type: boolean }
+        shipments: { type: boolean }
+        drones: { type: boolean }
+        research: { type: boolean }
+        reserve: { type: integer }
+    Flare:
+      type: object
+      required: [start, end, readAt, prep]
+      properties:
+        start: { type: string, format: date-time, x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00" }
+        end: { type: string, format: date-time, x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00" }
+        readAt: { type: string, format: date-time, x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00", nullable: true }
+        prep: { type: boolean, description: "In the hours before a flare-up, when no scan starts." }
+    ScanStatus:
+      type: object
+      required: [settings, started, rollsLeft]
+      properties:
+        settings: { $ref: "#/components/schemas/ScanSettings" }
+        started: { type: boolean }
+        planned: { type: string, description: "The finish the scan plans for, in words." }
+        finishAt: { type: string, format: date-time, x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00" }
+        nextRollAt: { type: string, format: date-time, x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00" }
+        rollsLeft: { type: integer }
+    ScanSettings:
+      type: object
+      required: [hex]
+      properties:
+        hex: { type: integer, description: "The hex to scan, 1 to 36." }
+        want: { type: string }
+        toward:
+          type: array
+          items: { type: string }
+        wait: { type: integer, description: "Minutes the start may wait for a better finish." }
+        maxCrystals: { type: integer }
+        counter: { type: integer, format: int64 }
+        face: { type: boolean }
+        smile: { type: boolean }
+        allowPlanetArtifacts: { type: boolean }
+        mining: { type: boolean, description: "Keep the Miner at work through the scan." }
+        dryRun: { type: boolean, description: "Plan and write the candidates, starting nothing." }
+        alongside: { type: integer, description: "A hex to start a scan of beside this one." }
+        candidates: { type: integer, description: "How many of a dry run's best finishes to write." }
+    Minutes:
+      type: object
+      properties:
+        minutes: { type: integer }
+    Paused:
+      type: object
+      required: [pausedUntil, endsEarly]
+      properties:
+        pausedUntil: { type: string, format: date-time, x-ogen-time-format: "2006-01-02T15:04:05.999999999Z07:00" }
+        endsEarly: { type: boolean, description: "Ends before the time asked, for the scan's next roll." }
+    Readiness:
+      type: object
+      required: [ready]
+      properties:
+        ready: { type: boolean }
+        reason: { type: string }
+    ForceAction:
+      type: object
+      properties:
+        action:
+          type: string
+          description: mining, shipments or artifacts; anything else is refused with 400.
+    Note:
+      type: object
+      required: [note]
+      properties:
+        note: { type: string }
+    LogLines:
+      type: object
+      required: [last, lines]
+      properties:
+        last: { type: integer }
+        lines:
+          type: array
+          items: { type: string }

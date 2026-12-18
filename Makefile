@@ -11,7 +11,7 @@ GO_RUN      := $(GO_DOCKER) $(GO_IMAGE)
 # Dev tools are pinned in their own module (tools/go/go.mod), so the app's go.mod never depends on them.
 GO_TOOL     := $(GO_RUN) go tool -modfile=tools/go/go.mod
 
-.PHONY: help wiki-extract candidates sim-harness sim-bundle go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
+.PHONY: help api-gen wiki-extract candidates sim-harness sim-bundle go-build go-test lint vuln check tools-update userland-image pilot-build pilot-test pilot-layers \
         pilot-fastforward pilot-names pilot-keycheck keyscan scan harness-image game-data harness-build harness lab lab-tool capture-build capture capture-test capture-record replay simulator viewer-art wiki-build wiki-parity wiki-scan wiki-up wiki-down lint-cpp format-cpp \
         service-image service-up service-down service-update service-logs service catch-up metrics-up metrics-down dashboards-test \
         dashboards proxy-up proxy-trust status trial-up trial-down phone-pair game-pull game-import game-extract game-index game-files
@@ -57,6 +57,7 @@ help:
 	@echo "capture-record     record a game client on this machine (INTO=<folder>)"
 	@echo "replay             watch a replay (FILE=..., or SESSION=... REPLAY_STAR=...)"
 	@echo "simulator          the simulator, on port 7100"
+	@echo "api-gen            generate the API's Go server and client from api/openapi.yaml"
 	@echo "viewer-art         export the game art the viewer draws with, for service-image"
 	@echo "wiki-build         build the wiki into build/wiki (REPLAY=<folder>: with that replay, unlinked)"
 	@echo "wiki-parity        check the browser's fight model against the generator's"
@@ -87,7 +88,14 @@ check: lint vuln go-test
 
 tools-update: | $(CACHE)/go
 	$(GO_RUN) sh -c 'cd tools/go && go get -tool github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest \
-	  && go get -tool golang.org/x/vuln/cmd/govulncheck@latest && go mod tidy'
+	  && go get -tool golang.org/x/vuln/cmd/govulncheck@latest && go get -tool github.com/ogen-go/ogen/cmd/ogen@latest \
+	  && go mod tidy'
+
+# The API's Go server and client, generated from api/openapi.yaml; the module then takes ogen's runtime at the
+# generator's version.
+api-gen: | $(CACHE)/go
+	$(GO_TOOL) ogen --target internal/api/oas --package oas --clean api/openapi.yaml
+	$(GO_RUN) sh -c 'go get github.com/ogen-go/ogen@$$(go list -modfile=tools/go/go.mod -m -f "{{.Version}}" github.com/ogen-go/ogen) && go mod tidy'
 
 # The pilot: built and run in the Android userland image, with the game's files mounted read-only and no network.
 USERLAND    := argus/android-userland:local

@@ -2,9 +2,10 @@
 // history filled in.
 //
 //	argus-service run [-viewer <folder>] -- <pilot> <arguments>
-//	                                                  until the pilot ends, with its exit code; with -viewer, serves
-//	                                                  the home star viewer on :7200, its buttons going to the
-//	                                                  pilot's API on :7300
+//	                                                  until the pilot ends, with its exit code. Serves the control
+//	                                                  API (api/openapi.yaml) on :7300, answered by the pilot's own
+//	                                                  on 127.0.0.1:7301 (the pilot is to be given --api 7301); with
+//	                                                  -viewer, the home star viewer on :7200
 //	argus-service catch-up [-since <yyyy-mm-dd>] -- <pilot> fastforward <arguments>
 //	                                                  records what is missing of the star's times away, then backfills
 //
@@ -30,6 +31,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/hades-star-labs/argus/internal/api"
 	"github.com/hades-star-labs/argus/internal/metrics"
 	"github.com/hades-star-labs/argus/internal/pilot"
 	"github.com/hades-star-labs/argus/internal/viewer"
@@ -38,7 +40,8 @@ import (
 const (
 	metricsAddress = ":9470"
 	viewerAddress  = ":7200"
-	pilotAPI       = "http://127.0.0.1:7300"
+	apiAddress     = ":7300"
+	pilotAPI       = "http://127.0.0.1:7301"
 	backfillEvery  = 10 * time.Minute
 )
 
@@ -70,6 +73,7 @@ func run(args []string) (int, error) {
 		// The game's ticks are timed: the metrics leave it the other cores.
 		runtime.GOMAXPROCS(1)
 		go serveMetrics(recordings)
+		go serveAPI()
 		if *folder != "" {
 			go serveViewer(*folder, recordings)
 		}
@@ -96,6 +100,18 @@ func serveMetrics(recordings string) {
 	mux.Handle("GET /metrics", metrics.NewExporter(recordings, nil))
 	server := http.Server{Addr: metricsAddress, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("no metrics: %v", server.ListenAndServe())
+}
+
+// serveAPI serves the control API for good. The pilot goes on without it if it fails.
+func serveAPI() {
+	// A scan's request waits for the login under way to end; the pilot answers at once, so a minute is ample.
+	handler, err := api.NewServer(pilotAPI, &http.Client{Timeout: time.Minute})
+	if err != nil {
+		log.Printf("no API: %v", err)
+		return
+	}
+	server := http.Server{Addr: apiAddress, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+	log.Printf("no API: %v", server.ListenAndServe())
 }
 
 // serveViewer serves the home star viewer for good. The pilot goes on without it if it fails.
