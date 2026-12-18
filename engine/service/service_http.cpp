@@ -468,7 +468,7 @@ void Listen(int port, Handler handle) {
 
 }  // namespace
 
-Json ControlAnswer(const std::string &op, const Json &) {
+std::optional<Json> ControlAnswer(const std::string &op, const Json &) {
     if (op == "status") return Status();
     if (op == "stop") {
         program::parts::stopping = true;

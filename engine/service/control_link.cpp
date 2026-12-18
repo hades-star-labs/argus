@@ -95,16 +95,16 @@ void Reader(int fd, const Handler &handle) {
             } catch (const Json::exception &) {
                 ask = nullptr;
             }
-            Queue(Answer(ask, handle).dump(), false);
+            if (std::optional<Json> answer = Answer(ask, handle)) Queue(answer->dump(), false);
         }
     }
 }
 
 }  // namespace
 
-Json Answer(const Json &ask, const Handler &handle) {
+std::optional<Json> Answer(const Json &ask, const Handler &handle) {
     if (!ask.is_object() || !ask.contains("id") || !ask.at("id").is_number_integer()) {
-        return {{"id", nullptr}, {"error", "an ask is an object with a numeric id"}};
+        return Json{{"id", nullptr}, {"error", "an ask is an object with a numeric id"}};
     }
     Json answer = {{"id", ask.at("id")}};
     std::string op = ask.contains("op") && ask.at("op").is_string() ? ask.at("op").get<std::string>() : "";
@@ -112,7 +112,9 @@ Json Answer(const Json &ask, const Handler &handle) {
         if (op == "hello") {
             answer["answer"] = {{"protocol", ProtocolVersion}};
         } else {
-            answer["answer"] = handle(op, ask);
+            std::optional<Json> given = handle(op, ask);
+            if (!given) return std::nullopt;
+            answer["answer"] = std::move(*given);
         }
     } catch (const std::exception &error) {
         answer.erase("answer");
@@ -120,6 +122,10 @@ Json Answer(const Json &ask, const Handler &handle) {
     }
     return answer;
 }
+
+void Reply(const Json &id, const Json &answer) { Queue(Json{{"id", id}, {"answer", answer}}.dump(), false); }
+
+void Refuse(const Json &id, const std::string &why) { Queue(Json{{"id", id}, {"error", why}}.dump(), false); }
 
 void Start(int fd, Handler handle) {
     {

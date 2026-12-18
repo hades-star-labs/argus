@@ -62,19 +62,41 @@ std::string ReadLine(int fd, std::string &buffer) {
 TEST_CASE("TheControlLinksSamplesAreAnsweredAsTheySay") {
     for (const char *name : {"hello", "unknown", "not-an-ask"}) {
         Json sample = Sample(name);
-        CHECK_MESSAGE(service::link::Answer(sample.at("ask"), service::parts::ControlAnswer) == sample.at("answer"),
+        CHECK_MESSAGE(*service::link::Answer(sample.at("ask"), service::parts::ControlAnswer) == sample.at("answer"),
                       name);
     }
     Json stop = Sample("stop");
     service::SetTestStopping(false);
-    CHECK(service::link::Answer(stop.at("ask"), service::parts::ControlAnswer) == stop.at("answer"));
+    CHECK(*service::link::Answer(stop.at("ask"), service::parts::ControlAnswer) == stop.at("answer"));
     CHECK_MESSAGE(service::TestStopping(), "stop ends the login under way");
     service::SetTestStopping(false);
     Json status = Sample("status");
-    Json answer = service::link::Answer(status.at("ask"), service::parts::ControlAnswer);
+    Json answer = *service::link::Answer(status.at("ask"), service::parts::ControlAnswer);
     CHECK(answer.at("id") == status.at("answer").at("id"));
     CheckShape(answer.at("answer"), status.at("answer").at("answer"));
     CheckShape(answer.at("answer").at("duties"), status.at("answer").at("answer").at("duties"));
+}
+
+// The driven service's answers (service_driven.cpp) that need no login: as the samples say, and work asked for while
+// other work waits refused.
+TEST_CASE("TheDrivenServiceAnswersAsTheSamplesSay") {
+    auto answer = [](const Json &ask) { return service::link::Answer(ask, service::parts::DrivenAnswer); };
+    for (const char *name : {"duties", "force-logged-out", "note", "scan-end", "stop-idle", "unknown"}) {
+        Json sample = Sample(name);
+        std::optional<Json> got = answer(sample.at("ask"));
+        REQUIRE_MESSAGE(got, name);
+        CHECK_MESSAGE(*got == sample.at("answer"), name << ": " << got->dump());
+    }
+    Json progress = Sample("progress");
+    std::optional<Json> got = answer(progress.at("ask"));
+    REQUIRE(got);
+    CHECK(*got == progress.at("answer"));
+
+    // Work is answered when it is over: nothing now. More work while it waits is refused.
+    CHECK_FALSE(answer(Sample("visit").at("ask")));
+    Json busy = Sample("busy");
+    CHECK(*answer(busy.at("ask")) == busy.at("answer"));
+    service::TestClearDrivenWork();
 }
 
 // The link is started once a process, so one test covers it.
@@ -90,7 +112,7 @@ TEST_CASE("TheControlLinkAnswersInOrderAndSendsTheLog") {
         Json line = Json::parse(ReadLine(ends[0], buffer));
         if (!line.contains("event")) answers.push_back(line);
     }
-    CHECK(answers[0] == Json::parse(R"({"id": 7, "answer": {"protocol": 1}})"));
+    CHECK(answers[0] == Json{{"id", 7}, {"answer", {{"protocol", service::link::ProtocolVersion}}}});
     CHECK(answers[1] == Sample("not-an-ask").at("answer"));
     CHECK(answers[2] == Json::parse(R"({"id": 8, "error": "no operation dance"})"));
 

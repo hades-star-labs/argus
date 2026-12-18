@@ -1,0 +1,1 @@
+{"ask": {"id": 10, "op": "visit", "number": 3, "mining": true, "shipments": true, "prep": false}, "answer": {"id": 10, "answer": {"reason": null, "why": "no reason given", "refusal": false, "reload": false}}}

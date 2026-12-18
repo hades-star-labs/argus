@@ -15,7 +15,7 @@ import (
 )
 
 // Protocol is the control link's protocol this service speaks (protocol/README.md).
-const Protocol = 1
+const Protocol = 2
 
 // Link is the service's end of the control link to the pilot: asks go out as JSON lines and their answers come back
 // by id, while the pilot's events go to the function given.

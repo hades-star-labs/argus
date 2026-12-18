@@ -1,0 +1,5 @@
+{"ask": {"id": 11, "op": "scan", "shipments": true,
+         "settings": {"hex": 28, "wait": 2880, "maxCrystals": 0, "counter": 481770315, "face": true, "smile": true,
+                      "allowPlanetArtifacts": false, "mining": true, "dryRun": false}},
+ "answer": {"id": 11, "answer": {"reason": 103, "why": "the account logged in on another device", "refusal": false,
+                                 "result": 0, "revealed": false, "interrupted": false}}}

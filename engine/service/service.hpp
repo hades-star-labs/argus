@@ -30,6 +30,10 @@ namespace hades::pilot::service {
 int Serve(const std::string &state, const std::string &outFolder, const std::string &viewerFolder, int apiPort,
           int viewPort, bool dryRun, bool idle, Callbacks &callbacks, std::optional<int> controlFd = std::nullopt);
 
+// `serve --driven yes --control <fd>` (service_driven.cpp): no loop of its own; each piece of work is asked for over
+// the control link, which argus-service drives.
+int Driven(const std::string &state, const std::string &outFolder, bool dryRun, Callbacks &callbacks, int controlFd);
+
 inline constexpr int DefaultApiPort = 7300;
 inline constexpr int DefaultViewPort = 7200;
 
@@ -37,6 +41,8 @@ inline constexpr int DefaultViewPort = 7200;
 void TestServeHttp(const std::string &state, const std::string &viewer, const std::string &outFolder, int apiPort,
                    int viewPort);
 bool TestStopping();
+// Drops a piece of work the driven service was asked for, which no loop runs in the tests.
+void TestClearDrivenWork();
 void SetTestStopping(bool value);
 bool TestHolding();
 void SetTestHolding(bool value);

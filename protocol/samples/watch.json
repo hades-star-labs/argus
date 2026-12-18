@@ -1,0 +1,1 @@
+{"ask": {"id": 12, "op": "watch", "number": 4, "until": "2026-12-19T09:05:00Z", "peek": true}, "answer": {"id": 12, "answer": {"reason": null, "why": "no reason given", "refusal": false, "reload": false, "flareOver": false, "timers": [12000, 0], "timersAt": "2026-12-19T09:01:00Z"}}}

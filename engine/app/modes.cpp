@@ -47,7 +47,7 @@ const char *const Usage =
     "[--star <star id>] [--hex <n>] [--want <planet type>|empty] [--toward <n>[,<n>]|<planet type>] [--wait <minutes>] "
     "[--max-crystals <n>] [--counter <n>] [--face yes|smile] [--shipments yes|no] [--mining yes|no] [--reserve <n>] "
     "[--every <minutes>] [--jitter <minutes>] [--once yes] [--dry-run yes] [--windows <start>/<end>,...] "
-    "[--viewer <folder>] [--api <port>] [--view <port>] [--plan <folder>] [--idle yes] [--control <fd>]";
+    "[--viewer <folder>] [--api <port>] [--view <port>] [--plan <folder>] [--idle yes] [--control <fd> [--driven yes]]";
 
 }  // namespace
 
@@ -184,6 +184,11 @@ int Main(const std::vector<std::string> &args) {
         home_live::SetPlanFolder(option("--plan"));
         outcomes::Install();
         log::SetFolder(*option("--out"));
+        if (option("--driven").value_or("no") == "yes") {
+            if (!option("--control")) throw std::invalid_argument("--driven yes needs --control <fd>");
+            return service::Driven(*state, *option("--out"), option("--dry-run").value_or("no") == "yes", callbacks,
+                                   std::stoi(*option("--control")));
+        }
         return service::Serve(*state, *option("--out"), option("--viewer").value_or(""),
                               option("--api") ? std::stoi(*option("--api")) : service::DefaultApiPort,
                               option("--view") ? std::stoi(*option("--view")) : service::DefaultViewPort,

@@ -97,12 +97,14 @@ void ServiceWait(std::optional<Time> until) {
     }
 }
 
+}  // namespace
+
 // What needs doing, for the metrics' alerts row: a fail when the scan's wanted result can no longer come
 // (ScanProgress.Unreachable), kept after the scan until another is asked for, a warning while the scan under way plans
 // crystals or has spent them, one while the scan asked for alongside cannot start yet (ScanProgress.AlongsideHeld), and
 // one while a surprise holds the Miner stopped (RollFreeze). The strategic artifact's alerts come from the live
 // document. Called with the lock held.
-Json Alerts() {
+Json parts::Alerts() {
     ::hades::game::LockGuard progressGuard(::hades::pilot::scan::progressLock);
     Json alerts = Json::array();
     auto alert = [&](const char *name, const char *level, const std::string &text) {
@@ -130,10 +132,12 @@ Json Alerts() {
 // (SteerRoom); how far each lever can still go (ScanProgress.LeverRoom); and the phone's windows of at least
 // PhoneWindowShortest (policy::PhoneWindows). Null with no scan planned. It never fails the heartbeat. Called with
 // the lock held.
+namespace {
 constexpr int SteeringSpan = 10;
 const Ticks PhoneWindowShortest = utc::Minutes(10);
+}  // namespace
 
-Json Steering(Time now) {
+Json parts::Steering(Time now) {
     try {
         ::hades::game::LockGuard progressGuard(::hades::pilot::scan::progressLock);
         if (!scan || !scan->PlannedCounter || !objects::Tables()) return nullptr;
@@ -183,6 +187,8 @@ Json Steering(Time now) {
         return nullptr;
     }
 }
+
+namespace {
 
 // The service's state for the metrics exporter, rewritten whole every HeartbeatEvery: when it was written and when the
 // service next logs in, both Unix seconds (the login null while logged in or never), whether it is logged in, and what
@@ -262,37 +268,46 @@ std::optional<Time> ResearchDone(const std::string &outFolder) {
 
 }  // namespace
 
+ScanStretched parts::ScanStretch(const std::string &state, const std::string &outFolder, const ScanSettings &settings,
+                                 bool shipments, const std::shared_ptr<::hades::pilot::scan::ScanProgress> &progress,
+                                 bool dryRun, Callbacks &callbacks) {
+    bool sendNothing = dryRun || settings.DryRun;
+    tap::SetHomeStarCommandTypes(sendNothing ? tap::Commands{} : tap::ScanJobCommands(shipments, settings.Mining));
+    {
+        ::hades::game::LockGuard guard(::hades::pilot::scan::progressLock);
+        progress->StopReason.reset();
+    }
+    inGame = true;
+    ScanStretched stretch;
+    stretch.result = ::hades::pilot::scan::ScanSector(
+        state, outFolder, settings.Hex, settings.Want, settings.Toward, settings.Wait, settings.MaxCrystals,
+        sendNothing, shipments, settings.Counter, settings.Face, settings.AllowPlanetArtifacts, callbacks,
+        progress.get(), settings.Mining, settings.Alongside, settings.Smile, settings.Candidates);
+    inGame = false;
+    program::parts::activeShipping = nullptr;
+    home_live::Rewrite();
+    stretch.interrupted = program::parts::stopping;
+    {
+        ::hades::game::LockGuard guard(::hades::pilot::scan::progressLock);
+        stretch.stopReason = progress->StopReason;
+        stretch.revealed = progress->Revealed;
+    }
+    return stretch;
+}
+
 namespace {
 
 // One stretch of a scan: from logging in until the scan is over or the login is taken.
 void RunScan(const std::string &state, const std::string &outFolder, const ServiceRequests &asked,
              const std::shared_ptr<::hades::pilot::scan::ScanProgress> &progress, bool dryRun, Callbacks &callbacks) {
     const ScanSettings &settings = *asked.Scan;
-    bool sendNothing = dryRun || settings.DryRun;
     Activity("scanning hex " + std::to_string(settings.Hex) + (settings.DryRun ? " (dry run)" : ""));
-    tap::SetHomeStarCommandTypes(sendNothing ? tap::Commands{}
-                                             : tap::ScanJobCommands(asked.Shipments, settings.Mining));
-    {
-        ::hades::game::LockGuard guard(::hades::pilot::scan::progressLock);
-        progress->StopReason.reset();
-    }
-    inGame = true;
-    int result = ::hades::pilot::scan::ScanSector(
-        state, outFolder, settings.Hex, settings.Want, settings.Toward, settings.Wait, settings.MaxCrystals,
-        sendNothing, asked.Shipments, settings.Counter, settings.Face, settings.AllowPlanetArtifacts, callbacks,
-        progress.get(), settings.Mining, settings.Alongside, settings.Smile, settings.Candidates);
-    inGame = false;
-    program::parts::activeShipping = nullptr;
-    home_live::Rewrite();
+    ScanStretched stretch = ScanStretch(state, outFolder, settings, asked.Shipments, progress, dryRun, callbacks);
     if (program::parts::shutdown) return;
-    bool interrupted = program::parts::stopping;
-    std::optional<int> stopReason;
-    bool revealed;
-    {
-        ::hades::game::LockGuard guard(::hades::pilot::scan::progressLock);
-        stopReason = progress->StopReason;
-        revealed = progress->Revealed;
-    }
+    bool interrupted = stretch.interrupted;
+    std::optional<int> stopReason = stretch.stopReason;
+    bool revealed = stretch.revealed;
+    int result = stretch.result;
     if (stopReason == 103) {
         Time back;
         {
