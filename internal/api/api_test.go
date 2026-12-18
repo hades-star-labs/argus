@@ -57,7 +57,7 @@ func pilot(t *testing.T, answers map[string]func() (int, string)) (*httptest.Ser
 
 func service(t *testing.T, pilotURL string) *httptest.Server {
 	t.Helper()
-	handler, err := NewServer(pilotURL, &http.Client{Timeout: 5 * time.Second})
+	handler, err := NewServer(pilotURL, &http.Client{Timeout: 5 * time.Second}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,5 +225,27 @@ func TestTheClientReadsThePilotsStatus(t *testing.T) {
 	if status.Scan.Value.Settings.Hex != 28 || status.Scan.Value.Settings.Counter.Value != 481770315 ||
 		!status.Flare.Value.ReadAt.Null {
 		t.Errorf("read %+v", status)
+	}
+}
+
+type linkStatus struct{ status *oas.Status }
+
+func (l linkStatus) Status(context.Context) (*oas.Status, error) { return l.status, nil }
+
+// With the control link, the status comes over it, and the pilot's own API is not asked.
+func TestTheStatusComesOverTheLinkWhenThereIsOne(t *testing.T) {
+	stand, seen := pilot(t, nil)
+	handler, err := NewServer(stand.URL, &http.Client{Timeout: 5 * time.Second},
+		linkStatus{&oas.Status{Activity: "over the link", Log: []string{}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	if code, answer := send(t, "GET", server.URL+"/api/status", ""); code != 200 || answer["activity"] != "over the link" {
+		t.Errorf("answered %d %v", code, answer)
+	}
+	if len(*seen) != 0 {
+		t.Errorf("the pilot's API was asked %v", *seen)
 	}
 }

@@ -1,7 +1,8 @@
 // `serve --state <folder> --out <folder> [--viewer <folder>] [--api <port>] [--view <port>] [--plan <folder>]
 // [--dry-run yes] [--idle yes]`: the pilot as one long-running service for the home account's home star. It takes
 // requests over an HTTP API (--api, default 7300) and serves the live home star viewer (--view, default 7200, from the
-// files in --viewer). `argus service` is its client.
+// files in --viewer). `argus service` is its client. With --control <fd>, argus-service, which runs it, drives it over
+// the control link on that descriptor too (protocol/README.md).
 //
 // What it does, by what it has been asked (ServiceRequests, kept in <state>/service.json):
 // - Outside a scan it visits: logs in, works as a mining visit does (mine_job.cpp: the Miner, shipment runs, artifact
@@ -20,12 +21,14 @@
 #include "callbacks.hpp"
 #include "utc.hpp"
 
+#include <optional>
 #include <string>
 
 namespace hades::pilot::service {
 
+// With controlFd, the service is also driven over the control link on that descriptor (control_link.hpp).
 int Serve(const std::string &state, const std::string &outFolder, const std::string &viewerFolder, int apiPort,
-          int viewPort, bool dryRun, bool idle, Callbacks &callbacks);
+          int viewPort, bool dryRun, bool idle, Callbacks &callbacks, std::optional<int> controlFd = std::nullopt);
 
 inline constexpr int DefaultApiPort = 7300;
 inline constexpr int DefaultViewPort = 7200;

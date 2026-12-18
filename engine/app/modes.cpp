@@ -47,7 +47,7 @@ const char *const Usage =
     "[--star <star id>] [--hex <n>] [--want <planet type>|empty] [--toward <n>[,<n>]|<planet type>] [--wait <minutes>] "
     "[--max-crystals <n>] [--counter <n>] [--face yes|smile] [--shipments yes|no] [--mining yes|no] [--reserve <n>] "
     "[--every <minutes>] [--jitter <minutes>] [--once yes] [--dry-run yes] [--windows <start>/<end>,...] "
-    "[--viewer <folder>] [--api <port>] [--view <port>] [--plan <folder>] [--idle yes]";
+    "[--viewer <folder>] [--api <port>] [--view <port>] [--plan <folder>] [--idle yes] [--control <fd>]";
 
 }  // namespace
 
@@ -188,7 +188,8 @@ int Main(const std::vector<std::string> &args) {
                               option("--api") ? std::stoi(*option("--api")) : service::DefaultApiPort,
                               option("--view") ? std::stoi(*option("--view")) : service::DefaultViewPort,
                               option("--dry-run").value_or("no") == "yes", option("--idle").value_or("no") == "yes",
-                              callbacks);
+                              callbacks,
+                              option("--control") ? std::optional(std::stoi(*option("--control"))) : std::nullopt);
     }
     if (args[0] == "home" && option("--out") && option("--windows")) {
         tap::Install(tap::WatchTypes());

@@ -14,20 +14,27 @@ import (
 	"github.com/hades-star-labs/argus/internal/api/oas"
 )
 
-// Pilot answers each operation by asking the pilot.
+// Pilot answers each operation by asking the pilot: the status over the control link when there is one
+// (internal/pilot), the rest through the pilot's own API.
 type Pilot struct {
 	Client *oas.Client
+	Link   StatusSource
+}
+
+// StatusSource gives the service's status, as the control link does.
+type StatusSource interface {
+	Status(ctx context.Context) (*oas.Status, error)
 }
 
 var _ oas.Handler = Pilot{}
 
-// NewServer serves the API, answering with the pilot's API at pilotURL.
-func NewServer(pilotURL string, client *http.Client) (http.Handler, error) {
+// NewServer serves the API, answering with the pilot's API at pilotURL and, unless it is nil, the control link.
+func NewServer(pilotURL string, client *http.Client, link StatusSource) (http.Handler, error) {
 	pilot, err := oas.NewClient(pilotURL, oas.WithClient(client))
 	if err != nil {
 		return nil, err
 	}
-	return oas.NewServer(Pilot{Client: pilot},
+	return oas.NewServer(Pilot{Client: pilot, Link: link},
 		oas.WithErrorHandler(writeError),
 		oas.WithNotFound(nowhere),
 		oas.WithMethodNotAllowed(func(w http.ResponseWriter, r *http.Request, _ string) { nowhere(w, r) }),
@@ -71,6 +78,9 @@ func (Pilot) NewError(_ context.Context, err error) *oas.ErrorStatusCode {
 
 // GetStatus asks the pilot for the service's status.
 func (p Pilot) GetStatus(ctx context.Context) (*oas.Status, error) {
+	if p.Link != nil {
+		return p.Link.Status(ctx)
+	}
 	return p.Client.GetStatus(ctx)
 }
 

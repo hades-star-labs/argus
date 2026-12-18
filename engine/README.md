@@ -85,7 +85,7 @@ declares.
 May read anything below it, never sends a command.
 
 - **views/** (`home_view`, `home_live`, `scan_preview`): the home star as the viewer shows it, written while a visit
-  runs, and the preview of the next scan. `home_live` also receives the pilot's log lines (`log::SetListener`).
+  runs, and the preview of the next scan. `home_live` also receives the pilot's log lines (`log::AddListener`).
 - **quantum_star/** (`qs_view`): the corporation's Quantum Star as the viewer and metrics read it.
 - **recording/** (`session`, `session_export`, `rebuild`, `replay`, `fast_forward`): each visit recorded decrypted,
   in the capture format (login and handshake withheld, the password never written); rebuilding a visit from its
@@ -101,7 +101,8 @@ and shipments), `scan_job`, `qs_watch` (the Quantum Star watch).
 
 The long-running loop that schedules visits, pauses after abnormal ends, and answers the control API
 (`service`, `service_http`, `service_parts`). In the service's container it answers on 7301, behind the Go
-service's API on 7300, and the Go service serves the viewer. It moves to Go piece by piece.
+service's API on 7300, and the Go service serves the viewer. `control_link` is its end of the control link, over which
+the Go service drives it ([protocol/README.md](../protocol/README.md)). It moves to Go piece by piece.
 
 ### common/
 

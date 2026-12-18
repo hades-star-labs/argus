@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- A control link between the service and the pilot, described with sample messages in `protocol/`.
 - The control API's OpenAPI description, with a generated Go server and client (`make api-gen`).
 - The pilot writes a live view of the Quantum Star while it is in the star, served at `/api/qs`.
 - `argus service scan -candidates <n>`: how many of a dry run's best finishes to write, 12 unless given.
@@ -38,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude skills for the pilot, the service, metrics and publishing.
 
 ### Changed
+- The service reads the pilot's status over the control link.
 - The Go service serves the control API; the pilot still answers each request behind it.
 - The home star viewer is served by the Go service; the pilot still answers its buttons.
 - The pilot's runtime layer is split into files by concern.

@@ -468,6 +468,17 @@ void Listen(int port, Handler handle) {
 
 }  // namespace
 
+Json ControlAnswer(const std::string &op, const Json &) {
+    if (op == "status") return Status();
+    if (op == "stop") {
+        program::parts::stopping = true;
+        changes++;
+        log::Line("service: the login under way was asked to end");
+        return Json{{"stopping", true}};
+    }
+    throw std::invalid_argument("no operation " + op);
+}
+
 void StartHttp(int apiPort, int viewPort, const std::string &viewerFolder, const std::string &outFolder) {
     Listen(apiPort, Api);
     if (!viewerFolder.empty()) {

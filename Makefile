@@ -129,6 +129,7 @@ pilot-layers:
 
 pilot-test:
 	$(PILOT_RUN) -v $(RECORDINGS):/w:ro -v $(GOLDEN):/golden:ro -e HADES_GOLDEN=/golden \
+	  -v $(CURDIR)/protocol:/protocol:ro -e HADES_PROTOCOL=/protocol \
 	  -v $(CURDIR)/engine/tests/run.sh:/run.sh:ro -v $(PILOT_OUT)/log:/log $(USERLAND) \
 	  /run.sh /out/pilot-tests /log/pilot-tests.log $(ARGS)
 	@echo "full output: $(PILOT_OUT)/log/pilot-tests.log"

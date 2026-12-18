@@ -153,9 +153,9 @@ void SampleQuantum(Object *ticked, Object *localPlayer) {
         if (ticked != quantum.system.Get()) {
             quantum.system = game::Handle(ticked);
             auto *name = PlayerName.Read<game::String *>(localPlayer);
-            quantum.recorder = std::make_unique<replay::Recorder>(ticked, game::Run<int>(CurrentSubtick, ticked),
-                                                                  names::PlayerId(localPlayer),
-                                                                  name ? std::optional(game::Text(name)) : std::nullopt);
+            quantum.recorder = std::make_unique<replay::Recorder>(
+                ticked, game::Run<int>(CurrentSubtick, ticked), names::PlayerId(localPlayer),
+                name ? std::optional(game::Text(name)) : std::nullopt);
         }
         quantum.recorder->Sample();
     });
@@ -226,7 +226,7 @@ void Note(const std::string &line) {
 
 namespace {
 // The pilot's own log lines go to the status panel from the start of the process.
-[[maybe_unused]] const bool listening = (log::SetListener(Note), true);
+[[maybe_unused]] const bool listening = (log::AddListener(Note), true);
 }  // namespace
 
 void Flush() {

@@ -46,10 +46,12 @@ private:
 
 // Where each line goes in place of standard output, with whether it came from the client library; null for standard
 // output.
-// Receives each of the pilot's own lines (not the client library's), stamped, besides the sink: the home star view's
-// status panel registers one (home_live.cpp).
+// Receives each of the pilot's own lines (not the client library's), stamped, besides the sink, on the thread that
+// logged it, so it must not block: the home star view's status panel (home_live.cpp) and the service's control link
+// (control_link.cpp) add one each. At most MaxListeners, for the process.
 using Listener = void (*)(const std::string &line);
-void SetListener(Listener listener);
+inline constexpr int MaxListeners = 4;
+void AddListener(Listener listener);
 using Sink = void (*)(const char *line, bool fromClient);
 void SetSink(Sink sink);
 

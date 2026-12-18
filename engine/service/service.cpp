@@ -1,5 +1,6 @@
 #include "service.hpp"
 
+#include "control_link.hpp"
 #include "game_names.hpp"
 #include "game_objects.hpp"
 #include "home_live.hpp"
@@ -358,7 +359,7 @@ std::optional<Time> PauseAfterAbnormalEnd(const std::string &state, Time now) {
 }  // namespace
 
 int Serve(const std::string &state, const std::string &outFolder, const std::string &viewerFolder, int apiPort,
-          int viewPort, bool dryRun, bool idleAsked, Callbacks &callbacks) {
+          int viewPort, bool dryRun, bool idleAsked, Callbacks &callbacks, std::optional<int> controlFd) {
     using program::parts::shutdown;
     using program::parts::stopping;
     {
@@ -384,8 +385,10 @@ int Serve(const std::string &state, const std::string &outFolder, const std::str
     }
     std::ofstream(state + "/service.running") << utc::UnixSeconds(utc::Now()) << '\n';
     StartHttp(apiPort, viewPort, viewerFolder, outFolder);
+    if (controlFd) link::Start(*controlFd, ControlAnswer);
     log::Line("the service is up: API on port " + std::to_string(apiPort) +
               (viewerFolder.empty() ? "" : ", viewer on port " + std::to_string(viewPort)) +
+              (controlFd ? ", control link on descriptor " + std::to_string(*controlFd) : "") +
               (dryRun ? ", dry run" : "") + (idleAsked ? ", idle" : ""));
     bool stayIdle = idleAsked;
     if (!stayIdle && !fs::exists(state + "/login.info")) {

@@ -16,14 +16,20 @@ import (
 )
 
 // Run starts the pilot and gives its exit code when it ends. SIGTERM and SIGINT are passed on, so it can leave the game
-// cleanly; an unclean end delays the next login.
-func Run(command []string) (int, error) {
+// cleanly; an unclean end delays the next login. The extra files are the pilot's descriptors 3 on, such as its end of
+// the control link; they are closed here once it has them.
+func Run(command []string, extra ...*os.File) (int, error) {
 	signals := make(chan os.Signal, 4)
 	signal.Notify(signals, syscall.SIGTERM, syscall.SIGINT)
 	defer signal.Stop(signals)
 	cmd := exec.Command(command[0], command[1:]...) //nolint:gosec // the image's own command line
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Start(); err != nil {
+	cmd.ExtraFiles = extra
+	err := cmd.Start()
+	for _, file := range extra {
+		_ = file.Close()
+	}
+	if err != nil {
 		return 1, err
 	}
 	ended := make(chan error, 1)

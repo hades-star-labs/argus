@@ -1,0 +1,1 @@
+{"ask": {"op": "hello"}, "answer": {"id": null, "error": "an ask is an object with a numeric id"}}

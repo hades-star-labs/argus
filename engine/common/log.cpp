@@ -1,5 +1,6 @@
 #include "log.hpp"
 
+#include <array>
 #include <atomic>
 
 #include <ctime>
@@ -7,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <stdexcept>
 
 namespace hades::pilot::log {
 
@@ -41,10 +43,16 @@ std::string Now() {
 }
 
 namespace {
-std::atomic<Listener> listener{nullptr};
+std::array<std::atomic<Listener>, MaxListeners> listeners{};
 }  // namespace
 
-void SetListener(Listener to) { listener = to; }
+void AddListener(Listener to) {
+    for (auto &slot : listeners) {
+        Listener empty = nullptr;
+        if (slot.compare_exchange_strong(empty, to)) return;
+    }
+    throw std::logic_error("the log has room for no more listeners");
+}
 
 void Line(const std::string &text, bool fromClient) {
     if (quiet > 0) return;
@@ -53,7 +61,11 @@ void Line(const std::string &text, bool fromClient) {
         return;
     }
     std::string line = Now() + " " + text;
-    if (Listener to = listener.load(); !fromClient && to) to(line);
+    if (!fromClient) {
+        for (auto &slot : listeners) {
+            if (Listener to = slot.load()) to(line);
+        }
+    }
     std::lock_guard guard(lock);
     if (sink) {
         sink(line.c_str(), fromClient);

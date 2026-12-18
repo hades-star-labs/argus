@@ -2,10 +2,12 @@
 // history filled in.
 //
 //	argus-service run [-viewer <folder>] -- <pilot> <arguments>
-//	                                                  until the pilot ends, with its exit code. Serves the control
-//	                                                  API (api/openapi.yaml) on :7300, answered by the pilot's own
-//	                                                  on 127.0.0.1:7301 (the pilot is to be given --api 7301); with
-//	                                                  -viewer, the home star viewer on :7200
+//	                                                  until the pilot ends, with its exit code. The pilot is given
+//	                                                  the control link (protocol/README.md) as --control 3. Serves
+//	                                                  the control API (api/openapi.yaml) on :7300, answered over
+//	                                                  the link and by the pilot's own API on 127.0.0.1:7301 (the
+//	                                                  pilot is to be given --api 7301); with -viewer, the home star
+//	                                                  viewer on :7200
 //	argus-service catch-up [-since <yyyy-mm-dd>] -- <pilot> fastforward <arguments>
 //	                                                  records what is missing of the star's times away, then backfills
 //
@@ -42,6 +44,7 @@ const (
 	viewerAddress  = ":7200"
 	apiAddress     = ":7300"
 	pilotAPI       = "http://127.0.0.1:7301"
+	linkWait       = 5 * time.Minute
 	backfillEvery  = 10 * time.Minute
 )
 
@@ -72,15 +75,20 @@ func run(args []string) (int, error) {
 		}
 		// The game's ticks are timed: the metrics leave it the other cores.
 		runtime.GOMAXPROCS(1)
+		link, theirs, err := pilot.NewPair(nil)
+		if err != nil {
+			return 1, err
+		}
+		go greet(link)
 		go serveMetrics(recordings)
-		go serveAPI()
+		go serveAPI(link)
 		if *folder != "" {
 			go serveViewer(*folder, recordings)
 		}
 		if vm != "" {
 			go metrics.NewBackfill(recordings).Every(context.Background(), func() metrics.Store { return store(vm) }, backfillEvery)
 		}
-		return pilot.Run(program)
+		return pilot.Run(append(slices.Clone(program), "--control", "3"), theirs)
 	case "catch-up":
 		flags := flag.NewFlagSet("catch-up", flag.ContinueOnError)
 		since := flags.String("since", "", "only logins from this day on (yyyy-mm-dd)")
@@ -102,10 +110,21 @@ func serveMetrics(recordings string) {
 	log.Printf("no metrics: %v", server.ListenAndServe())
 }
 
+// greet checks the control link's protocol once the pilot is up, which takes a few seconds to load the game.
+func greet(link *pilot.Link) {
+	ctx, cancel := context.WithTimeout(context.Background(), linkWait)
+	defer cancel()
+	if err := link.Hello(ctx); err != nil {
+		log.Printf("the control link: %v", err)
+		return
+	}
+	log.Printf("the control link is up, protocol %d", pilot.Protocol)
+}
+
 // serveAPI serves the control API for good. The pilot goes on without it if it fails.
-func serveAPI() {
+func serveAPI(link *pilot.Link) {
 	// A scan's request waits for the login under way to end; the pilot answers at once, so a minute is ample.
-	handler, err := api.NewServer(pilotAPI, &http.Client{Timeout: time.Minute})
+	handler, err := api.NewServer(pilotAPI, &http.Client{Timeout: time.Minute}, link)
 	if err != nil {
 		log.Printf("no API: %v", err)
 		return

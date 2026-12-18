@@ -40,5 +40,8 @@ void LoginAt(Time when);
 // A request changed: saved, and the loop woken; with interrupt, the login under way ends too.
 void ChangeRequests(const std::function<void(ServiceRequests &)> &change, bool interrupt);
 void StartHttp(int apiPort, int viewPort, const std::string &viewerFolder, const std::string &outFolder);
+// The answer to an operation of the control link (control_link.hpp) other than hello: status, as GET /api/status
+// gives it, and stop, which ends the login under way. Anything else is refused.
+Json ControlAnswer(const std::string &op, const Json &ask);
 
 }  // namespace hades::pilot::service::parts
