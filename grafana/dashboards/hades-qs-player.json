@@ -413,7 +413,7 @@
     },
     {
       "type": "stat",
-      "title": "Damage dealt",
+      "title": "Damage to Cerberus",
       "description": "Hit points dealt to Cerberus ships.",
       "targets": [
         {
@@ -1207,7 +1207,7 @@
             "uid": "hades-vm"
           },
           "expr": "sum(last_over_time(hades_qs_damage_total{filled=\"\", flare=\"$flare\", player=\"$player\", kind=\"toCerberus\"}[1d]))",
-          "legendFormat": "dealt",
+          "legendFormat": "to Cerberus",
           "range": true
         },
         {
@@ -1256,7 +1256,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "dealt"
+              "options": "to Cerberus"
             },
             "properties": [
               {
@@ -1271,7 +1271,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "dealt (filled in)"
+              "options": "to Cerberus (filled in)"
             },
             "properties": [
               {
@@ -1746,7 +1746,7 @@
             "uid": "hades-vm"
           },
           "expr": "sum by (flare) (last_over_time(hades_qs_damage_total{filled=\"\", player=\"$player\", kind=\"toCerberus\"}[1y] @ now()))",
-          "legendFormat": "Damage dealt",
+          "legendFormat": "Damage to Cerberus",
           "instant": true,
           "range": false,
           "format": "table"
@@ -1807,7 +1807,7 @@
               "Value #E": "Hydrogen to jump",
               "Value #F": "Hydrogen mined",
               "Value #G": "Hydrogen uploaded",
-              "Value #H": "Damage dealt",
+              "Value #H": "Damage to Cerberus",
               "Value #I": "Damage taken",
               "Value #J": "Credits",
               "Value #K": "Ice boosts",
@@ -1856,7 +1856,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Damage dealt"
+              "options": "Damage to Cerberus"
             },
             "properties": [
               {

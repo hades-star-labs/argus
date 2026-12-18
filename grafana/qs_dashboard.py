@@ -136,7 +136,7 @@ class QuantumDashboard(dashboard.Dashboard):
 LEADERBOARD = [
     ("Kills", "hades_qs_kills_total", ""),
     ("Bases", "hades_qs_bases_destroyed_total", ""),
-    ("Damage dealt", "hades_qs_damage_total", 'kind="toCerberus"'),
+    ("Damage to Cerberus", "hades_qs_damage_total", 'kind="toCerberus"'),
     ("Damage to bases", "hades_qs_damage_total", 'kind="toBases"'),
     ("Damage taken", "hades_qs_damage_total", 'kind="received"'),
     ("Ships lost", "hades_qs_losses_total", ""),
@@ -152,7 +152,7 @@ LEADERBOARD = [
     ("In the star", "hades_qs_player_in_star", ""),
 ]
 LEADERBOARD_HIDDEN = ("Bases", "Jumps again", "In the star")
-DAMAGE_COLUMNS = ("Damage dealt", "Damage to bases", "Damage taken", "Hydrogen to jump", "Hydrogen mined",
+DAMAGE_COLUMNS = ("Damage to Cerberus", "Damage to bases", "Damage taken", "Hydrogen to jump", "Hydrogen mined",
                   "Hydrogen uploaded", "Credits")
 
 
@@ -194,7 +194,7 @@ def corporation():
         ("Ships lost", overall("hades_qs_losses_total"), LOSSES),
         ("Jumps", overall("hades_qs_jumps_total"), JUMPS),
         ("Hydrogen to jump", overall("hades_qs_jump_hydrogen_total"), HYDROGEN),
-        ("Damage dealt", overall("hades_qs_damage_total", 'kind="toCerberus"'), "Hit points dealt to Cerberus ships."),
+        ("Damage to Cerberus", overall("hades_qs_damage_total", 'kind="toCerberus"'), "Hit points dealt to Cerberus ships."),
         ("Damage taken", overall("hades_qs_damage_total", 'kind="received"'), "Hit points taken from Cerberus."),
         ("Credit Planet", overall("hades_qs_fire_credits"), "Credits loaded from the Credit Planet."),
     ]):
@@ -222,7 +222,8 @@ def corporation():
         (running("hades_qs_jumps_total", FLARE), "jumps"),
     ], 0, 12, h=9)
     d.series("Damage", [
-        (running("hades_qs_damage_total", f'{FLARE}, kind="toCerberus"'), "dealt"),
+        (running("hades_qs_damage_total", f'{FLARE}, kind="toCerberus"'), "to Cerberus"),
+        (running("hades_qs_damage_total", f'{FLARE}, kind="toBases"'), "to bases"),
         (running("hades_qs_damage_total", f'{FLARE}, kind="received"'), "taken"),
     ], 12, 12, h=9)
     d.next_line(9)
@@ -280,7 +281,7 @@ def player():
         ("Jumps", own("hades_qs_jumps_total", 'kind="jump"'), ""),
         ("Jumps again", own("hades_qs_jumps_total", 'kind="refresh"'), "After a loss."),
         ("Hydrogen to jump", own("hades_qs_jump_hydrogen_total"), HYDROGEN),
-        ("Damage dealt", own("hades_qs_damage_total", 'kind="toCerberus"'), "Hit points dealt to Cerberus ships."),
+        ("Damage to Cerberus", own("hades_qs_damage_total", 'kind="toCerberus"'), "Hit points dealt to Cerberus ships."),
         ("Damage to bases", own("hades_qs_damage_total", 'kind="toBases"'), ""),
         ("Damage taken", own("hades_qs_damage_total", 'kind="received"'), "Hit points taken from Cerberus."),
         ("Credit Planet", own("hades_qs_fire_credits"), "Credits loaded from the Credit Planet."),
@@ -309,7 +310,7 @@ def player():
         (running("hades_qs_jumps_total", mine), "jumps"),
     ], 0, 12, h=9)
     d.series("Damage", [
-        (running("hades_qs_damage_total", f'{mine}, kind="toCerberus"'), "dealt"),
+        (running("hades_qs_damage_total", f'{mine}, kind="toCerberus"'), "to Cerberus"),
         (running("hades_qs_damage_total", f'{mine}, kind="toBases"'), "to bases"),
         (running("hades_qs_damage_total", f'{mine}, kind="received"'), "taken"),
     ], 12, 12, h=9)
@@ -334,7 +335,7 @@ def player():
         ("Hydrogen to jump", every("hades_qs_jump_hydrogen_total")),
         ("Hydrogen mined", every("hades_qs_hydrogen_total", 'kind="mined"')),
         ("Hydrogen uploaded", every("hades_qs_hydrogen_total", 'kind="uploaded"')),
-        ("Damage dealt", every("hades_qs_damage_total", 'kind="toCerberus"')),
+        ("Damage to Cerberus", every("hades_qs_damage_total", 'kind="toCerberus"')),
         ("Damage taken", every("hades_qs_damage_total", 'kind="received"')),
         ("Credits", every("hades_qs_fire_credits")),
         ("Ice boosts", every("hades_qs_ice_boosts_total")),

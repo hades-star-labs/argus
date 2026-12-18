@@ -1080,7 +1080,7 @@
     },
     {
       "type": "stat",
-      "title": "Damage dealt",
+      "title": "Damage to Cerberus",
       "description": "Hit points dealt to Cerberus ships.",
       "targets": [
         {
@@ -1319,7 +1319,7 @@
             "uid": "hades-vm"
           },
           "expr": "sum by (player) (last_over_time(hades_qs_damage_total{filled=\"\", flare=\"$flare\", kind=\"toCerberus\"}[1y] @ now()))",
-          "legendFormat": "Damage dealt",
+          "legendFormat": "Damage to Cerberus",
           "instant": true,
           "range": false,
           "format": "table"
@@ -1486,7 +1486,7 @@
             "renameByName": {
               "Value #A": "Kills",
               "Value #B": "Bases",
-              "Value #C": "Damage dealt",
+              "Value #C": "Damage to Cerberus",
               "Value #D": "Damage to bases",
               "Value #E": "Damage taken",
               "Value #F": "Ships lost",
@@ -1544,7 +1544,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Damage dealt"
+              "options": "Damage to Cerberus"
             },
             "properties": [
               {
@@ -2313,11 +2313,21 @@
             "uid": "hades-vm"
           },
           "expr": "sum(last_over_time(hades_qs_damage_total{filled=\"\", flare=\"$flare\", kind=\"toCerberus\"}[1d]))",
-          "legendFormat": "dealt",
+          "legendFormat": "to Cerberus",
           "range": true
         },
         {
           "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hades-vm"
+          },
+          "expr": "sum(last_over_time(hades_qs_damage_total{filled=\"\", flare=\"$flare\", kind=\"toBases\"}[1d]))",
+          "legendFormat": "to bases",
+          "range": true
+        },
+        {
+          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "hades-vm"
@@ -2352,7 +2362,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "dealt"
+              "options": "to Cerberus"
             },
             "properties": [
               {
@@ -2367,7 +2377,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "dealt (filled in)"
+              "options": "to Cerberus (filled in)"
             },
             "properties": [
               {
@@ -2375,6 +2385,36 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#0a94bc"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "to bases"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d66a03"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "to bases (filled in)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d66a03"
                 }
               }
             ]
@@ -2389,7 +2429,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#d66a03"
+                  "fixedColor": "#806cb3"
                 }
               }
             ]
@@ -2404,7 +2444,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#d66a03"
+                  "fixedColor": "#806cb3"
                 }
               }
             ]
