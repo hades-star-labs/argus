@@ -753,3 +753,25 @@ func TestAWhiteStarWatchEndsWithALookAhead(t *testing.T) {
 	reason := 103
 	p.answers <- pilot.Ended{Reason: &reason, Why: "the account logged in on another device"}
 }
+
+func TestAWhiteStarWatchWaitsForAStartedScanWithoutEndingItsLogin(t *testing.T) {
+	scanning := quiet(state.Defaults())
+	scanning.Scan = &state.Scan{Hex: 28}
+	scanning.NextVisit = past()
+	s, p, _ := service(t, scanning)
+	p.progress = pilot.Progress{Scan: &pilot.ScanProgress{Started: true, RollsAt: []time.Time{time.Now().Add(4 * time.Minute)}}}
+	run(t, s)
+	expect(t, p, "scan")
+	if _, err := s.WatchWhiteStar(context.Background(), oas.NewOptMinutes(oas.Minutes{Minutes: oas.NewOptInt(15)})); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the watch was noted as waiting", func() bool { return p.noted("waits for the running scan") })
+	p.mu.Lock()
+	stops := p.stops
+	p.mu.Unlock()
+	if stops != 0 {
+		t.Fatalf("the scan's login was asked to end %d times", stops)
+	}
+	reason := 103
+	p.answers <- pilot.Ended{Reason: &reason, Why: "the account logged in on another device"}
+}

@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pilot's own service loop, its HTTP API and viewer server, and the cpp-httplib library they used.
 
 ### Fixed
+- Asking for a White Star watch while a scan runs no longer ends the scan's login; the watch waits for the scan, and the log says so.
 - A Miner is no longer given the same program twice in a row while the game is still starting the first.
 - Shipments and mining leave alone White Star-only ships and ships docked at the White Star Scanner, so the shipment run no longer replans over and over with a transport it cannot route.
 - A scan's login no longer crashes as each plan is finished.

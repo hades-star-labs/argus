@@ -298,6 +298,15 @@ func (s *Service) WatchWhiteStar(_ context.Context, req oas.OptMinutes) (oas.Wat
 		return refused(400, "a White Star watch takes a number of minutes above 0"), nil
 	}
 	until := s.now().Add(time.Duration(minutes) * time.Minute)
+	// A started scan keeps the account: the watch waits for it rather than ending its login.
+	s.mu.Lock()
+	scanning := s.requests.Scan != nil
+	s.mu.Unlock()
+	if scanning && s.scanStarted() {
+		s.change(func(r *state.Requests) { r.WhiteUntil = &until }, false)
+		s.line("service: a White Star watch until " + hourMinute(until) + "Z waits for the running scan, which keeps the account")
+		return s.Status(), nil
+	}
 	s.change(func(r *state.Requests) { r.WhiteUntil = &until }, true)
 	s.loginAt(s.now())
 	s.line("service: watching the White Star until " + hourMinute(until) + "Z")
