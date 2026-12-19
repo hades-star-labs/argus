@@ -3,6 +3,7 @@
 #include "fast_forward.hpp"
 #include "game_names.hpp"
 #include "home_view.hpp"
+#include "orders.hpp"
 #include "log.hpp"
 #include "qs_view.hpp"
 #include "replay.hpp"
@@ -120,10 +121,10 @@ std::string Write(bool live) {
     Object *localPlayer = appNow ? names::LocalPlayer.Read<Object *>(appNow) : nullptr;
     if (localPlayer) player = game::Handle(localPlayer);
     Object *star = system.Get();
-    std::string json =
-        home_view::Document(live, utc::UnixMilliseconds(utc::Now()), source, lines, star, player.Get(), *recorder,
-                            SolarSystemId.Read<int64_t>(star),
-                            scan_preview::Next(star, player.Get(), planFolder, plannedScan), {{"speedUp", speedingUp}});
+    std::string json = home_view::Document(
+        live, utc::UnixMilliseconds(utc::Now()), source, lines, star, player.Get(), *recorder,
+        SolarSystemId.Read<int64_t>(star), scan_preview::Next(star, player.Get(), planFolder, plannedScan),
+        {{"speedUp", speedingUp}}, live && player.Get() ? orders::Controls(star, player.Get()) : service::Json());
     fs::create_directories(fs::path(file).parent_path());
     WriteWhole(file, json);
     return json;
@@ -142,6 +143,9 @@ void WriteQuantum(bool live) {
                               {"source", source},
                               {"status", StatusLinesNow()},
                               {"replay", quantum.recorder->ToJson(SolarSystemId.Read<int64_t>(quantum.system.Get()))}};
+    Object *appNow = app.Get();
+    Object *localPlayer = appNow ? names::LocalPlayer.Read<Object *>(appNow) : nullptr;
+    if (live && localPlayer) document["controls"] = orders::Controls(quantum.system.Get(), localPlayer);
     fs::create_directories(fs::path(quantum.file).parent_path());
     WriteWhole(quantum.file, document.dump());
 }

@@ -7,6 +7,7 @@
 #include "log.hpp"
 #include "messages.hpp"
 #include "home_live.hpp"
+#include "orders.hpp"
 #include "outcomes.hpp"
 
 #include <atomic>
@@ -105,6 +106,7 @@ public:
         stepped_ = true;
         try {
             game::Invoke([&] { Update.As<void>()[app_]((float)gap.count()); });
+            orders::Step(app_.Get());
             home_live::Flush();
             outcomes::Check();
         } catch (const std::exception &error) {
@@ -118,6 +120,20 @@ private:
     Clock::time_point last_ = start_;
     bool stepped_ = false;
     int errors_ = 0;
+};
+
+// A login that settles in a star other than its home star (the server keeps the star the account last visited, so the
+// login after a Quantum Star watch lands there) visits its home star, as the game's star map does
+// (ModeManager.visitSystem), a few times at most.
+class HomeVisit {
+public:
+    // True while the client is on its way home: the caller waits and lets the star settle again. False in the home
+    // star, or once the visits are spent, when the caller finds the client is not in its home star.
+    bool Underway(game::Object *app, game::Object *system, game::Object *player, Seconds now);
+
+private:
+    std::optional<Seconds> last_;
+    int visits_ = 0;
 };
 
 }  // namespace hades::pilot::program::parts

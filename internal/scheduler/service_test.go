@@ -28,6 +28,7 @@ type standIn struct {
 	scanEnds []bool
 	notes    []string
 	forced   []string
+	orders   []pilot.Order
 	watches  []bool // peek, per watch
 	until    []time.Time
 	visits   []bool // prep, per visit
@@ -77,6 +78,16 @@ func (p *standIn) SetDuties(_ context.Context, d pilot.Duties) error {
 	defer p.mu.Unlock()
 	p.duties = append(p.duties, d)
 	return nil
+}
+
+func (p *standIn) Order(_ context.Context, order pilot.Order) (string, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.orders = append(p.orders, order)
+	if order.Ship != 61171 {
+		return "", &pilot.Refusal{Op: "order", Text: "no ship of the account's by that id in this star"}
+	}
+	return "moving Transport 61171", nil
 }
 
 func (p *standIn) Force(_ context.Context, action string) (string, error) {
@@ -237,6 +248,28 @@ func TestARevealedScanIsOverAndVisitsGoOn(t *testing.T) {
 	}
 	p.mu.Unlock()
 	p.answers <- pilot.Ended{}
+}
+
+// A scan whose stretch ended before the scan started (its login landed in another star) is kept and tried again a
+// minute on, three times, before it is given up.
+func TestAScanThatEndedBeforeItStartedIsTriedAgain(t *testing.T) {
+	asked := quiet(state.Defaults())
+	asked.Scan = &state.Scan{Hex: 28}
+	asked.NextVisit = past()
+	s, p, dir := service(t, asked)
+	run(t, s)
+	expect(t, p, "scan")
+	p.answers <- pilot.Ended{Result: 1}
+	eventually(t, "it tries again", func() bool { return p.noted("the scan of hex 28 ended before it started (result 1)") })
+	if saved(dir).Scan == nil {
+		t.Error("the scan was dropped")
+	}
+	if next := saved(dir).NextVisit; next == nil || next.Sub(time.Now().Add(time.Minute)).Abs() > time.Second {
+		t.Errorf("back at %v", next)
+	}
+	if s.scanRetries != 1 {
+		t.Errorf("%d tries", s.scanRetries)
+	}
 }
 
 func TestAPauseStartsNoLogin(t *testing.T) {
@@ -466,6 +499,8 @@ func is(answer any, status int) bool {
 		code = a.StatusCode
 	case *oas.ShowStarBadRequest:
 		code = a.StatusCode
+	case *oas.OrderConflict:
+		code = a.StatusCode
 	case *oas.ShowStarConflict:
 		code = a.StatusCode
 	default:
@@ -483,6 +518,40 @@ func notedFirst(answer any, words string) bool {
 func noted(answer any, note string) bool {
 	n, ok := answer.(*oas.Note)
 	return ok && n.Note == note
+}
+
+// The viewer's orders go to the login under way, which answers them; logged out or paused, they are refused.
+func TestTheViewersOrdersGoToTheLoginUnderWay(t *testing.T) {
+	s, p, _ := service(t, state.Defaults())
+	ctx := context.Background()
+	move := &oas.Order{Kind: oas.OrderKindMove, Star: oas.NewOptOrderStar(oas.OrderStarQuantum), Ship: 61171, To: oas.NewOptInt(65)}
+	if res, _ := s.Order(ctx, move); !is(res, 409) {
+		t.Errorf("logged out: %#v", res)
+	}
+	s.mu.Lock()
+	s.inGame = true
+	s.mu.Unlock()
+	if res, _ := s.Order(ctx, move); !noted(res, "moving Transport 61171") {
+		t.Errorf("a move: %#v", res)
+	}
+	other := &oas.Order{Kind: oas.OrderKindGate, Ship: 7, Gate: oas.NewOptInt(65), Load: oas.NewOptInt(5655)}
+	if res, _ := s.Order(ctx, other); !is(res, 409) ||
+		res.(*oas.OrderConflict).Response.Error != "no ship of the account's by that id in this star" {
+		t.Errorf("another's ship: %#v", res)
+	}
+	p.mu.Lock()
+	if len(p.orders) != 2 || p.orders[0].Star != "quantum" || p.orders[0].To == nil || *p.orders[0].To != 65 ||
+		p.orders[0].Gate != nil || p.orders[1].Load == nil || *p.orders[1].Load != 5655 {
+		t.Errorf("the pilot's orders %+v", p.orders)
+	}
+	p.mu.Unlock()
+	_, _ = s.Pause(ctx, oas.NewOptMinutes(oas.Minutes{Minutes: oas.NewOptInt(30)}))
+	if res, _ := s.Order(ctx, move); !is(res, 409) {
+		t.Errorf("paused: %#v", res)
+	}
+	s.mu.Lock()
+	s.inGame = false
+	s.mu.Unlock()
 }
 
 // What the API does not describe is refused before the service sees it: {"error": ...}, with its status.

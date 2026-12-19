@@ -43,6 +43,8 @@ during the next visit. After time with nothing running, use the `metrics` skill'
 - The viewer's star switch logs in too (`POST /api/star`): the Quantum Star starts a watch that the page keeps while
   it shows the star, and the home star ends it with a visit. Do not click it on the user's behalf. A scan gives way
   until its scanner starts, then keeps the game in the home star; a flare-up keeps it in the Quantum Star.
+- The viewer's orders (`POST /api/order`) send a game command for one of the account's ships: moves, Quantum Star
+  gate loads and unloads, the fire planet's credits. Only the user clicks them; never send one on their behalf.
 - Never `docker kill` it or remove its container while it is logged in: an unclean end delays the next login.
 - To try a change without the account, use `make trial-up` and `make trial-down`: the whole stack on other ports,
   never logging in. Build and run its own image so the live one is not replaced:

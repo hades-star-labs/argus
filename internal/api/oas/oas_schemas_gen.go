@@ -367,6 +367,7 @@ func (s *Note) SetNote(val string) {
 }
 
 func (*Note) forceRes()    {}
+func (*Note) orderRes()    {}
 func (*Note) showStarRes() {}
 
 // NewOptBool returns new OptBool with value set to v.
@@ -691,6 +692,52 @@ func (o OptMinutes) Or(d Minutes) Minutes {
 	return d
 }
 
+// NewOptOrderStar returns new OptOrderStar with value set to v.
+func NewOptOrderStar(v OrderStar) OptOrderStar {
+	return OptOrderStar{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptOrderStar is optional OrderStar.
+type OptOrderStar struct {
+	Value OrderStar
+	Set   bool
+}
+
+// IsSet returns true if OptOrderStar was set.
+func (o OptOrderStar) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptOrderStar) Reset() {
+	var v OrderStar
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptOrderStar) SetTo(v OrderStar) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptOrderStar) Get() (v OrderStar, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptOrderStar) Or(d OrderStar) OrderStar {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptScanStatus returns new OptScanStatus with value set to v.
 func NewOptScanStatus(v ScanStatus) OptScanStatus {
 	return OptScanStatus{
@@ -781,6 +828,212 @@ func (o OptString) Or(d string) string {
 		return v
 	}
 	return d
+}
+
+// Ref: #/components/schemas/Order
+type Order struct {
+	// Move: the ship to `to`; gate: at gate `gate`, the artifact `load` (a shipment id in the gate) aboard
+	// and or `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard.
+	Kind OrderKind `json:"kind"`
+	// The star the page showed; refused when the game is in the other.
+	Star   OptOrderStar `json:"star"`
+	Ship   int          `json:"ship"`
+	To     OptInt       `json:"to"`
+	Gate   OptInt       `json:"gate"`
+	Load   OptInt       `json:"load"`
+	Unload OptInt       `json:"unload"`
+	Holder OptInt       `json:"holder"`
+	Job    OptInt       `json:"job"`
+}
+
+// GetKind returns the value of Kind.
+func (s *Order) GetKind() OrderKind {
+	return s.Kind
+}
+
+// GetStar returns the value of Star.
+func (s *Order) GetStar() OptOrderStar {
+	return s.Star
+}
+
+// GetShip returns the value of Ship.
+func (s *Order) GetShip() int {
+	return s.Ship
+}
+
+// GetTo returns the value of To.
+func (s *Order) GetTo() OptInt {
+	return s.To
+}
+
+// GetGate returns the value of Gate.
+func (s *Order) GetGate() OptInt {
+	return s.Gate
+}
+
+// GetLoad returns the value of Load.
+func (s *Order) GetLoad() OptInt {
+	return s.Load
+}
+
+// GetUnload returns the value of Unload.
+func (s *Order) GetUnload() OptInt {
+	return s.Unload
+}
+
+// GetHolder returns the value of Holder.
+func (s *Order) GetHolder() OptInt {
+	return s.Holder
+}
+
+// GetJob returns the value of Job.
+func (s *Order) GetJob() OptInt {
+	return s.Job
+}
+
+// SetKind sets the value of Kind.
+func (s *Order) SetKind(val OrderKind) {
+	s.Kind = val
+}
+
+// SetStar sets the value of Star.
+func (s *Order) SetStar(val OptOrderStar) {
+	s.Star = val
+}
+
+// SetShip sets the value of Ship.
+func (s *Order) SetShip(val int) {
+	s.Ship = val
+}
+
+// SetTo sets the value of To.
+func (s *Order) SetTo(val OptInt) {
+	s.To = val
+}
+
+// SetGate sets the value of Gate.
+func (s *Order) SetGate(val OptInt) {
+	s.Gate = val
+}
+
+// SetLoad sets the value of Load.
+func (s *Order) SetLoad(val OptInt) {
+	s.Load = val
+}
+
+// SetUnload sets the value of Unload.
+func (s *Order) SetUnload(val OptInt) {
+	s.Unload = val
+}
+
+// SetHolder sets the value of Holder.
+func (s *Order) SetHolder(val OptInt) {
+	s.Holder = val
+}
+
+// SetJob sets the value of Job.
+func (s *Order) SetJob(val OptInt) {
+	s.Job = val
+}
+
+type OrderBadRequest ErrorStatusCode
+
+func (*OrderBadRequest) orderRes() {}
+
+type OrderConflict ErrorStatusCode
+
+func (*OrderConflict) orderRes() {}
+
+// Move: the ship to `to`; gate: at gate `gate`, the artifact `load` (a shipment id in the gate) aboard
+// and or `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard.
+type OrderKind string
+
+const (
+	OrderKindMove OrderKind = "move"
+	OrderKindGate OrderKind = "gate"
+	OrderKindLoad OrderKind = "load"
+)
+
+// AllValues returns all OrderKind values.
+func (OrderKind) AllValues() []OrderKind {
+	return []OrderKind{
+		OrderKindMove,
+		OrderKindGate,
+		OrderKindLoad,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s OrderKind) MarshalText() ([]byte, error) {
+	switch s {
+	case OrderKindMove:
+		return []byte(s), nil
+	case OrderKindGate:
+		return []byte(s), nil
+	case OrderKindLoad:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *OrderKind) UnmarshalText(data []byte) error {
+	switch OrderKind(data) {
+	case OrderKindMove:
+		*s = OrderKindMove
+		return nil
+	case OrderKindGate:
+		*s = OrderKindGate
+		return nil
+	case OrderKindLoad:
+		*s = OrderKindLoad
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The star the page showed; refused when the game is in the other.
+type OrderStar string
+
+const (
+	OrderStarHome    OrderStar = "home"
+	OrderStarQuantum OrderStar = "quantum"
+)
+
+// AllValues returns all OrderStar values.
+func (OrderStar) AllValues() []OrderStar {
+	return []OrderStar{
+		OrderStarHome,
+		OrderStarQuantum,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s OrderStar) MarshalText() ([]byte, error) {
+	switch s {
+	case OrderStarHome:
+		return []byte(s), nil
+	case OrderStarQuantum:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *OrderStar) UnmarshalText(data []byte) error {
+	switch OrderStar(data) {
+	case OrderStarHome:
+		*s = OrderStarHome
+		return nil
+	case OrderStarQuantum:
+		*s = OrderStarQuantum
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Ref: #/components/schemas/Paused

@@ -27,22 +27,24 @@ type Pilot interface {
 	Progress(ctx context.Context) (pilot.Progress, error)
 	SetDuties(ctx context.Context, d pilot.Duties) error
 	Force(ctx context.Context, action string) (string, error)
+	Order(ctx context.Context, order pilot.Order) (string, error)
 	Note(ctx context.Context, line string) error
 	ScanEnd(ctx context.Context, kept bool) error
 }
 
 const (
-	visitEvery       = 60 * time.Minute
-	visitJitter      = 10 * time.Minute
-	heartbeatEvery   = 15 * time.Second
-	peekLimit        = 5 * time.Minute  // a read of the flare-up's timers takes at most this long
-	peekRetry        = 60 * time.Minute // and after one that failed, the next comes no sooner
-	holdLongest      = 10 * time.Minute // an update's hold lapses after this
-	quickly          = 5 * time.Second  // for an ask that is answered at once
-	abnormalPause    = 30 * time.Minute
-	abnormalsAllowed = 3
-	abnormalHalt     = 30 * 24 * time.Hour
-	statusLines      = 15
+	visitEvery         = 60 * time.Minute
+	visitJitter        = 10 * time.Minute
+	heartbeatEvery     = 15 * time.Second
+	peekLimit          = 5 * time.Minute  // a read of the flare-up's timers takes at most this long
+	peekRetry          = 60 * time.Minute // and after one that failed, the next comes no sooner
+	holdLongest        = 10 * time.Minute // an update's hold lapses after this
+	quickly            = 5 * time.Second  // for an ask that is answered at once
+	abnormalPause      = 30 * time.Minute
+	scanRetriesAllowed = 3 // tries again for a scan whose stretch ended before it started
+	abnormalsAllowed   = 3
+	abnormalHalt       = 30 * 24 * time.Hour
+	statusLines        = 15
 )
 
 // clock is the time as the service keeps it: in UTC, to the tenth of a microsecond service.json keeps.
@@ -57,6 +59,8 @@ type Service struct {
 	dryRun   bool
 	now      func() time.Time
 	Log      *Lines
+
+	scanRetries int // tries again for the scan asked for, its stretches having ended before it started (runScan)
 
 	mu        sync.Mutex
 	requests  state.Requests
@@ -415,6 +419,17 @@ func (s *Service) runScan(ctx context.Context, asked state.Requests) {
 	if ended.Interrupted {
 		return
 	}
+	// A scan that had not started when its stretch ended (the client away from its home star, say) is tried again a
+	// minute on, a few times, before it is given up.
+	if !ended.Revealed && !s.scanStarted() && s.scanRetries < scanRetriesAllowed {
+		s.scanRetries++
+		back := s.now().Add(time.Minute)
+		s.loginAt(back)
+		s.line(fmt.Sprintf("the scan of hex %d ended before it started (result %d); trying again at %sZ (%d of %d)",
+			settings.Hex, ended.Result, hourMinute(back), s.scanRetries, scanRetriesAllowed))
+		return
+	}
+	s.scanRetries = 0
 	if ended.Revealed {
 		s.line(fmt.Sprintf("the scan of hex %d is over (result %d)", settings.Hex, ended.Result))
 	} else {

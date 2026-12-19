@@ -64,6 +64,15 @@ type Invoker interface {
 	//
 	// GET /api/status
 	GetStatus(ctx context.Context) (*Status, error)
+	// Order invokes order operation.
+	//
+	// A command the user clicked for in the viewer, carried out by the login under way: a move of one of
+	// the account's ships, a Quantum Star gate's artifact loaded or unloaded, or a shipment loaded such as
+	// the fire planet's credits. Refused while logged out or paused, and with the game's own reason when
+	// it does not take it.
+	//
+	// POST /api/order
+	Order(ctx context.Context, request *Order) (OrderRes, error)
 	// Pause invokes pause operation.
 	//
 	// Start no login for so many minutes; during a scan the pause ends early for its next roll.
@@ -644,6 +653,92 @@ func (c *Client) sendGetStatus(ctx context.Context) (res *Status, err error) {
 
 	stage = "DecodeResponse"
 	result, err := decodeGetStatusResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Order invokes order operation.
+//
+// A command the user clicked for in the viewer, carried out by the login under way: a move of one of
+// the account's ships, a Quantum Star gate's artifact loaded or unloaded, or a shipment loaded such as
+// the fire planet's credits. Refused while logged out or paused, and with the game's own reason when
+// it does not take it.
+//
+// POST /api/order
+func (c *Client) Order(ctx context.Context, request *Order) (OrderRes, error) {
+	res, err := c.sendOrder(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendOrder(ctx context.Context, request *Order) (res OrderRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("order"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/api/order"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, OrderOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/order"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeOrderRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeOrderResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

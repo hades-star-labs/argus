@@ -78,6 +78,8 @@ const game::FieldName ItemQuantumBoosted{TransportItem, "HasEverBeenQuantumBoost
 const game::FieldName ItemArtifactBoosted{TransportItem, "HasEverBeenAppliedArtifactBoost"};
 const game::FieldName ItemQuantumCredits{TransportItem, "QuantumCreditReward"};
 const game::FieldName ItemIsRelic{TransportItem, "IsRelic"};
+const game::FieldName ItemUid{TransportItem, "ShipmentUID"};
+const game::FieldName ItemSlots{TransportItem, "ShipmentSlots"};
 const game::FieldName ItemOrigin{TransportItem, "ShipmentOriginPlayerId"};
 const game::ClassName ArtifactDescription{"Logic", "Logic", "LogicArtifactDescription"};
 const game::FieldName ArtifactModuleType{ArtifactDescription, "ModuleType"};
@@ -121,7 +123,8 @@ Json Player(Object *info) {
 
 Json Artifact(Object *item) {
     Object *artifact = ItemArtifact.Read<Object *>(item);
-    Json json = {{"relic", ItemIsRelic.Read<bool>(item)},
+    Json json = {{"uid", ItemUid.Read<int>(item)},
+                 {"relic", ItemIsRelic.Read<bool>(item)},
                  {"quantumBoosted", ItemQuantumBoosted.Read<bool>(item)},
                  {"artifactBoosted", ItemArtifactBoosted.Read<bool>(item)},
                  {"quantumCredits", ItemQuantumCredits.Read<int>(item)},
@@ -221,6 +224,13 @@ std::string Components(Object *item) {
 }  // namespace
 
 bool IsQuantumStar(Object *system) { return system && QuantumStarField.Read<Object *>(system) != nullptr; }
+
+Json Item(Object *item) {
+    Json json = Artifact(item);
+    json["slots"] = ItemSlots.Read<int>(item);
+    if (!ItemArtifact.Read<Object *>(item)) json.erase("origin");
+    return json;
+}
 
 Json State(Object *system, bool objects) {
     Object *data = QuantumStarField.Read<Object *>(system);

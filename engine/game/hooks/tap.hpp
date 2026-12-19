@@ -3,7 +3,10 @@
 //   dropped there, so nothing the client sends can change the game, whichever code asks to send it. The exceptions are
 //   the jobs that act in the account's own home star: a game command (LogicMessageAddCommand) passes when its class is
 //   in HomeStarCommandTypes, which the job sets, the client is in its own home star, and the command passes that
-//   command's own checks (RefusedHomeStarCommand).
+//   command's own checks (RefusedHomeStarCommand). The other is a command the user clicked for in the viewer
+//   (AllowClicked): that one command object passes, in whichever star the client is, when it is a move, a Quantum Star
+//   gate's load or unload, or a shipment's load, for one of the account's own ships, and the game takes it
+//   (RefusedClickedCommand).
 // - Every message it receives is decrypted by LogicSymmetricalEncryption.Decrypt, whose only caller is TcpConnection.
 // - Both directions go to the current Session. A message whose type Session withholds is listed but not written, and
 //   one holding the account's password is not recorded at all.
@@ -91,6 +94,15 @@ void End();
 
 // Null when the command a LogicMessageAddCommand carries may go; otherwise why not.
 std::optional<std::string> RefusedHomeStarCommand(game::Object *message);
+
+// The command the user clicked for, about to be sent: it alone passes the gate, once, if RefusedClickedCommand passes
+// it. Null clears it.
+void AllowClicked(game::Object *command);
+// Null when a clicked command may go: a move of one of the account's own ships by the client's own route
+// (LogicSetStaticObjectWaypointCommand), a load or unload between one of its own transports and a Quantum Star gate
+// (LogicCommandLoadOrUnloadQSArtifact), or a shipment loaded onto one of its own transports
+// (LogicLoadJobOnFleetCommand), which the game takes for the star and its stored resources pay for.
+std::optional<std::string> RefusedClickedCommand(game::Object *command);
 
 // The move the game's client would send for the same ship and destination (lane_route::For): the same hubs, or none,
 // and the same hydrogen.

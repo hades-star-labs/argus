@@ -175,6 +175,7 @@ std::optional<int> MineVisit(const std::string &state, const std::string &outFol
     Ticker ticker(appObject);
     Ticks lookAround = pace::HumanPause(LookAround);
     std::optional<Ticks> settledAt;
+    HomeVisit homeVisit;
     Ticks mineActAt = Ticks::max();
     std::optional<Ticks> leaveAt;
     Ticks boostUntil{0};
@@ -218,6 +219,10 @@ std::optional<int> MineVisit(const std::string &state, const std::string &outFol
         Object *system = names::CurrentSolarSystem.Read<Object *>(appObject);
         Object *player = names::LocalPlayer.Read<Object *>(appObject);
         if (!callbacks.LoggedIn() || callbacks.StarsLoaded() == 0 || !system || !player) continue;
+        if (homeVisit.Underway(appObject, system, player, ticker.Elapsed())) {
+            settledAt.reset();
+            continue;
+        }
         if (!settledAt) settledAt = now;
         if (now - *settledAt < ScanSettle + lookAround) continue;
         if (names::SolarSystemId.Read<int64_t>(system) != names::HomeSolarSystemId(player)) {

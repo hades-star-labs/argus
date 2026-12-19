@@ -205,7 +205,7 @@ Caddy (`proxy/Caddyfile`) serves the pages over https and sends http there:
 | Address | What |
 |---|---|
 | `https://grafana.argus.localhost` | dashboards |
-| `https://viewer.argus.localhost` | the home star as the pilot sees it; its switch puts the Quantum Star in the game and shows it live (`#qs`) |
+| `https://viewer.argus.localhost` | the home star as the pilot sees it; its switch puts the Quantum Star in the game and shows it live (`#qs`); a selected ship of yours takes orders while logged in: Move, then a click on where to, artifacts in and out at your Quantum Star gate, and the fire planet's credits |
 | `https://wiki.argus.localhost` | the wiki, once built |
 
 Certificates come from Caddy's own local authority until `ARGUS_DOMAIN` names a public domain, then from Let's

@@ -148,6 +148,27 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /api/order:
+    post:
+      operationId: order
+      summary: >
+        A command the user clicked for in the viewer, carried out by the login under way: a move of one of the
+        account's ships, a Quantum Star gate's artifact loaded or unloaded, or a shipment loaded such as the fire
+        planet's credits. Refused while logged out or paused, and with the game's own reason when it does not take it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Order" }
+      responses:
+        "200":
+          description: Sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /api/star:
     post:
       operationId: showStar
@@ -290,6 +311,27 @@ components:
         action:
           type: string
           description: mining, shipments or artifacts; anything else is refused with 400.
+    Order:
+      type: object
+      required: [kind, ship]
+      properties:
+        kind:
+          type: string
+          enum: [move, gate, load]
+          description: >
+            move: the ship to `to`; gate: at gate `gate`, the artifact `load` (a shipment id in the gate) aboard and or
+            `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard.
+        star:
+          type: string
+          enum: [home, quantum]
+          description: The star the page showed; refused when the game is in the other.
+        ship: { type: integer }
+        to: { type: integer }
+        gate: { type: integer }
+        load: { type: integer }
+        unload: { type: integer }
+        holder: { type: integer }
+        job: { type: integer }
     StarChoice:
       type: object
       required: [star]

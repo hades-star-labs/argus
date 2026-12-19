@@ -1117,6 +1117,17 @@ function drawStatics(frame, t) {
         context.drawImage(ring, at.x - size / 2, at.y - size / 2, size, size);
         context.globalCompositeOperation = "source-over";
       }
+      // Its artifacts as the client shows them (QSGateArtifactsInfoBar.SetForGate): the gate prefab's info bar, whose
+      // eight boxes (Artifact8Indicator.SetForStorage) take their colours from the home star viewer
+      // (quantumGateColour).
+      const gateArt = art.render.buildings?.station_qs_incoming_gate;
+      if (memberGate && gateArt && typeof quantumGateColour === "function") {
+        drawLayers(gateArt, at, unityPixels(), {
+          filter: (layer) => layer.path.includes("/QSGateArtifactsInfoBar/"),
+          colourFor: (layer) => quantumGateColour(item.id, layer),
+          matrixFor: (layer) => (layer.zoom ? zoomedMatrix(layer) : null),
+        });
+      }
       const member = memberGate ? replay.players[item.member] : null;
       if (member) {
         const ratio = window.devicePixelRatio || 1;
@@ -3038,8 +3049,9 @@ function bindControls() {
       const ratio = window.devicePixelRatio || 1;
       const box = canvas.getBoundingClientRect();
       const point = { x: (e.clientX - box.left) * ratio, y: (e.clientY - box.top) * ratio };
-      // The simulator viewer takes a click that gives an order (sim.js); otherwise it selects as here.
-      if (!(typeof simClick === "function" && simClick(point, e))) {
+      // The simulator viewer takes a click that gives an order (sim.js), as the home viewer does a move's destination
+      // (home.js orderClick); otherwise it selects as here.
+      if (!(typeof simClick === "function" && simClick(point, e)) && !(typeof orderClick === "function" && orderClick(point))) {
         const hit = shipAt(point);
         const rocket = hit ? null : rocketAt(point);
         selectedId = hit ? hit.ship.id : null;

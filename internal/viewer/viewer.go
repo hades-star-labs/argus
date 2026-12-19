@@ -1,6 +1,6 @@
 // Package viewer serves the star viewer: its page, scripts and art from the viewer folder, and the live documents
-// the pilot and the service write. The overlay's buttons (POST /api/force) and the star switch (POST /api/star) are
-// passed to the service's API, which acts on them.
+// the pilot and the service write. The overlay's buttons (POST /api/force and /api/order) and the star switch (POST
+// /api/star) are passed to the service's API, which acts on them.
 //
 //	GET  /, /home.js, /home.css, /viewer.js, /viewer.css, /art.json, /font.ttf   the page's files
 //	GET  /art/<name>.png, /planet/<name>.png, /tex/<name>.png                    its pictures
@@ -11,6 +11,7 @@
 //	GET  /api/service[?file=&mtime=]   <out>/live/service.json, the service's heartbeat, the same way
 //	POST /api/force                 the pilot's own answer
 //	POST /api/star                  the service's answer: the star the page shows, put in the game
+//	POST /api/order                 the pilot's answer: a command clicked for, sent by the login under way
 package viewer
 
 import (
@@ -42,7 +43,7 @@ var artName = regexp.MustCompile(`^[A-Za-z0-9 _().,'+-]+$`)
 type Handler struct {
 	Folder string       // the viewer's page and art
 	Out    string       // the pilot's output folder, holding live/home.json
-	Force  http.Handler // the service's API, for POST /api/force and /api/star
+	Force  http.Handler // the service's API, for POST /api/force, /api/star and /api/order
 }
 
 func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -54,7 +55,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	path := r.URL.Path
 	switch {
-	case r.Method == http.MethodPost && (path == "/api/force" || path == "/api/star"):
+	case r.Method == http.MethodPost && (path == "/api/force" || path == "/api/star" || path == "/api/order"):
 		h.Force.ServeHTTP(w, r)
 	case path == "/api/home":
 		h.live(w, r, "home.json")

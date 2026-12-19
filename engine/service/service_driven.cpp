@@ -7,6 +7,7 @@
 #include "mining.hpp"
 #include "program.hpp"
 #include "program_parts.hpp"
+#include "orders.hpp"
 #include "qs_watch.hpp"
 #include "service.hpp"
 #include "service_parts.hpp"
@@ -124,6 +125,12 @@ std::optional<Json> Answer(const std::string &op, const Json &ask) {
         return Json{{"stopping", !busy.empty()}};
     }
     if (op == "force") return Force(ask.at("action").get<std::string>());
+    if (op == "order") {
+        if (!inGame) throw std::invalid_argument("not in the game");
+        Json answer = orders::Carry(ask.at("order"), std::chrono::seconds(10));
+        if (answer.contains("error")) throw std::invalid_argument(answer["error"].get<std::string>());
+        return answer;
+    }
     if (op == "note") {
         log::Line(ask.at("line").get<std::string>());
         return Json::object();

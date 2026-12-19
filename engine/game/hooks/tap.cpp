@@ -109,6 +109,8 @@ const game::FieldName RequestedCommand{messages::AddCommand.Class(), "RequestedC
 std::mutex lock;
 std::set<int> allowed;
 Commands homeStarCommandTypes;
+// The command the user clicked for (AllowClicked); compared by reference, never read through.
+game::Object *clicked = nullptr;
 Recorder *session = nullptr;
 std::vector<std::vector<uint8_t>> secrets;
 
@@ -150,7 +152,14 @@ bool MaySend(game::Object *message, bool record) {
         int type = messages::TypeOf(message);
         std::optional<std::string> refused;
         if (type == messages::AddCommand.Type()) {
-            refused = RefusedHomeStarCommand(message);
+            game::Object *command = RequestedCommand.Read<game::Object *>(message);
+            bool isClicked;
+            {
+                ::hades::game::LockGuard guard(lock);
+                isClicked = command && command == clicked;
+                if (isClicked) clicked = nullptr;
+            }
+            refused = isClicked ? RefusedClickedCommand(command) : RefusedHomeStarCommand(message);
         } else {
             ::hades::game::LockGuard guard(lock);
             if (!allowed.count(type)) refused = "not on the allow list";
@@ -533,6 +542,54 @@ std::optional<std::string> RefusedHomeStarCommand(game::Object *message) {
         return "not in its own home star";
     }
     return CommandRefusal(command, system, player, types);
+}
+
+void AllowClicked(game::Object *command) {
+    ::hades::game::LockGuard guard(lock);
+    clicked = command;
+}
+
+namespace {
+const game::ClassName QSArtifactCommand{"Logic", "Logic", "LogicCommandLoadOrUnloadQSArtifact"};
+const game::FieldName QSArtifactTransport{QSArtifactCommand, "m_transportId"};
+const game::FieldName ErrorTid{names::LogicCommand, "ErrorTID"};
+}  // namespace
+
+std::optional<std::string> RefusedClickedCommand(game::Object *command) {
+    game::Object *app = names::ApplicationInstance.Read<game::Object *>(nullptr);
+    game::Object *system = app ? names::CurrentSolarSystem.Read<game::Object *>(app) : nullptr;
+    game::Object *player = app ? names::LocalPlayer.Read<game::Object *>(app) : nullptr;
+    if (!system || !player) return "not in a star";
+    int64_t id = names::PlayerId(player);
+    int shipId;
+    if (game::IsA(command, WaypointCommand)) {
+        shipId = WaypointShip.Read<int>(command);
+    } else if (game::IsA(command, QSArtifactCommand)) {
+        shipId = QSArtifactTransport.Read<int>(command);
+    } else if (game::IsA(command, LoadJob)) {
+        shipId = LoadShip.Read<int>(command);
+    } else {
+        return game::ShortClassOf(command) + " is not a command the viewer may send";
+    }
+    Object *ship = Ship(system, shipId);
+    if (!ship || Owner(ship) != id) return "only the account's own ships";
+    if (!IsValidForSolarSystem(command, system, id)) {
+        // The game's own reason, a text id such as TID_SHIPMENT_QS_CERB_WAVE_ACTIVE, when it gives one.
+        game::String *why = ErrorTid.Read<game::String *>(command);
+        std::string reason = why ? game::Text(why) : "";
+        return "the game does not take it in this star now" + (reason.empty() ? "" : " (" + reason + ")");
+    }
+    if (game::IsA(command, WaypointCommand) && !IsClientMove(system, command)) {
+        return "a move goes by the route the game's client gives it, at that route's hydrogen";
+    }
+    if (game::IsA(command, CreditsCostCommand) && game::Run<int>(CreditCost, command) > StoredCredits(player)) {
+        return "the stored credits do not cover it, and the server would make up the rest in crystals";
+    }
+    if (game::IsA(command, HydrogenCostCommand) && HydrogenCost.Read<int>(command) > StoredHydrogenFP3(player)) {
+        return "the stored hydrogen does not cover it, and the server would make up the rest in crystals";
+    }
+    if (game::IsA(command, PremiumCostCommand) && PremiumCost.Read<int>(command) > 0) return "it costs crystals";
+    return std::nullopt;
 }
 
 std::optional<Guid> ParseGuid(const std::string &text) {

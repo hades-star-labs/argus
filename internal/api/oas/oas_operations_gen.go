@@ -12,6 +12,7 @@ const (
 	ForceOperation            OperationName = "Force"
 	GetLogOperation           OperationName = "GetLog"
 	GetStatusOperation        OperationName = "GetStatus"
+	OrderOperation            OperationName = "Order"
 	PauseOperation            OperationName = "Pause"
 	ResumeOperation           OperationName = "Resume"
 	SetDutiesOperation        OperationName = "SetDuties"

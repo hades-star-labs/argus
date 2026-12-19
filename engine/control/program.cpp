@@ -590,4 +590,28 @@ std::string Describe(std::optional<int> reason) {
     return "code " + std::to_string(r);
 }
 
+namespace {
+const game::FieldName ApplicationModeManager{names::ClientApplication, "m_modeManager"};
+const game::FieldName ApplicationInTransition{names::ClientApplication, "m_inTransition"};
+const game::ClassName ModeManager{"client_lib", "client_lib", "ModeManager"};
+const game::MethodName VisitSystem{ModeManager, "visitSystem", 1};
+constexpr Seconds HomeVisitRetry = std::chrono::minutes(1);
+constexpr int HomeVisits = 3;
+}  // namespace
+
+bool parts::HomeVisit::Underway(game::Object *app, game::Object *system, game::Object *player, Seconds now) {
+    int64_t home = names::HomeSolarSystemId(player);
+    if (names::SolarSystemId.Read<int64_t>(system) == home) return false;
+    game::Object *modes = ApplicationModeManager.Read<game::Object *>(app);
+    if (ApplicationInTransition.Read<bool>(app)) return true;
+    if (last_ && now - *last_ < HomeVisitRetry) return true;
+    if (!modes || visits_ >= HomeVisits) return false;
+    visits_++;
+    last_ = now;
+    log::Line("the client is in star " + std::to_string(names::SolarSystemId.Read<int64_t>(system)) +
+              ", not its home star; opening the home star");
+    game::Invoke([&] { VisitSystem.As<void>()[modes](home); });
+    return true;
+}
+
 }  // namespace hades::pilot::program

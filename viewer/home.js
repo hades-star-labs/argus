@@ -900,6 +900,21 @@ function homeBuildingColour(id, layer) {
   return colour ? [...colour.slice(0, 3), 1] : [0, 0, 0, 1];
 }
 
+// A Quantum Star member gate's eight artifact boxes (Artifact8Indicator.SetForStorage, ColorBoxes): the artifacts in
+// the gate's storage in its order, each box its artifact's module type colour, and the rest black. The account's own
+// gate is read from the live document's controls, the others from the watch's last document.
+function quantumGateColour(id, layer) {
+  const box = /ArtifactBox(\d+)$/.exec(layer.path);
+  if (!box) {
+    return null;
+  }
+  const own = shownControls()?.gates?.find((gate) => gate.id === id);
+  const watched = (quantum.watch?.state?.gates || []).find((gate) => gate.id === id)?.storage;
+  const item = (own || watched)?.artifacts?.[Number(box[1]) - 1];
+  const colour = item && art.render.palette.ModuleColorsByType?.[MODULE_SLOT_TYPES.indexOf(item.type)];
+  return colour ? [...colour.slice(0, 3), 1] : [0, 0, 0, 1];
+}
+
 // The research station as the game's selection panel shows it (ClientSpaceBuilding.GetSelectionAreaDescription):
 // "Researching" with the time left and the share done (1 - time left / the artifact's research time), and here the
 // queue and the artifacts ready to collect as well.
@@ -1554,13 +1569,56 @@ function keepStar() {
 
 // ---------- buttons ----------
 
-// For the selected Miner or transport on the live view, buttons that ask the service to act now (POST
-// api/force on the viewer's own port): mining for a Miner, a shipment check or an
-// artifact trip for a transport. The answer shows under them. A recording has no service behind it, so none show.
+// For the selected ship on the live view, buttons that ask the service to act now, on the viewer's own port. A Miner
+// gets mining and a transport a shipment check or an artifact trip (POST api/force), on the home star. Any ship of the
+// account's, in whichever star is shown, gets the orders the pilot's live document names in its controls
+// (orders::Controls) (POST api/order): Move, then a click on where to; at its own Quantum Star gate, each artifact in
+// the gate to load and each aboard to unload; and at an object holding Quantum Credits for the account (the fire planet
+// in a flare-up), loading them. The answer shows under them: what was sent, or why not, the game's reason included. A
+// recording has no service behind it, so none show.
+function shownControls() {
+  if (home.timeline) {
+    return null;
+  }
+  const doc = shownStar === "qs" ? quantum.doc : home.doc;
+  return doc && documentLive(doc) ? doc.controls : null;
+}
+
+function artifactName(item) {
+  return item.type ? `${item.type} artifact${item.level ? ` ${item.level}` : ""}` : `shipment ${item.uid}`;
+}
+
+function controlActions(controls, id) {
+  const ship = controls?.ships?.find((entry) => entry.id === id);
+  if (!ship) {
+    return [];
+  }
+  const star = controls.star === "quantum" ? "quantum" : controls.star === "home" ? "home" : undefined;
+  const order = (fields, label) => ["order", label, { star, ship: id, ...fields }];
+  const actions = [["move", home.moving === id ? "Moving: click where to (Cancel)" : "Move"]];
+  const gate = controls.gates?.find((entry) => entry.id === ship.docked);
+  if (gate) {
+    for (const item of gate.artifacts) {
+      actions.push(order({ kind: "gate", gate: gate.id, load: item.uid }, `Load ${artifactName(item)}`));
+    }
+    for (const item of ship.aboard.filter((entry) => entry.type)) {
+      actions.push(order({ kind: "gate", gate: gate.id, unload: item.uid }, `Unload ${artifactName(item)}`));
+    }
+  }
+  for (const shipment of (controls.shipments || []).filter((entry) => entry.holder === ship.docked)) {
+    actions.push(order({ kind: "load", holder: shipment.holder, job: shipment.uid },
+      `Load ${gamePrice(shipment.quantumCredits)} Quantum Credits (${shipment.slots} slots)`));
+  }
+  return actions;
+}
+
 function updateActions() {
   const panel = home.actions || (home.actions = createActionsPanel());
   const state = homeState();
   const id = selectedId;
+  if (home.moving != null && home.moving !== id) {
+    home.moving = null;
+  }
   let actions = [];
   if (!home.timeline && state && id != null && !(state.drones || []).some(([drone]) => drone === id)) {
     if ((state.miners || []).some((miner) => miner.id === id)) {
@@ -1569,37 +1627,88 @@ function updateActions() {
       actions = [["shipments", "Start shipments"], ["artifacts", "Artifact trip"]];
     }
   }
-  const key = `${id}:${actions.map(([action]) => action).join(",")}`;
+  if (id != null) {
+    actions = actions.concat(controlActions(shownControls(), id));
+  }
+  const key = `${id}:${JSON.stringify(actions)}`;
   if (panel.dataset.key === key) {
     return;
   }
   panel.dataset.key = key;
+  panel.orders = actions;
   panel.hidden = actions.length === 0;
+  const answer = panel.querySelector(".answer")?.textContent || "";
   panel.innerHTML = actions.length === 0 ? "" : `<div class="name">${escapeHtml(shipLabel(id))}</div>` +
-    actions.map(([action, label]) => `<button data-action="${action}">${escapeHtml(label)}</button>`).join("") + `<div class="answer"></div>`;
+    actions.map(([action, label], index) => `<button data-action="${action}" data-index="${index}">${escapeHtml(label)}</button>`).join("") +
+    `<div class="answer">${escapeHtml(answer)}</div>`;
+}
+
+async function askService(path, body) {
+  const answer = home.actions.querySelector(".answer");
+  answer.textContent = "asking the service";
+  try {
+    const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const reply = await response.json().catch(() => ({}));
+    answer.textContent = reply.note || reply.error || `the service answered ${response.status}`;
+  } catch (error) {
+    answer.textContent = `no answer from the service: ${error.message}`;
+  }
 }
 
 function createActionsPanel() {
   const panel = document.createElement("section");
   panel.id = "actions";
   panel.hidden = true;
-  panel.addEventListener("click", async (event) => {
-    const action = event.target?.dataset?.action;
+  panel.addEventListener("click", (event) => {
+    const button = event.target?.closest?.("button");
+    const action = button?.dataset?.action;
     if (!action) {
       return;
     }
-    const answer = panel.querySelector(".answer");
-    answer.textContent = "asking the service";
-    try {
-      const response = await fetch("api/force", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
-      const body = await response.json().catch(() => ({}));
-      answer.textContent = body.note || body.error || `the service answered ${response.status}`;
-    } catch (error) {
-      answer.textContent = `no answer from the service: ${error.message}`;
+    if (action === "move") {
+      home.moving = home.moving === selectedId ? null : selectedId;
+      panel.querySelector(".answer").textContent = home.moving == null ? "" : "click the planet, gate or field to go to";
+      panel.dataset.key = "";
+      updateActions();
+    } else if (action === "order") {
+      askService("api/order", panel.orders[Number(button.dataset.index)][2]);
+    } else {
+      askService("api/force", { action });
     }
   });
   document.getElementById("stage").appendChild(panel);
   return panel;
+}
+
+// While a ship is moving (the Move button), a click on the map sends it to the object nearest the click, of those
+// within reach; a click on nothing leaves it waiting. The star itself is no destination.
+function orderClick(point) {
+  if (home.moving == null || !replay) {
+    return false;
+  }
+  const ratio = window.devicePixelRatio || 1;
+  const reach = Math.max(24 * ratio, 300 * view.scale);
+  let best = null;
+  for (const item of replay.statics) {
+    if (item.kind === "Star" || (item.gone != null && playback.t >= item.gone) || (item.appeared != null && playback.t < item.appeared)) {
+      continue;
+    }
+    const at = toScreen({ x: item.x, y: -item.y });
+    const distance = Math.hypot(at.x - point.x, at.y - point.y);
+    if (distance < reach && (!best || distance < best.distance)) {
+      best = { item, distance };
+    }
+  }
+  if (!best) {
+    return true;
+  }
+  const ship = home.moving;
+  home.moving = null;
+  home.actions.dataset.key = "";
+  const controls = shownControls();
+  const star = controls?.star === "quantum" ? "quantum" : controls?.star === "home" ? "home" : undefined;
+  askService("api/order", { kind: "move", star, ship, to: best.item.id });
+  return true;
 }
 
 function updatePanels() {

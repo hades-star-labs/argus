@@ -20,9 +20,11 @@ namespace hades::pilot::home_view {
 
 service::Json State(game::Object *system, game::Object *player, double seconds);
 
-// levers: such as {"speedUp": true}, for the viewer's labels; null for none.
+// levers: such as {"speedUp": true}, for the viewer's labels; null for none. controls: what the viewer's orders may
+// name (orders::Controls).
 std::string Document(bool live, int64_t updatedMs, const std::string &source, const std::vector<std::string> &status,
                      game::Object *system, game::Object *player, const replay::Recorder &replay, int64_t starId,
-                     const service::Json &nextScan = nullptr, const service::Json &levers = nullptr);
+                     const service::Json &nextScan = nullptr, const service::Json &levers = nullptr,
+                     const service::Json &controls = nullptr);
 
 }  // namespace hades::pilot::home_view

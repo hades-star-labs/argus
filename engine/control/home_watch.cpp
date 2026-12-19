@@ -171,6 +171,7 @@ std::optional<int> HomeWatchVisit(const std::string &state, const std::string &o
     ConnectAndLogIn(app.Get(), accounts.Get(), callbacks);
 
     Ticker ticker(app.Get());
+    HomeVisit homeVisit;
     std::optional<int> lostReason, counter;
     std::optional<std::map<int, int>> timers;
     // Each holder's fill before the step: whether a holder was full is decided before its timer fires
@@ -198,6 +199,7 @@ std::optional<int> HomeWatchVisit(const std::string &state, const std::string &o
         Object *system = names::CurrentSolarSystem.Read<Object *>(app.Get());
         Object *player = names::LocalPlayer.Read<Object *>(app.Get());
         if (!callbacks.LoggedIn() || callbacks.StarsLoaded() == 0 || !system || !player) continue;
+        if (homeVisit.Underway(app.Get(), system, player, ticker.Elapsed())) continue;
         if (names::SolarSystemId.Read<int64_t>(system) != names::HomeSolarSystemId(player)) {
             log::Line("the client is not in its home star");
             break;

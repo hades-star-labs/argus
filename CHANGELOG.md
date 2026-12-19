@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pilot writes a live view of the Quantum Star while it is in the star, served at `/api/qs`.
 - The viewer's switch between the home star and the Quantum Star, which also puts the chosen star in the game: the Quantum Star is watched live while the viewer shows it (a scan gives way until its scanner starts), and the home star ends the watch.
 - The viewer's Quantum Star panel, with the flare-up's times and the watch's figures.
+- Ship controls in the live viewer: move any of your ships in the home star or the Quantum Star, load and unload artifacts at your Quantum Star gate, and load the fire planet's Quantum Credits; the game's reason shows when it refuses.
+- The viewer shows the artifacts stored at each Quantum Star link gate as the game does.
 - `argus service scan -candidates <n>`: how many of a dry run's best finishes to write, 12 unless given.
 - `make wiki-extract`: the wiki's tables, art, fonts and models exported from a build's Unity data.
 - `make candidates`: pictures of a scan dry run's candidate finishes, taken in a headless browser container.
@@ -60,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The service no longer stops when a scan's login ends while the scan is still being planned.
+- A login that lands in the Quantum Star, where the previous login left the account, goes back to the home star before its work.
+- A scan whose login ended before the scan started is tried again instead of being dropped.
 - The home star dashboard shows the viewer again whatever port the proxy runs on; it is also at `/viewer/` under Grafana's address.
 - The Quantum Star watch keeps a log entry the game reports again a second later once.
 - Quantum Star flare-up totals count only that flare-up's own log entries, each once, and rushes since the previous flare-up.

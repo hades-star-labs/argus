@@ -44,6 +44,15 @@ type Handler interface {
 	//
 	// GET /api/status
 	GetStatus(ctx context.Context) (*Status, error)
+	// Order implements order operation.
+	//
+	// A command the user clicked for in the viewer, carried out by the login under way: a move of one of
+	// the account's ships, a Quantum Star gate's artifact loaded or unloaded, or a shipment loaded such as
+	// the fire planet's credits. Refused while logged out or paused, and with the game's own reason when
+	// it does not take it.
+	//
+	// POST /api/order
+	Order(ctx context.Context, req *Order) (OrderRes, error)
 	// Pause implements pause operation.
 	//
 	// Start no login for so many minutes; during a scan the pause ends early for its next roll.

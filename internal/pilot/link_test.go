@@ -33,7 +33,7 @@ func readSample(t *testing.T, name string) json.RawMessage {
 func standIn(t *testing.T, conn net.Conn) {
 	t.Helper()
 	answers := map[string]map[string]any{}
-	for _, name := range []string{"hello", "stop-idle", "unknown", "progress-scanning", "force-logged-out", "visit", "scan", "watch"} {
+	for _, name := range []string{"hello", "stop-idle", "unknown", "progress-scanning", "force-logged-out", "order", "visit", "scan", "watch"} {
 		var s sample
 		if err := json.Unmarshal(readSample(t, name), &s); err != nil {
 			t.Fatal(err)
@@ -94,6 +94,11 @@ func TestTheSamplesAnswerAsTheySay(t *testing.T) {
 	var refusal *Refusal
 	if _, err := link.Force(ctx, "shipments"); !errors.As(err, &refusal) || refusal.Text != "not in the game" {
 		t.Errorf("force: %v", err)
+	}
+	load := 5655
+	if note, err := link.Order(ctx, Order{Kind: "gate", Star: "quantum", Ship: 61171, Gate: &[]int{65}[0], Load: &load}); err != nil ||
+		note != "loading artifact 5655 at gate 65 with Transport 61171" {
+		t.Errorf("order: %q %v", note, err)
 	}
 	if ended, err := link.Visit(ctx, 3, true, true, false); err != nil || ended.Reason != nil || ended.Reload {
 		t.Errorf("visit: %+v, %v", ended, err)

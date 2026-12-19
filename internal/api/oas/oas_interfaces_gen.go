@@ -13,6 +13,10 @@ type ForceRes interface {
 	forceRes()
 }
 
+type OrderRes interface {
+	orderRes()
+}
+
 type PauseRes interface {
 	pauseRes()
 }

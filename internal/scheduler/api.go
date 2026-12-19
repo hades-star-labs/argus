@@ -378,6 +378,54 @@ func (s *Service) Force(_ context.Context, req *oas.ForceAction) (oas.ForceRes, 
 	return &oas.Note{Note: answer}, nil
 }
 
+// orderWait is how long an order may take: the pilot waits up to 10 s for the login's next step to send it.
+const orderWait = 15 * time.Second
+
+// Order answers POST /api/order: a command the user clicked for in the viewer, which the login under way sends, past the
+// pilot's gate for that one command. Refused while logged out, since the order is for the star the page shows, and
+// while paused.
+func (s *Service) Order(_ context.Context, req *oas.Order) (oas.OrderRes, error) {
+	s.mu.Lock()
+	r, inGame, now := s.requests, s.inGame, s.now()
+	s.mu.Unlock()
+	if r.PausedUntil != nil && r.PausedUntil.After(now) {
+		return (*oas.OrderConflict)(refused(409, "paused until "+hourMinute(*r.PausedUntil)+"Z; resume first")), nil
+	}
+	if !inGame {
+		return (*oas.OrderConflict)(refused(409, "not logged in: the star shown is a recording until the service logs in")), nil
+	}
+	order := pilot.Order{Kind: string(req.Kind), Star: string(req.Star.Or("")), Ship: req.Ship}
+	fields := []struct {
+		from oas.OptInt
+		to   **int
+	}{
+		{req.To, &order.To},
+		{req.Gate, &order.Gate},
+		{req.Load, &order.Load},
+		{req.Unload, &order.Unload},
+		{req.Holder, &order.Holder},
+		{req.Job, &order.Job},
+	}
+	for _, field := range fields {
+		if v, ok := field.from.Get(); ok {
+			*field.to = &v
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), orderWait)
+	defer cancel()
+	note, err := s.pilot.Order(ctx, order)
+	var no *pilot.Refusal
+	if errors.As(err, &no) {
+		s.line("service: viewer order refused: " + no.Text)
+		return (*oas.OrderConflict)(refused(409, no.Text)), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	s.line("service: viewer order: " + note)
+	return &oas.Note{Note: note}, nil
+}
+
 // ViewerWatch is how long the viewer's Quantum Star keeps the game in the star after its last ask; the page asks again
 // well before then while it shows the star, so the watch ends soon after the page is closed.
 const ViewerWatch = 30 * time.Minute

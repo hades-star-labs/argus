@@ -1,0 +1,1 @@
+{"ask": {"id": 10, "op": "order", "order": {"kind": "gate", "star": "quantum", "ship": 61171, "gate": 65, "load": 5655}}, "answer": {"id": 10, "answer": {"note": "loading artifact 5655 at gate 65 with Transport 61171"}}}

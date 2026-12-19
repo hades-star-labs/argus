@@ -380,7 +380,7 @@ Json State(Object *system, Object *player, double seconds) {
 
 std::string Document(bool live, int64_t updatedMs, const std::string &source, const std::vector<std::string> &status,
                      Object *system, Object *player, const replay::Recorder &replay, int64_t starId,
-                     const Json &nextScan, const Json &levers) {
+                     const Json &nextScan, const Json &levers, const Json &controls) {
     Json document = {{"live", live},
                      {"updated", updatedMs},
                      {"source", source},
@@ -388,6 +388,7 @@ std::string Document(bool live, int64_t updatedMs, const std::string &source, co
                      {"home", State(system, player, replay.Now())},
                      {"nextScan", nextScan},
                      {"levers", levers},
+                     {"controls", controls},
                      {"replay", replay.ToJson(starId)}};
     return document.dump();
 }

@@ -117,6 +117,28 @@ func (l *Link) Force(ctx context.Context, action string) (string, error) {
 	return answer.Note, err
 }
 
+// Order is a command the user clicked for in the viewer (the control link's "order"); ids absent are left out.
+type Order struct {
+	Kind   string `json:"kind"`
+	Star   string `json:"star,omitempty"`
+	Ship   int    `json:"ship"`
+	To     *int   `json:"to,omitempty"`
+	Gate   *int   `json:"gate,omitempty"`
+	Load   *int   `json:"load,omitempty"`
+	Unload *int   `json:"unload,omitempty"`
+	Holder *int   `json:"holder,omitempty"`
+	Job    *int   `json:"job,omitempty"`
+}
+
+// Order has the login under way send the order's command; the answer is the pilot's note, a refusal the reason.
+func (l *Link) Order(ctx context.Context, order Order) (string, error) {
+	var answer struct {
+		Note string `json:"note"`
+	}
+	err := l.Ask(ctx, "order", map[string]any{"order": order}, &answer)
+	return answer.Note, err
+}
+
 // Note puts a line into the pilot's log.
 func (l *Link) Note(ctx context.Context, line string) error {
 	return l.Ask(ctx, "note", map[string]any{"line": line}, nil)

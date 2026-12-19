@@ -18,6 +18,9 @@ bool IsQuantumStar(game::Object *system);
 // The document; `objects` adds every static object and ship with its class and owner, for finding how the star's
 // parts appear.
 service::Json State(game::Object *system, bool objects = false);
+// A shipment (LogicTransportItem), as the document gives a gate's artifacts: its id (ShipmentUID), the artifact's
+// module type and level when it is one, its Quantum Credits and the slots it takes.
+service::Json Item(game::Object *item);
 
 // What happens to the star's ships, found as the replay rebuild finds losses, stepped every few hundred ms so the last
 // damager is the one that finished a ship:

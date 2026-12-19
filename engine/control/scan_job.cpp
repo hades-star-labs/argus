@@ -203,6 +203,7 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
     parts::Ticker ticker(app);
     auto elapsed = [&] { return std::chrono::duration_cast<Ticks>(ticker.Elapsed()); };
     std::optional<Ticks> settledAt, startSentAt, speedUpSentAt;
+    parts::HomeVisit homeVisit;
     std::optional<ScanPlan> plan;
     // The plan the check before the start agreed with, and the plan already caught off its counter, by plan number.
     int checkedPlan = -1;
@@ -286,6 +287,10 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
         Object *system = names::CurrentSolarSystem.Read<Object *>(app);
         Object *player = names::LocalPlayer.Read<Object *>(app);
         if (!callbacks.LoggedIn() || callbacks.StarsLoaded() == 0 || !system || !player) continue;
+        if (homeVisit.Underway(app, system, player, elapsed())) {
+            settledAt.reset();
+            continue;
+        }
         if (!settledAt) settledAt = elapsed();
         if (elapsed() - *settledAt < ScanSettle) continue;
         if (names::SolarSystemId.Read<int64_t>(system) != names::HomeSolarSystemId(player)) {
