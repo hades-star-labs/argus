@@ -129,7 +129,7 @@ From the repository root, all in Docker (the `android-userland` image: Termux's 
 |---|---|
 | `make userland-image` | builds the image |
 | `make pilot-build` | builds `argus-pilot` and `pilot-tests` into `.cache/pilot/` |
-| `make pilot-test` | runs the tests; `ARGS='--test-case=*mining*'` passes doctest options |
+| `make pilot-test` | runs the tests over 8 processes (`SHARDS=<n>`), balanced by each test's time in the last run; `ARGS='--test-case=*mining*'` passes doctest options |
 | `make pilot-layers` | checks the layers |
 | `make pilot-fastforward SESSION=<folder>` | fast-forwards a recorded session and writes the result into it |
 | `make pilot-keycheck` | prints a fingerprint of the game's startup encryption, never the key |

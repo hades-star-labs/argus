@@ -4,6 +4,8 @@
 
 #include "control_link.hpp"
 #include "log.hpp"
+#include "mining.hpp"
+#include "program_parts.hpp"
 #include "service.hpp"
 #include "service_parts.hpp"
 
@@ -68,8 +70,18 @@ TEST_CASE("TheControlLinksSamplesAreAnsweredAsTheySay") {
 }
 
 // The service's answers (service_driven.cpp) that need no login: as the samples say, and work asked for while
-// other work waits refused.
+// other work waits refused. The duty switches the duties sample sets are put back after, for the tests that follow.
 TEST_CASE("TheServiceAnswersAsTheSamplesSay") {
+    struct Switches {
+        int reserve = mining::reserve;
+        bool drones = program::parts::drones, miningOn = program::parts::miningOn, research = program::parts::research;
+        ~Switches() {
+            mining::reserve = reserve;
+            program::parts::drones = drones;
+            program::parts::miningOn = miningOn;
+            program::parts::research = research;
+        }
+    } kept;
     service::SetTestStopping(false);
     auto answer = [](const Json &ask) { return service::link::Answer(ask, service::parts::DrivenAnswer); };
     for (const char *name : {"duties", "force-logged-out", "note", "scan-end", "stop-idle", "unknown"}) {

@@ -127,8 +127,10 @@ format-cpp:
 pilot-layers:
 	sh engine/check-layers.sh
 
+# The main pass over this many processes at once (engine/tests/run.sh); 1 runs it in one.
+SHARDS ?= 8
 pilot-test:
-	$(PILOT_RUN) -v $(RECORDINGS):/w:ro -v $(GOLDEN):/golden:ro -e HADES_GOLDEN=/golden \
+	$(PILOT_RUN) -e SHARDS=$(SHARDS) -v $(RECORDINGS):/w:ro -v $(GOLDEN):/golden:ro -e HADES_GOLDEN=/golden \
 	  -v $(CURDIR)/protocol:/protocol:ro -e HADES_PROTOCOL=/protocol \
 	  -v $(CURDIR)/engine/tests/run.sh:/run.sh:ro -v $(PILOT_OUT)/log:/log $(USERLAND) \
 	  /run.sh /out/pilot-tests /log/pilot-tests.log $(ARGS)

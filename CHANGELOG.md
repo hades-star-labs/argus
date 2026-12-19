@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude skills for the pilot, the service, metrics and publishing.
 
 ### Changed
+- `make pilot-test` runs the tests over 8 processes at once (`SHARDS`), about five times faster.
 - The service keeps its requests, decides its logins and answers the control API in Go; the pilot does the visits,
   scans and Quantum Star watches it is asked for over the control link.
 - The service reads the pilot's status over the control link.
