@@ -159,6 +159,17 @@ Object *Load(Object *snapshot) {
               << (SnapshotCallInit.Read<bool>(snapshot) ? "True" : "False") << ", fast forward " << fastForward
               << " s, " << (initial ? reinterpret_cast<game::List<Object *> *>(initial)->size : 0)
               << " commands already scheduled, " << game::Bytes(saved).size() << " bytes";
+    // Orders a player set ahead of time (a White Star's time machine), held by the server for later ticks.
+    if (Object *future = SnapshotFuture.Read<Object *>(snapshot)) {
+        int ticks = 0, orders = 0;
+        game::ForEachEntry<int32_t, Object *>(future, [&](int32_t, Object *list) {
+            ticks++;
+            orders += list ? reinterpret_cast<game::List<Object *> *>(list)->size : 0;
+        });
+        std::cout << ", " << orders << " orders held for " << ticks << " later ticks";
+    } else {
+        std::cout << ", no orders held for later ticks";
+    }
     if (hydrogen != -1) {
         std::cout << ", owner hydrogen " << hydrogen << " (the save holds " << OwnerHydrogen.Read<int>(system) << ")";
     }
