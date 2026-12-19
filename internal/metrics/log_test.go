@@ -104,3 +104,37 @@ func TestARollAndItsCauses(t *testing.T) {
 		`hades_watcher_roll_causes_total{cause="shipment"} 0`, `hades_watcher_roll_causes_total{cause="shipment, all full"} 1`,
 		`hades_watcher_roll_causes_total{cause="asteroid regrowth"} 1`, `hades_watcher_roll_causes_total{cause="unexplained"} 1`)
 }
+
+func TestTheWhiteStarWatchIsCountedBySide(t *testing.T) {
+	l := countLog(t,
+		"2026-12-19 08:16:34Z in the White Star; recording until 08:30Z",
+		"2026-12-19 08:21:14Z White Star: theirs lost ChainRayDrone 14 (expired)",
+		"2026-12-19 08:26:11Z White Star: theirs lost Battleship 7 (jumped out), last hit by ours",
+		"2026-12-19 08:27:34Z White Star: 48 ships: Cerberus 7, ours 13, theirs 28; theirs: 1 expired, 1 jumped",
+		"2026-12-19 08:31:10Z White Star look-ahead: session-20261219-081532-ws-2, 6 h ahead",
+		"2026-12-19 08:31:10Z White Star look-ahead: client checksums: 45 sent, 45 compared, 45 match; all match",
+		"2026-12-19 08:31:10Z White Star look-ahead: ahead 3:27:12 theirs lost BlastDrone 14 (destroyed), last hit by ours",
+		"2026-12-19 08:31:10Z White Star look-ahead: ahead 5:12:12 ours lost BlastDrone 12 (destroyed)",
+		"2026-12-19 08:31:10Z White Star look-ahead: in the star at the end: Cerberus 6, ours 10, theirs 25",
+	)
+	out := newExposition()
+	l.whiteStar.metrics(out)
+	samples := out.samples()
+	for _, want := range []string{
+		`hades_whitestar_watches_total 1`,
+		`hades_whitestar_losses_total{side="theirs",how="expired"} 1`,
+		`hades_whitestar_losses_total{side="theirs",how="jumped out"} 1`,
+		`hades_whitestar_losses_total{side="ours",how="destroyed"} 0`,
+		`hades_whitestar_ships{side="ours"} 13`,
+		`hades_whitestar_ships{side="theirs"} 28`,
+		`hades_whitestar_ships{side="Cerberus"} 7`,
+		`hades_whitestar_lookahead_losses{side="ours",how="destroyed"} 1`,
+		`hades_whitestar_lookahead_losses{side="theirs",how="destroyed"} 1`,
+		`hades_whitestar_lookahead_ships{side="ours"} 10`,
+		`hades_whitestar_lookahead_hours 6`,
+	} {
+		if !slices.Contains(samples, want) {
+			t.Errorf("no %s in %q", want, samples)
+		}
+	}
+}

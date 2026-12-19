@@ -62,6 +62,16 @@ var (
 	planPartsHelp  = []string{"Shipments in the plans", "Shipments the plans deliver", "Credits the plans' deliveries pay", "Shipments the plans leave nearer their destination", "Hydrogen the plans cost"}
 	surveyParts    = []string{"hydrogen stored", "hydrogen storage", "asteroid fields", "hydrogen in asteroid fields", "Miners"}
 	commandResults = []string{"ran", "skipped", "not scheduled"}
+
+	// The White Star watch: its minute's ships by side, each ship lost, and the look ahead at its end.
+	wsSides      = []string{"ours", "theirs", "Cerberus", "unknown"}
+	wsHows       = []string{"destroyed", "jumped out", "expired"}
+	wsShipsLine  = regexp.MustCompile(`^White Star: (\d+) ships: (.*?); `)
+	wsSidePart   = regexp.MustCompile(`(ours|theirs|Cerberus|unknown) (\d+)`)
+	wsLossLine   = regexp.MustCompile(`^White Star: (ours|theirs|Cerberus|unknown) lost .+ \((destroyed|jumped out|expired)\)`)
+	wsAheadStart = regexp.MustCompile(`^White Star look-ahead: session-\S+, (\d+) h ahead$`)
+	wsAheadLoss  = regexp.MustCompile(`^White Star look-ahead: ahead \S+ (ours|theirs|Cerberus|unknown) lost .+ \((destroyed|jumped out|expired)\)`)
+	wsAheadEnd   = regexp.MustCompile(`^White Star look-ahead: in the star at the end: (.*)$`)
 )
 
 type tally map[string]int
@@ -89,6 +99,19 @@ type totals struct {
 	survey                                                                    []int
 	surveyAt, last                                                            int64
 	counter, counterAt, nextVisit                                             num
+	whiteStar                                                                 wsTotals
+}
+
+// wsTotals is the White Star watches' part of the log.
+type wsTotals struct {
+	watches     int
+	ships       tally // at the last minute's count
+	shipsAt     int64
+	losses      tally // side + "|" + how
+	aheadHours  int
+	aheadAt     int64
+	aheadLosses tally
+	aheadShips  tally
 }
 
 func newLogTotals(path string) *logTotals {
@@ -102,6 +125,7 @@ func (l *logTotals) reset() {
 	l.totals = totals{
 		causes: tally{}, commands: tally{}, commandRuns: tally{}, commandSkips: tally{},
 		disconnects: tally{}, visits: tally{}, notices: tally{}, pushes: tally{},
+		whiteStar: wsTotals{losses: tally{}},
 	}
 }
 
@@ -179,6 +203,7 @@ func (t *totals) count(raw string) bool {
 	t.countVisits(text)
 	t.countShipments(text)
 	t.countLevers(text)
+	t.whiteStar.count(text, t.last)
 	if strings.HasPrefix(text, "Received solar system data") {
 		t.starLoads++
 		if found := starSizes.FindStringSubmatch(text); found != nil {
@@ -334,6 +359,63 @@ func (t *totals) countLevers(text string) {
 	}
 }
 
+// sides reads "ours 13, theirs 28, Cerberus 7".
+func sides(text string) tally {
+	found := tally{}
+	for _, part := range wsSidePart.FindAllStringSubmatch(text, -1) {
+		found[part[1]] = atoi(part[2])
+	}
+	return found
+}
+
+func (w *wsTotals) count(text string, at int64) {
+	if strings.HasPrefix(text, "in the White Star") {
+		w.watches++
+	}
+	if found := wsShipsLine.FindStringSubmatch(text); found != nil {
+		w.ships, w.shipsAt = sides(found[2]), at
+	}
+	if found := wsLossLine.FindStringSubmatch(text); found != nil {
+		w.losses[found[1]+"|"+found[2]]++
+	}
+	if found := wsAheadStart.FindStringSubmatch(text); found != nil {
+		w.aheadHours, w.aheadAt, w.aheadLosses, w.aheadShips = atoi(found[1]), at, tally{}, nil
+	}
+	if found := wsAheadLoss.FindStringSubmatch(text); found != nil && w.aheadLosses != nil {
+		w.aheadLosses[found[1]+"|"+found[2]]++
+	}
+	if found := wsAheadEnd.FindStringSubmatch(text); found != nil && w.aheadLosses != nil {
+		w.aheadShips = sides(found[1])
+	}
+}
+
+func (w *wsTotals) metrics(out *exposition) {
+	out.counter("hades_whitestar_watches_total", "White Star watches that reached the star", integer(w.watches))
+	for _, side := range wsSides {
+		for _, how := range wsHows {
+			out.counter("hades_whitestar_losses_total", "Ships gone from the White Star while watched, by side and how",
+				integer(w.losses[side+"|"+how]), "side", side, "how", how)
+		}
+	}
+	if w.ships != nil {
+		for _, side := range wsSides {
+			out.gauge("hades_whitestar_ships", "Ships in the White Star at the watch's last minute, by side", integer(w.ships[side]), "side", side)
+		}
+		out.gauge("hades_whitestar_ships_timestamp_seconds", "When the White Star watch last counted the ships", integer(w.shipsAt))
+	}
+	if w.aheadShips != nil {
+		for _, side := range wsSides {
+			for _, how := range wsHows {
+				out.gauge("hades_whitestar_lookahead_losses", "Ships the last look ahead has the White Star lose with no new orders, by side and how",
+					integer(w.aheadLosses[side+"|"+how]), "side", side, "how", how)
+			}
+			out.gauge("hades_whitestar_lookahead_ships", "Ships in the White Star at the end of the last look ahead, by side", integer(w.aheadShips[side]), "side", side)
+		}
+		out.gauge("hades_whitestar_lookahead_hours", "How far the last look ahead played the White Star on", integer(w.aheadHours))
+		out.gauge("hades_whitestar_lookahead_timestamp_seconds", "When the last look ahead was made", integer(w.aheadAt))
+	}
+}
+
 // metrics adds the totals as of now, in Unix seconds.
 func (t *totals) metrics(out *exposition, now float64) {
 	count := func(name, help string, value int, labels ...string) {
@@ -403,4 +485,5 @@ func (t *totals) metrics(out *exposition, now float64) {
 	if t.lines > 0 {
 		out.gauge("hades_watcher_log_last_timestamp_seconds", "Time of the latest log line", integer(t.last))
 	}
+	t.whiteStar.metrics(out)
 }

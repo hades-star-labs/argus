@@ -44,22 +44,10 @@ std::string UtcNow(const char *format) {
     return std::string(text);
 }
 
-// The star's ships, as counts by side: the account's, its corporation's other players' and the rest. No names.
-std::string ShipCounts(game::Object *system, game::Object *player) {
-    int64_t me = names::PlayerId(player);
-    int mine = 0, others = 0;
-    std::map<int64_t, int> byOwner;
-    for (game::Object *ship : objects::SortedValues(SortedShips.Read<game::Object *>(system))) {
-        int64_t owner = objects::Owner(ship);
-        if (owner == me) {
-            mine++;
-        } else {
-            others++;
-            byOwner[owner]++;
-        }
-    }
-    return std::to_string(mine + others) + " ships: " + std::to_string(mine) + " the account's, " +
-           std::to_string(others) + " of " + std::to_string(byOwner.size()) + " other owners";
+std::string Sides(const std::map<std::string, int> &sides) {
+    std::string text;
+    for (const auto &[side, count] : sides) text += (text.empty() ? "" : ", ") + side + " " + std::to_string(count);
+    return text;
 }
 
 std::string SideOf(game::Object *system, int64_t owner, std::optional<int64_t> ours) {
@@ -126,12 +114,6 @@ std::string Clock(double seconds) {
     int whole = (int)seconds;
     char text[16];
     std::snprintf(text, sizeof text, "%d:%02d:%02d", whole / 3600, whole / 60 % 60, whole % 60);
-    return text;
-}
-
-std::string Sides(const std::map<std::string, int> &sides) {
-    std::string text;
-    for (const auto &[side, count] : sides) text += (text.empty() ? "" : ", ") + side + " " + std::to_string(count);
     return text;
 }
 
@@ -280,8 +262,10 @@ qs_watch::Ended Watch(const std::string &state, const std::string &outFolder, in
                 inStarNoted = true;
             }
             try {
-                log::Line("White Star: " + game::Call([&] { return ShipCounts(current, player); }) + "; " +
-                          losses.Tally());
+                std::map<std::string, int> present = losses.Present();
+                int ships = 0;
+                for (const auto &[side, count] : present) ships += count;
+                log::Line("White Star: " + std::to_string(ships) + " ships: " + Sides(present) + "; " + losses.Tally());
             } catch (const std::exception &error) {
                 log::Line(std::string("LOCAL: the White Star's ships were not counted: ") + error.what());
             }

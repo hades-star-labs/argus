@@ -44,5 +44,20 @@ class QuantumDashboardTests(unittest.TestCase):
                 self.assertIn('flare="$flare"', expr)
 
 
+class WhiteStarDashboardTests(unittest.TestCase):
+    def test_every_query_reads_the_white_star_series_and_no_side_is_left_out(self):
+        ws_dashboard = load("ws_dashboard")
+        ws_dashboard.build()
+        board = json.loads(ws_dashboard.OUT.read_text())
+        panels = [panel for panel in board["panels"] if panel["type"] != "row"]
+        exprs = [target["expr"] for panel in panels for target in panel.get("targets", [])]
+        self.assertTrue(exprs)
+        for expr in exprs:
+            self.assertRegex(expr, r"hades_whitestar_(ships|losses_total|watches_total|lookahead_)")
+        for title in ("Ships by side", "Destroyed while watched", "Destroyed ahead", "Ships at the end"):
+            panel = next(panel for panel in panels if panel["title"] == title)
+            self.assertEqual(["ours", "theirs", "Cerberus"], [target["legendFormat"] for target in panel["targets"]], title)
+
+
 if __name__ == "__main__":
     unittest.main()

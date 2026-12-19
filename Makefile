@@ -445,7 +445,7 @@ dashboards-test:
 
 dashboards:
 	$(DASHBOARD_PYTHON) -v $(CURDIR)/grafana/dashboards:/src/grafana/dashboards python:3.12-slim \
-	  sh -c 'python3 -I /src/grafana/dashboard.py && python3 -I /src/grafana/qs_dashboard.py'
+	  sh -c 'python3 -I /src/grafana/dashboard.py && python3 -I /src/grafana/qs_dashboard.py && python3 -I /src/grafana/ws_dashboard.py'
 
 proxy-up:
 	docker compose up -d proxy

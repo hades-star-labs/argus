@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- A White Star dashboard in Grafana: ships by side at the last watch and over time, ships destroyed, jumped out or expired while watched, and the last look-ahead's forecast.
 - A look-ahead plays a recorded star on past its recording with no new orders and lists what each side would lose (`make pilot-lookahead`); each White Star watch ends with one, six hours ahead, in the service log.
 - The White Star watch logs each ship lost as it happens, with its side, whether it was destroyed, jumped out or expired, and who hit it last, plus a running tally each minute.
 - A rebuilt recording tells whether each ship lost was destroyed, jumped out or expired, and marks each player as on the account's corporation's side or the other.
