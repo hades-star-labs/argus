@@ -6,8 +6,10 @@
 #include "game_access.hpp"
 #include "game_names.hpp"
 #include "game_objects.hpp"
+#include "messages.hpp"
 #include "orders.hpp"
 #include "rules.hpp"
+#include "tap.hpp"
 
 #include <string>
 
@@ -15,6 +17,7 @@ using namespace hades;
 namespace names = hades::pilot::names;
 namespace objects = hades::pilot::objects;
 namespace orders = hades::pilot::orders;
+namespace tap = hades::pilot::tap;
 using game::Object;
 using Json = hades::pilot::service::Json;
 
@@ -217,4 +220,37 @@ TEST_CASE("The controls name the account's ships, its gate's artifacts and the c
     CHECK(during["shipments"][0]["uid"] == AccountsCredits);
     CHECK(during["shipments"][0]["quantumCredits"] == 95721);
     CHECK(during["shipments"][0]["slots"] == 5);
+}
+
+namespace {
+const game::FieldName RequestedCommand{hades::pilot::messages::AddCommand.Class(), "RequestedCommand"};
+
+game::Object *AddCommand(game::Object *command) {
+    game::Object *message = hades::pilot::messages::AddCommand.Class().Get().CreateNewObjectParameters();
+    RequestedCommand.Write(message, command);
+    return message;
+}
+}  // namespace
+
+TEST_CASE("A clicked command passes the send gate once when the client sends it, in the Quantum Star too") {
+    if (!test::Available(QuantumWatch)) return;
+    auto login = test::LoadStar(QuantumWatch, 1);
+    tap::SetHomeStarCommandTypes({});
+    auto built =
+        orders::Build(login.system, login.player,
+                      {{"kind", "gate"}, {"star", "quantum"}, {"ship", Transport}, {"gate", Gate}, {"load", 5655}});
+    REQUIRE(built.Command.Get());
+    game::Handle message(AddCommand(built.Command.Get()));
+
+    // Not clicked for: the jobs' rules refuse it.
+    CHECK_FALSE(tap::MaySend(message.Get(), false));
+    CHECK(tap::ClickedOutcome(built.Command.Get()) == tap::ClickedState::Lapsed);
+
+    // Clicked for: waiting until the client sends it, which passes once.
+    tap::AllowClicked(built.Command.Get());
+    CHECK(tap::ClickedOutcome(built.Command.Get()) == tap::ClickedState::Waiting);
+    CHECK(tap::MaySend(message.Get(), false));
+    CHECK_FALSE(tap::MaySend(message.Get(), false));
+    CHECK(tap::ClickedOutcome(built.Command.Get()) == tap::ClickedState::Sent);
+    CHECK(tap::ClickedOutcome(built.Command.Get()) == tap::ClickedState::Lapsed);
 }

@@ -64,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The service no longer stops when a scan's login ends while the scan is still being planned.
 - A login that lands in the Quantum Star, where the previous login left the account, goes back to the home star before its work.
 - A scan whose login ended before the scan started is tried again instead of being dropped.
+- The viewer's ship orders reach the game, and the viewer says so only once they are sent.
+- The viewer keeps trying to load its art while the service restarts, instead of giving up.
 - The home star dashboard shows the viewer again whatever port the proxy runs on; it is also at `/viewer/` under Grafana's address.
 - The Quantum Star watch keeps a log entry the game reports again a second later once.
 - Quantum Star flare-up totals count only that flare-up's own log entries, each once, and rushes since the previous flare-up.

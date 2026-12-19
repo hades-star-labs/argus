@@ -1738,11 +1738,20 @@ function updatePanels() {
 
 async function homeStart() {
   bindControls();
-  try {
-    art = await fetch("art.json").then((response) => response.json());
-  } catch (error) {
-    document.getElementById("loading").textContent = `Could not load the art: ${error.message}`;
-    return;
+  // The art is asked for again every few seconds until it comes, as while the service restarts.
+  for (;;) {
+    try {
+      art = await fetch("art.json").then((response) => {
+        if (!response.ok) {
+          throw new Error(`the viewer answered ${response.status}`);
+        }
+        return response.json();
+      });
+      break;
+    } catch (error) {
+      document.getElementById("loading").textContent = `Could not load the art (${error.message}); trying again`;
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
   }
   home.hud = buildHud(art.render.hud);
   bindMapTips();

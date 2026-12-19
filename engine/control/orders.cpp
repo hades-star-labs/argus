@@ -61,6 +61,24 @@ std::mutex lock;
 std::condition_variable answered;
 std::deque<std::shared_ptr<Waiting>> queue;
 
+// An order given to the client, its answer waiting for the tap to pass the command (tap::ClickedOutcome).
+struct Sending {
+    std::shared_ptr<Waiting> waiting;
+    game::Handle command;
+    std::string note;
+};
+// Only the login's own thread (Step) uses it.
+std::vector<Sending> sending;
+
+void Answer(const std::shared_ptr<Waiting> &waiting, Json answer) {
+    {
+        std::lock_guard guard(lock);
+        waiting->answer = std::move(answer);
+        waiting->done = true;
+    }
+    answered.notify_all();
+}
+
 std::string Name(Object *item, bool ship = false) {
     std::optional<std::string> name = ship ? NameOfData(ShipData(item)) : DataName(item);
     return name.value_or("object") + " " + std::to_string(ObjectId(item));
@@ -213,6 +231,19 @@ Json Carry(const Json &order, std::chrono::milliseconds wait) {
 }
 
 void Step(Object *app) {
+    // Orders the client was given: answered once the tap passed the command, or when it never came.
+    std::erase_if(sending, [](Sending &entry) {
+        tap::ClickedState state = tap::ClickedOutcome(entry.command.Get());
+        if (state == tap::ClickedState::Waiting) return false;
+        if (state == tap::ClickedState::Sent) {
+            log::Line("viewer: " + entry.note);
+            Answer(entry.waiting, {{"note", entry.note}});
+        } else {
+            log::Line("viewer: not sent: " + entry.note);
+            Answer(entry.waiting, {{"error", "the game's client did not send it"}});
+        }
+        return true;
+    });
     std::deque<std::shared_ptr<Waiting>> taken;
     {
         std::lock_guard guard(lock);
@@ -231,24 +262,18 @@ void Step(Object *app) {
                 answer = {{"error", built.Error}};
             } else {
                 tap::AllowClicked(built.Command.Get());
-                bool sent = program::parts::SendCommand(app, built.Command.Get());
-                tap::AllowClicked(nullptr);
-                if (sent) {
-                    log::Line("viewer: " + built.Note);
-                    answer = {{"note", built.Note}};
-                } else {
-                    answer = {{"error", "the game's client would not send it"}};
+                if (program::parts::SendCommand(app, built.Command.Get())) {
+                    sending.push_back({waiting, std::move(built.Command), built.Note});
+                    continue;
                 }
+                tap::ClickedOutcome(built.Command.Get());
+                answer = {{"error", "the game's client would not send it"}};
             }
         } catch (const std::exception &error) {
-            tap::AllowClicked(nullptr);
             answer = {{"error", error.what()}};
         }
-        std::lock_guard guard(lock);
-        waiting->answer = answer;
-        waiting->done = true;
+        Answer(waiting, answer);
     }
-    answered.notify_all();
 }
 
 }  // namespace hades::pilot::orders

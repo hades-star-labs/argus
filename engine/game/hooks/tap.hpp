@@ -4,15 +4,17 @@
 //   the jobs that act in the account's own home star: a game command (LogicMessageAddCommand) passes when its class is
 //   in HomeStarCommandTypes, which the job sets, the client is in its own home star, and the command passes that
 //   command's own checks (RefusedHomeStarCommand). The other is a command the user clicked for in the viewer
-//   (AllowClicked): that one command object passes, in whichever star the client is, when it is a move, a Quantum Star
-//   gate's load or unload, or a shipment's load, for one of the account's own ships, and the game takes it
-//   (RefusedClickedCommand).
+//   (AllowClicked): checked when the order is made (RefusedClickedCommand: a move, a Quantum Star gate's load or
+//   unload, or a shipment's load, for one of the account's own ships, which the game takes), one send of a command of
+//   that class for that ship then passes, in whichever star the client is.
 // - Every message it receives is decrypted by LogicSymmetricalEncryption.Decrypt, whose only caller is TcpConnection.
 // - Both directions go to the current Session. A message whose type Session withholds is listed but not written, and
 //   one holding the account's password is not recorded at all.
 // - ClientApplication.TryNextServerIfPossible, which moves a client the live server turns away to the game's staging
 //   and development servers, ends the connection with the server's result code instead.
 #pragma once
+
+#include <chrono>
 
 #include "game.hpp"
 
@@ -95,9 +97,13 @@ void End();
 // Null when the command a LogicMessageAddCommand carries may go; otherwise why not.
 std::optional<std::string> RefusedHomeStarCommand(game::Object *message);
 
-// The command the user clicked for, about to be sent: it alone passes the gate, once, if RefusedClickedCommand passes
-// it. Null clears it.
+// The command the user clicked for, about to be given to the client, after RefusedClickedCommand passed it: one send of
+// a command of its class for its ship passes the gate, within ClickedWait. ClickedOutcome says whether it went.
 void AllowClicked(game::Object *command);
+inline constexpr std::chrono::seconds ClickedWait{8};
+enum class ClickedState { Waiting, Sent, Lapsed };
+// Whether the command allowed has gone (forgotten once Sent or Lapsed).
+ClickedState ClickedOutcome(game::Object *command);
 // Null when a clicked command may go: a move of one of the account's own ships by the client's own route
 // (LogicSetStaticObjectWaypointCommand), a load or unload between one of its own transports and a Quantum Star gate
 // (LogicCommandLoadOrUnloadQSArtifact), or a shipment loaded onto one of its own transports

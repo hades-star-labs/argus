@@ -109,8 +109,16 @@ const game::FieldName RequestedCommand{messages::AddCommand.Class(), "RequestedC
 std::mutex lock;
 std::set<int> allowed;
 Commands homeStarCommandTypes;
-// The command the user clicked for (AllowClicked); compared by reference, never read through.
-game::Object *clicked = nullptr;
+// The commands the user clicked for (AllowClicked): one send each of a command of that class for that ship, until sent
+// or ClickedWait has passed. The client sends a command it is given during a later update, so the allowance waits for
+// it.
+struct Clicked {
+    std::string type;
+    int ship;
+    std::chrono::steady_clock::time_point until;
+    bool sent = false;
+};
+std::vector<Clicked> clicked;
 Recorder *session = nullptr;
 std::vector<std::vector<uint8_t>> secrets;
 
@@ -147,19 +155,29 @@ void Record(const std::string &sender, const std::vector<uint8_t> &plain, int wi
 
 }  // namespace
 
+std::optional<std::pair<std::string, int>> ClickedKey(game::Object *command);
+
 bool MaySend(game::Object *message, bool record) {
     try {
         int type = messages::TypeOf(message);
         std::optional<std::string> refused;
         if (type == messages::AddCommand.Type()) {
             game::Object *command = RequestedCommand.Read<game::Object *>(message);
-            bool isClicked;
-            {
+            // A clicked command passed RefusedClickedCommand when the order was made, just before the client was given
+            // it; here it is only matched to its allowance.
+            std::optional<std::pair<std::string, int>> key = command ? ClickedKey(command) : std::nullopt;
+            bool isClicked = false;
+            if (key) {
+                auto now = std::chrono::steady_clock::now();
                 ::hades::game::LockGuard guard(lock);
-                isClicked = command && command == clicked;
-                if (isClicked) clicked = nullptr;
+                for (Clicked &entry : clicked) {
+                    if (!entry.sent && now < entry.until && entry.type == key->first && entry.ship == key->second) {
+                        entry.sent = isClicked = true;
+                        break;
+                    }
+                }
             }
-            refused = isClicked ? RefusedClickedCommand(command) : RefusedHomeStarCommand(message);
+            if (!isClicked) refused = RefusedHomeStarCommand(message);
         } else {
             ::hades::game::LockGuard guard(lock);
             if (!allowed.count(type)) refused = "not on the allow list";
@@ -544,16 +562,49 @@ std::optional<std::string> RefusedHomeStarCommand(game::Object *message) {
     return CommandRefusal(command, system, player, types);
 }
 
-void AllowClicked(game::Object *command) {
-    ::hades::game::LockGuard guard(lock);
-    clicked = command;
-}
-
 namespace {
 const game::ClassName QSArtifactCommand{"Logic", "Logic", "LogicCommandLoadOrUnloadQSArtifact"};
 const game::FieldName QSArtifactTransport{QSArtifactCommand, "m_transportId"};
 const game::FieldName ErrorTid{names::LogicCommand, "ErrorTID"};
 }  // namespace
+
+std::optional<std::pair<std::string, int>> ClickedKey(game::Object *command) {
+    if (game::IsA(command, WaypointCommand))
+        return std::pair{"LogicSetStaticObjectWaypointCommand", WaypointShip.Read<int>(command)};
+    if (game::IsA(command, QSArtifactCommand))
+        return std::pair{"LogicCommandLoadOrUnloadQSArtifact", QSArtifactTransport.Read<int>(command)};
+    if (game::IsA(command, LoadJob)) return std::pair{"LogicLoadJobOnFleetCommand", LoadShip.Read<int>(command)};
+    return std::nullopt;
+}
+
+void AllowClicked(game::Object *command) {
+    std::optional<std::pair<std::string, int>> key = ClickedKey(command);
+    if (!key) throw std::invalid_argument(game::ShortClassOf(command) + " is not a command the viewer may send");
+    auto now = std::chrono::steady_clock::now();
+    ::hades::game::LockGuard guard(lock);
+    std::erase_if(clicked, [&](const Clicked &entry) { return now >= entry.until; });
+    clicked.push_back({key->first, key->second, now + ClickedWait});
+}
+
+ClickedState ClickedOutcome(game::Object *command) {
+    std::optional<std::pair<std::string, int>> key = ClickedKey(command);
+    if (!key) return ClickedState::Lapsed;
+    auto now = std::chrono::steady_clock::now();
+    ::hades::game::LockGuard guard(lock);
+    for (auto it = clicked.begin(); it != clicked.end(); ++it) {
+        if (it->type != key->first || it->ship != key->second) continue;
+        if (it->sent) {
+            clicked.erase(it);
+            return ClickedState::Sent;
+        }
+        if (now >= it->until) {
+            clicked.erase(it);
+            return ClickedState::Lapsed;
+        }
+        return ClickedState::Waiting;
+    }
+    return ClickedState::Lapsed;
+}
 
 std::optional<std::string> RefusedClickedCommand(game::Object *command) {
     game::Object *app = names::ApplicationInstance.Read<game::Object *>(nullptr);
