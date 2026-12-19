@@ -3,7 +3,6 @@
 #include "fast_forward.hpp"
 #include "game_names.hpp"
 #include "home_view.hpp"
-#include "orders.hpp"
 #include "log.hpp"
 #include "qs_view.hpp"
 #include "replay.hpp"
@@ -109,6 +108,13 @@ void WriteWhole(const std::string &path, const std::string &data) {
     fs::rename(partial, path);
 }
 
+ControlsSource &Source() {
+    static ControlsSource source;
+    return source;
+}
+
+service::Json Controls(Object *system, Object *player) { return Source() ? Source()(system, player) : service::Json(); }
+
 std::string Write(bool live) {
     lastWrite = utc::Now();
     recorder->KeepFramesFrom(recorder->Now() - KeptSeconds);
@@ -124,7 +130,7 @@ std::string Write(bool live) {
     std::string json = home_view::Document(
         live, utc::UnixMilliseconds(utc::Now()), source, lines, star, player.Get(), *recorder,
         SolarSystemId.Read<int64_t>(star), scan_preview::Next(star, player.Get(), planFolder, plannedScan),
-        {{"speedUp", speedingUp}}, live && player.Get() ? orders::Controls(star, player.Get()) : service::Json());
+        {{"speedUp", speedingUp}}, live && player.Get() ? Controls(star, player.Get()) : service::Json());
     fs::create_directories(fs::path(file).parent_path());
     WriteWhole(file, json);
     return json;
@@ -145,7 +151,10 @@ void WriteQuantum(bool live) {
                               {"replay", quantum.recorder->ToJson(SolarSystemId.Read<int64_t>(quantum.system.Get()))}};
     Object *appNow = app.Get();
     Object *localPlayer = appNow ? names::LocalPlayer.Read<Object *>(appNow) : nullptr;
-    if (live && localPlayer) document["controls"] = orders::Controls(quantum.system.Get(), localPlayer);
+    if (live && localPlayer) {
+        service::Json controls = Controls(quantum.system.Get(), localPlayer);
+        if (!controls.is_null()) document["controls"] = controls;
+    }
     fs::create_directories(fs::path(quantum.file).parent_path());
     WriteWhole(quantum.file, document.dump());
 }
@@ -290,6 +299,9 @@ bool SpeedingUp() {
     ::hades::game::LockGuard guard(lock);
     return speedingUp;
 }
+// Set once, as the program starts and before the runtime does, so with no lock (LockGuard needs the runtime).
+void SetControlsSource(ControlsSource source) { Source() = std::move(source); }
+
 void SetPlannedScan(std::optional<scan_preview::Planned> planned) {
     ::hades::game::LockGuard guard(lock);
     plannedScan = planned;

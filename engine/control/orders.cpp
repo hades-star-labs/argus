@@ -1,6 +1,7 @@
 #include "orders.hpp"
 
 #include "callbacks.hpp"
+#include "home_live.hpp"
 #include "shipment_drone.hpp"
 #include "game_names.hpp"
 #include "game_objects.hpp"
@@ -365,5 +366,10 @@ void Step(Object *app) {
         Answer(waiting, answer);
     }
 }
+
+namespace {
+// The live view's documents carry the controls (home_live, below this module, cannot call it itself).
+[[maybe_unused]] const bool controlsGiven = (home_live::SetControlsSource(Controls), true);
+}  // namespace
 
 }  // namespace hades::pilot::orders

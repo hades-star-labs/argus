@@ -225,3 +225,29 @@ TEST_CASE("TheForecastChangesNothingButItsCopyAndLogsNothing") {
     CHECK(objects::StoredHydrogenFP3(login.player) == hydrogen);
     CHECK(pilot::log::Count() == lines);
 }
+
+// The game runs a program some ticks after the client sends it, so a check just after the send still finds the Miner
+// waiting for orders: it is not given the same program again while it has the time to set off.
+TEST_CASE("AMinerJustProgrammedIsNotProgrammedAgainBeforeItCanSetOff") {
+    auto idle = test::Load(test::IdleMiner);
+    std::vector<game::Handle> sent;
+    // Sent but not yet run, as the server's schedule leaves it for a while.
+    auto held = [&](game::Object *command) {
+        sent.emplace_back(command);
+        return true;
+    };
+    mining::MiningDuty duty(held, TempFolder());
+    duty.SetMore(true);
+    // One clock: the duty is stepped once a second until the program is sent, then for 50 seconds more.
+    int seconds = 0, sentAt = -1;
+    for (int tick = 1; tick <= 11 * 60 * Tps; tick++) {
+        test::Tick(idle.system, 1);
+        if (tick % Tps != 0) continue;
+        seconds = tick / Tps;
+        duty.Step(idle.system, idle.player, utc::Seconds(seconds));
+        if (sentAt < 0 && CountOf(sent, SetMinerProgram) > 0) sentAt = seconds;
+        if (sentAt >= 0 && seconds >= sentAt + 50) break;
+    }
+    REQUIRE(sentAt >= 0);
+    CHECK(CountOf(sent, SetMinerProgram) == 1);
+}

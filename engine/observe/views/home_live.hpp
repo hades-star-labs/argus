@@ -13,7 +13,9 @@
 
 #include "game.hpp"
 #include "scan_preview.hpp"
+#include "service_state.hpp"
 
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -49,6 +51,12 @@ bool SpeedingUp();
 
 // The scan job's latest plan, for the preview to show its hex as the plan reveals it; none with no scan planned.
 void SetPlannedScan(std::optional<scan_preview::Planned> planned);
+
+// What the viewer may order in a star for its player (orders::Controls), given by the code that carries the orders out,
+// which sits above this view; without it the documents carry no controls.
+using ControlsSource = std::function<service::Json(game::Object *system, game::Object *player)>;
+// Called once, at the program's start.
+void SetControlsSource(ControlsSource source);
 std::optional<scan_preview::Planned> PlannedScan();
 
 }  // namespace hades::pilot::home_live

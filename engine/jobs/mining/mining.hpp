@@ -14,6 +14,7 @@
 #include <deque>
 #include <functional>
 #include <optional>
+#include <map>
 #include <set>
 #include <string>
 #include <utility>
@@ -110,6 +111,9 @@ private:
     bool forecast_;
     // Miners whose loadout has been seen to, so each is put in the Mining loadout at most once.
     std::set<int> fitted_;
+    // Miners given a program, by id, and when: not programmed again until the game has had the time to start it
+    // (ProgramSettles), as a check soon after the send still finds them waiting for orders.
+    std::map<int, utc::Ticks> programmedAt_;
     std::deque<std::pair<game::Handle, game::Handle>> wear_;
     Expectations expected_;
     // Miners sent to stop since More last went false.

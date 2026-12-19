@@ -45,7 +45,7 @@ TEST_SUITE("aot diagnostics" * doctest::skip()) {
         Churn() {
             thread = game::GameThread([this] {
                 while (!stop.load()) {
-                    game::Invoke([this] {
+                    game::Invoke([] {
                         for (int i = 0; i < 2000; i++)
                             game::NewString("churn: a string the collector has to clear away");
                     });

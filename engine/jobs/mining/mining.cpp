@@ -70,6 +70,8 @@ const game::MethodName NewReplaceModules{ReplaceModules, ".ctor", 2};
 const game::FieldName CommandPlayerId{names::LogicCommand, "m_playerId"};
 
 constexpr utc::Ticks CheckEvery = utc::Minutes(2);
+// How long a Miner given a program has to set off on it before it may be programmed again.
+constexpr utc::Ticks ProgramSettles = utc::Seconds(60);
 // The forecast's stand-in for BeforeOrder's pause of chance: its middle.
 constexpr utc::Ticks ForecastPause = utc::Seconds((pace::BeforeOrder.Low + pace::BeforeOrder.High) / 2);
 
@@ -472,6 +474,8 @@ void MiningDuty::Step(Object *system, Object *player, utc::Ticks now) {
     bool anyIdle = std::any_of(miners.begin(), miners.end(), [](Object *miner) { return !MinerBusy(miner); });
     std::vector<Order> orders =
         anyIdle && HydrogenToMine(system, player) ? PlanMining(system, player, true, true) : std::vector<Order>{};
+    std::erase_if(programmedAt_, [&](const auto &entry) { return now - entry.second >= ProgramSettles; });
+    std::erase_if(orders, [&](const Order &order) { return programmedAt_.count(ObjectId(order.first)) > 0; });
     game::Refs unfitted;
     for (const Order &order : orders) {
         if (!fitted_.count(ObjectId(order.first))) unfitted.push_back(order.first);
@@ -508,6 +512,7 @@ void MiningDuty::Step(Object *system, Object *player, utc::Ticks now) {
             log::Line("LOCAL: the client would not send the program");
         } else {
             int minerId = ObjectId(miner);
+            programmedAt_[minerId] = now;
             auto star = std::make_shared<game::Handle>(system);
             expected.push_back({now + utc::Seconds(60),
                                 [star, minerId] {
