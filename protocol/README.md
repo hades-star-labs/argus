@@ -21,7 +21,7 @@ time.
 | `progress` | | `inGame`, `flying` (a shipment run in the air), `scan` (its progress, or null: `started`, `revealed`, `planned`, `rollsAt`, `finishAt`, `actionAt`, `brake`), and the metrics' `alerts` and `steering` |
 | `duties` | `mining`, `shipments`, `drones`, `research`, `reserve` | `{}`; the switches as the service holds them |
 | `force` | `action` | `{"note": …}`, a duty now while logged in; refused when not in the game |
-| `order` | `order`: `kind` (`move`, `gate` or `load`), `star`, `ship`, and `to`, `gate`, `load`, `unload`, `holder`, `job` as the kind needs | `{"note": …}`, the command the user clicked for in the viewer, sent by the login under way; refused with why, the game's reason included, or when not in the game |
+| `order` | `order`: `kind` (`move`, `gate`, `load` or `jump`), `star`, `ship`, and `to`, `gate`, `load`, `unload`, `holder`, `job` as the kind needs | `{"note": …}`, the command the user clicked for in the viewer, sent by the login under way; refused with why, the game's reason included, or when not in the game |
 | `note` | `line` | `{}`; the line goes into the pilot's log |
 | `scan-end` | `kept` | `{}`; the scan is over (kept for its alerts) or cancelled |
 | `visit` | `number`, `mining`, `shipments`, `prep` | work: how the login ended (below), and `reload` |

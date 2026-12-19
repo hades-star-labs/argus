@@ -3,7 +3,9 @@
 // command for it and sends it, past the tap's gate for that one command (tap::AllowClicked). Orders:
 // - move: one of the account's own ships to an object of the star, by the route the game's client gives it;
 // - gate: a Quantum Star gate's artifact loaded onto, and or one unloaded from, a transport docked at it;
-// - load: a shipment waiting at an object (the fire planet's credits in a flare-up) loaded onto a transport there.
+// - load: a shipment waiting at an object (the fire planet's credits in a flare-up) loaded onto a transport there;
+// - jump: a ship at a gate jumped between the home star and the Quantum Star (LogicCommandActivateStargate), as the
+//   client's JumpToQuantumStarDialog sends it.
 // The answer says what was sent, or why nothing was.
 #pragma once
 
@@ -23,8 +25,9 @@ service::Json Carry(const service::Json &order, std::chrono::milliseconds wait);
 void Step(game::Object *app);
 
 // What the viewer's orders may name in the star: {star: home, quantum or other; ships: the account's own ships, each
-// {id, kind, docked, aboard: its shipments (qs_view::Item)}; gates: the account's Quantum Star gates, {id, max,
-// artifacts}; shipments: the Quantum Credits waiting for the account, {holder, uid, quantumCredits, slots}}.
+// {id, kind, docked, aboard: its shipments (qs_view::Item), jump: {to: quantum or home, hydrogen} when it may jump};
+// gates: the account's Quantum Star gates, {id, max, artifacts}; shipments: the Quantum Credits waiting for the
+// account, {holder, uid, quantumCredits, slots}}.
 service::Json Controls(game::Object *system, game::Object *player);
 
 // The order's command in a star, built as Step builds it, or why there is none: for tests.

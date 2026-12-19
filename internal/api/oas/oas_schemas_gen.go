@@ -833,7 +833,8 @@ func (o OptString) Or(d string) string {
 // Ref: #/components/schemas/Order
 type Order struct {
 	// Move: the ship to `to`; gate: at gate `gate`, the artifact `load` (a shipment id in the gate) aboard
-	// and or `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard.
+	// and or `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard; jump:
+	// the ship, at a gate, to the Quantum Star from the home star or home from the Quantum Star.
 	Kind OrderKind `json:"kind"`
 	// The star the page showed; refused when the game is in the other.
 	Star   OptOrderStar `json:"star"`
@@ -945,13 +946,15 @@ type OrderConflict ErrorStatusCode
 func (*OrderConflict) orderRes() {}
 
 // Move: the ship to `to`; gate: at gate `gate`, the artifact `load` (a shipment id in the gate) aboard
-// and or `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard.
+// and or `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard; jump:
+// the ship, at a gate, to the Quantum Star from the home star or home from the Quantum Star.
 type OrderKind string
 
 const (
 	OrderKindMove OrderKind = "move"
 	OrderKindGate OrderKind = "gate"
 	OrderKindLoad OrderKind = "load"
+	OrderKindJump OrderKind = "jump"
 )
 
 // AllValues returns all OrderKind values.
@@ -960,6 +963,7 @@ func (OrderKind) AllValues() []OrderKind {
 		OrderKindMove,
 		OrderKindGate,
 		OrderKindLoad,
+		OrderKindJump,
 	}
 }
 
@@ -971,6 +975,8 @@ func (s OrderKind) MarshalText() ([]byte, error) {
 	case OrderKindGate:
 		return []byte(s), nil
 	case OrderKindLoad:
+		return []byte(s), nil
+	case OrderKindJump:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -988,6 +994,9 @@ func (s *OrderKind) UnmarshalText(data []byte) error {
 		return nil
 	case OrderKindLoad:
 		*s = OrderKindLoad
+		return nil
+	case OrderKindJump:
+		*s = OrderKindJump
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)

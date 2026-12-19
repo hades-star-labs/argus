@@ -79,6 +79,8 @@ func (s OrderKind) Validate() error {
 		return nil
 	case "load":
 		return nil
+	case "jump":
+		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
 	}

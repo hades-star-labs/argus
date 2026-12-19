@@ -90,7 +90,7 @@ TEST_CASE("An order for a ship that is not the account's, or in another star, is
     auto unknown = orders::Build(login.system, login.player, {{"kind", "move"}, {"ship", 999999}, {"to", 1}});
     CHECK(unknown.Error == "no ship of the account's by that id in this star");
     auto other = orders::Build(login.system, login.player, {{"kind", "dance"}, {"ship", objects::ObjectId(ship)}});
-    CHECK(other.Error == "the order is move, gate or load");
+    CHECK(other.Error == "the order is move, gate, load or jump");
 }
 
 TEST_CASE("In the Quantum Star, the account's transport loads and unloads at its gate and moves") {
@@ -253,4 +253,37 @@ TEST_CASE("A clicked command passes the send gate once when the client sends it,
     CHECK_FALSE(tap::MaySend(message.Get(), false));
     CHECK(tap::ClickedOutcome(built.Command.Get()) == tap::ClickedState::Sent);
     CHECK(tap::ClickedOutcome(built.Command.Get()) == tap::ClickedState::Lapsed);
+}
+
+TEST_CASE("A ship at its gate in the Quantum Star may jump home, through the game's own stargate command") {
+    if (!test::Available(QuantumWatch)) return;
+    auto login = test::LoadStar(QuantumWatch, 1);
+    auto jump = orders::Build(login.system, login.player, {{"kind", "jump"}, {"star", "quantum"}, {"ship", Transport}});
+    INFO(jump.Error);
+    REQUIRE(jump.Command.Get());
+    CHECK(game::ShortClassOf(jump.Command.Get()) == "LogicCommandActivateStargate");
+    CHECK(jump.Note == "jumping Transport 61171 home from QSMemberGate 65");
+    Json controls = orders::Controls(login.system, login.player);
+    REQUIRE(controls["ships"][0].contains("jump"));
+    CHECK(controls["ships"][0]["jump"]["to"] == "home");
+    MESSAGE("hydrogen " << controls["ships"][0]["jump"]["hydrogen"]);
+
+    // The send gate passes it once clicked for.
+    tap::SetHomeStarCommandTypes({});
+    game::Handle message(AddCommand(jump.Command.Get()));
+    CHECK_FALSE(tap::MaySend(message.Get(), false));
+    tap::AllowClicked(jump.Command.Get());
+    CHECK(tap::MaySend(message.Get(), false));
+    CHECK(tap::ClickedOutcome(jump.Command.Get()) == tap::ClickedState::Sent);
+}
+
+TEST_CASE("A jump from the home star waits until the Quantum Star is known") {
+    auto login = test::Load(test::MineVisit20);
+    Object *ship = OwnShip(login, "Transport");
+    REQUIRE(ship);
+    auto jump = orders::Build(login.system, login.player, {{"kind", "jump"}, {"ship", objects::ObjectId(ship)}});
+    CHECK_FALSE(jump.Command.Get());
+    CHECK((jump.Error == "the corporation's Quantum Star is not known yet" ||
+           jump.Error.find("is not at a gate") != std::string::npos ||
+           jump.Error.find("the game does not take it") == 0));
 }

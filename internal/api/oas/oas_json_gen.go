@@ -1605,6 +1605,8 @@ func (s *OrderKind) Decode(d *jx.Decoder) error {
 		*s = OrderKindGate
 	case OrderKindLoad:
 		*s = OrderKindLoad
+	case OrderKindJump:
+		*s = OrderKindJump
 	default:
 		*s = OrderKind(v)
 	}

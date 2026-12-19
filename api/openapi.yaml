@@ -153,8 +153,9 @@ paths:
       operationId: order
       summary: >
         A command the user clicked for in the viewer, carried out by the login under way: a move of one of the
-        account's ships, a Quantum Star gate's artifact loaded or unloaded, or a shipment loaded such as the fire
-        planet's credits. Refused while logged out or paused, and with the game's own reason when it does not take it.
+        account's ships, a Quantum Star gate's artifact loaded or unloaded, a shipment loaded such as the fire
+        planet's credits, or a jump between the home star and the Quantum Star. Refused while logged out or paused,
+        and with the game's own reason when it does not take it.
       requestBody:
         required: true
         content:
@@ -317,10 +318,11 @@ components:
       properties:
         kind:
           type: string
-          enum: [move, gate, load]
+          enum: [move, gate, load, jump]
           description: >
             move: the ship to `to`; gate: at gate `gate`, the artifact `load` (a shipment id in the gate) aboard and or
-            `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard.
+            `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard; jump: the ship, at a
+            gate, to the Quantum Star from the home star or home from the Quantum Star.
         star:
           type: string
           enum: [home, quantum]

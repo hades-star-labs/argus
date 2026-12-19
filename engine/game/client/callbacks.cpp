@@ -1,4 +1,6 @@
 #include "callbacks.hpp"
+
+#include <atomic>
 #include "callbacks_glue.hpp"
 
 #include "game_names.hpp"
@@ -182,8 +184,15 @@ void Callbacks::OnSolarSystemDataReceived(game::Object *system) {
               std::to_string(names::CurrentSubtick(system)));
 }
 
+namespace {
+std::atomic<int64_t> lastQuantumStar{0};
+}  // namespace
+
+int64_t LastQuantumStarId() { return lastQuantumStar.load(); }
+
 void Callbacks::OnWhiteStarSearchStatusRetrieved(game::Object *message) {
     int64_t star = StatusQuantumStar.Read<int64_t>(message);
+    lastQuantumStar = star;
     bool changed;
     {
         ::hades::game::LockGuard g(lock_);

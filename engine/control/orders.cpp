@@ -1,5 +1,6 @@
 #include "orders.hpp"
 
+#include "callbacks.hpp"
 #include "game_names.hpp"
 #include "game_objects.hpp"
 #include "log.hpp"
@@ -40,6 +41,12 @@ const game::FieldName QuantumCredits{TransportItem, "QuantumCreditReward"};
 const game::FieldName ShipmentSlots{TransportItem, "ShipmentSlots"};
 const game::FieldName RestrictPickup{TransportItem, "RestrictPickupToPlayerId"};
 const game::FieldName SortedShips{names::LogicSolarSystem, "SortedShips"};
+// (ships, follow, target star, going to a Red Star, returning from one, the gate, the target must be home, player).
+const game::ClassName StargateCommand{"Logic", "Logic", "LogicCommandActivateStargate"};
+const game::MethodName NewStargate{StargateCommand, ".ctor", 8};
+const game::ClassName HydrogenCostCommand{"Logic", "Logic", "LogicHydrogenFPCostCommand"};
+const game::FieldName HydrogenCostFP3{HydrogenCostCommand, "m_hydrogenCostFP3"};
+const game::ClassName GenericList{"mscorlib", "System.Collections.Generic", "List`1"};
 
 // The position of the shipment among the items, -1 when it is not there or none was asked for.
 int Position(game::List<Object *> *items, int uid, Object *(*item)(Object *)) {
@@ -101,10 +108,22 @@ Json Controls(Object *system, Object *player) {
         Json aboard = Json::array();
         auto *jobs = CarriedJobs(ship);
         for (int i = 0; jobs && i < jobs->size; i++) aboard.push_back(qs_view::Item(jobs->items->m_Items[i]));
-        ships.push_back({{"id", ObjectId(ship)},
-                         {"kind", NameOfData(ShipData(ship)).value_or("")},
-                         {"docked", DockedObjectId(ship)},
-                         {"aboard", aboard}});
+        Json one = {{"id", ObjectId(ship)},
+                    {"kind", NameOfData(ShipData(ship)).value_or("")},
+                    {"docked", DockedObjectId(ship)},
+                    {"aboard", aboard}};
+        // A jump it may make now, from a gate, between the home star and the Quantum Star: where to and its hydrogen.
+        if (star != "other" && DockedObjectId(ship) >= 0) {
+            try {
+                Built jump = Build(system, player, {{"kind", "jump"}, {"ship", ObjectId(ship)}});
+                if (jump.Command.Get()) {
+                    one["jump"] = {{"to", star == "home" ? "quantum" : "home"},
+                                   {"hydrogen", HydrogenCostFP3.Read<int>(jump.Command.Get()) / 1000}};
+                }
+            } catch (const std::exception &) {
+            }
+        }
+        ships.push_back(one);
     }
     Json gates = Json::array(), shipments = Json::array();
     for (Object *item : StaticObjects(system)) {
@@ -199,8 +218,33 @@ Built Build(Object *system, Object *player, const Json &order) {
         game::Run<void>(NewLoadJob, built.Command.Get(), ship, holder);
         LoadJobUids.Write(built.Command.Get(), NewIntList({job}));
         built.Note = "loading shipment " + std::to_string(job) + " at " + Name(holder) + " onto " + Name(ship, true);
+    } else if (kind == "jump") {
+        int64_t home = names::HomeSolarSystemId(player);
+        bool fromHome = names::SolarSystemId.Read<int64_t>(system) == home;
+        if (!fromHome && !qs_view::IsQuantumStar(system)) {
+            built.Error = "a jump goes between the home star and the Quantum Star";
+            return built;
+        }
+        int64_t target = fromHome ? LastQuantumStarId() : home;
+        if (target == 0) {
+            built.Error = "the corporation's Quantum Star is not known yet";
+            return built;
+        }
+        Object *gate = StaticObject(system, DockedObjectId(ship));
+        if (!gate) {
+            built.Error = Name(ship, true) + " is not at a gate";
+            return built;
+        }
+        game::List<Object *> *ships = game::NewList(objects::LogicCapitalShip);
+        auto add = GenericList.Get().GetGeneric({objects::LogicCapitalShip.Get()}).GetMethod("Add", 1).cast<void>();
+        game::Invoke([&] { add[(Object *)ships](ship); });
+        built.Command = game::Handle(StargateCommand.Get().CreateNewInstance());
+        game::Run<void>(NewStargate, built.Command.Get(), (Object *)ships, false, target, false, false, gate, !fromHome,
+                        player);
+        built.Note =
+            "jumping " + Name(ship, true) + (fromHome ? " to the Quantum Star" : " home") + " from " + Name(gate);
     } else {
-        built.Error = "the order is move, gate or load";
+        built.Error = "the order is move, gate, load or jump";
         return built;
     }
     // As the client does on sending (ClientApplication.SendClientCommand): stamped with the player, then checked

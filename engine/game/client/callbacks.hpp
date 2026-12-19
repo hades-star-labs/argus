@@ -77,4 +77,8 @@ private:
     std::optional<std::string> linkRefusal_;
 };
 
+// The corporation's Quantum Star as the last login's status gave it (Callbacks::QuantumStarId), 0 before any or for
+// none: for code that has no Callbacks of its own, such as the viewer's orders.
+int64_t LastQuantumStarId();
+
 }  // namespace hades::pilot

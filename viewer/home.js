@@ -1572,9 +1572,9 @@ function keepStar() {
 // For the selected ship on the live view, buttons that ask the service to act now, on the viewer's own port. A Miner
 // gets mining and a transport a shipment check or an artifact trip (POST api/force), on the home star. Any ship of the
 // account's, in whichever star is shown, gets the orders the pilot's live document names in its controls
-// (orders::Controls) (POST api/order): Move, then a click on where to; at its own Quantum Star gate, each artifact in
-// the gate to load and each aboard to unload; and at an object holding Quantum Credits for the account (the fire planet
-// in a flare-up), loading them. The answer shows under them: what was sent, or why not, the game's reason included. A
+// (orders::Controls) (POST api/order): Move, then a click on where to; at a gate it may jump from, the jump to the
+// Quantum Star or home; at its own Quantum Star gate, each artifact in the gate to load and each aboard to unload; and
+// at an object holding Quantum Credits for the account (the fire planet in a flare-up), loading them. The answer shows under them: what was sent, or why not, the game's reason included. A
 // recording has no service behind it, so none show.
 function shownControls() {
   if (home.timeline) {
@@ -1596,6 +1596,10 @@ function controlActions(controls, id) {
   const star = controls.star === "quantum" ? "quantum" : controls.star === "home" ? "home" : undefined;
   const order = (fields, label) => ["order", label, { star, ship: id, ...fields }];
   const actions = [["move", home.moving === id ? "Moving: click where to (Cancel)" : "Move"]];
+  if (ship.jump) {
+    const cost = ship.jump.hydrogen > 0 ? ` (${gamePrice(ship.jump.hydrogen)} hydrogen)` : "";
+    actions.push(order({ kind: "jump" }, ship.jump.to === "quantum" ? `Jump to the Quantum Star${cost}` : `Jump home${cost}`));
+  }
   const gate = controls.gates?.find((entry) => entry.id === ship.docked);
   if (gate) {
     for (const item of gate.artifacts) {

@@ -566,6 +566,14 @@ namespace {
 const game::ClassName QSArtifactCommand{"Logic", "Logic", "LogicCommandLoadOrUnloadQSArtifact"};
 const game::FieldName QSArtifactTransport{QSArtifactCommand, "m_transportId"};
 const game::FieldName ErrorTid{names::LogicCommand, "ErrorTID"};
+const game::ClassName StargateCommand{"Logic", "Logic", "LogicCommandActivateStargate"};
+const game::FieldName StargateShips{StargateCommand, "m_ships"};
+
+// The one ship a stargate jump carries, -1 for none or more than one.
+int StargateShip(game::Object *command) {
+    auto *ships = StargateShips.Read<game::List<int> *>(command);
+    return ships && ships->size == 1 ? ships->items->m_Items[0] : -1;
+}
 }  // namespace
 
 std::optional<std::pair<std::string, int>> ClickedKey(game::Object *command) {
@@ -574,6 +582,7 @@ std::optional<std::pair<std::string, int>> ClickedKey(game::Object *command) {
     if (game::IsA(command, QSArtifactCommand))
         return std::pair{"LogicCommandLoadOrUnloadQSArtifact", QSArtifactTransport.Read<int>(command)};
     if (game::IsA(command, LoadJob)) return std::pair{"LogicLoadJobOnFleetCommand", LoadShip.Read<int>(command)};
+    if (game::IsA(command, StargateCommand)) return std::pair{"LogicCommandActivateStargate", StargateShip(command)};
     return std::nullopt;
 }
 
@@ -619,6 +628,8 @@ std::optional<std::string> RefusedClickedCommand(game::Object *command) {
         shipId = QSArtifactTransport.Read<int>(command);
     } else if (game::IsA(command, LoadJob)) {
         shipId = LoadShip.Read<int>(command);
+    } else if (game::IsA(command, StargateCommand)) {
+        shipId = StargateShip(command);
     } else {
         return game::ShortClassOf(command) + " is not a command the viewer may send";
     }
