@@ -2,6 +2,7 @@
 
 #include "artifact_brake.hpp"
 #include "artifact_trip.hpp"
+#include "aside.hpp"
 #include "dotnet_format.hpp"
 #include "game_names.hpp"
 #include "home_live.hpp"
@@ -100,44 +101,6 @@ double Random() {
     static std::mt19937_64 random{std::random_device{}()};
     return std::uniform_real_distribution<double>(0, 1)(random);
 }
-
-// Any work on a copy of the star, on a thread of its own below the client's priority (ScanJob.Aside). Dropped, it is
-// stopped at the copy's next tick and waited for (scan::PlanStopped), so no work outlives the login that started it.
-template <typename T>
-class Aside {
-public:
-    template <typename F>
-    explicit Aside(F make) : stop_(std::make_shared<std::atomic<bool>>(false)) {
-        auto promise = std::make_shared<std::promise<T>>();
-        result_ = promise->get_future();
-        game::GameThread([promise, stop = stop_, make = std::move(make)]() mutable {
-            setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), 5);
-            scan::SetPlanStop(stop.get());
-            try {
-                promise->set_value(make());
-            } catch (...) {
-                promise->set_exception(std::current_exception());
-            }
-            scan::SetPlanStop(nullptr);
-        }).detach();
-    }
-    Aside(const Aside &) = delete;
-    Aside &operator=(const Aside &) = delete;
-    ~Aside() {
-        *stop_ = true;
-        while (!Completed()) game::Sleep(1ms);
-    }
-    bool Completed() const { return result_.wait_for(0s) == std::future_status::ready; }
-    // Throws what the work threw. Waits as the layer waits (game::Sleep), not blocked in native code.
-    T Get() {
-        while (!Completed()) game::Sleep(1ms);
-        return result_.get();
-    }
-
-private:
-    std::shared_ptr<std::atomic<bool>> stop_;
-    std::future<T> result_;
-};
 
 // The latest plan for the viewer's preview (home_live::PlannedScan), kept while the scan goes on, logins and the
 // phone's turns included; whoever ends the scan clears it (the service, or the scan command).
