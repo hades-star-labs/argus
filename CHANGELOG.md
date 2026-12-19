@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The White Star watch logs each ship lost as it happens, with its side, whether it was destroyed, jumped out or expired, and who hit it last, plus a running tally each minute.
 - A rebuilt recording tells whether each ship lost was destroyed, jumped out or expired, and marks each player as on the account's corporation's side or the other.
 - A watch-only visit to the corporation's White Star (`argus service whitestar <minutes>`), recorded for study.
 - `make service-image SERVICE_IMAGE=<tag>`, so a trial can run its own image.

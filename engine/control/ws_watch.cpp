@@ -6,6 +6,7 @@
 #include "log.hpp"
 #include "program.hpp"
 #include "program_parts.hpp"
+#include "rebuild.hpp"
 #include "session.hpp"
 #include "tap.hpp"
 
@@ -61,7 +62,62 @@ std::string ShipCounts(game::Object *system, game::Object *player) {
            std::to_string(others) + " of " + std::to_string(byOwner.size()) + " other owners";
 }
 
+std::string SideOf(game::Object *system, int64_t owner, std::optional<int64_t> ours) {
+    if (owner == 0) return "Cerberus";
+    std::optional<int64_t> alliance = objects::AllianceOf(system, owner);
+    if (!alliance || !ours) return "unknown";
+    return *alliance != 0 && *alliance == *ours ? "ours" : "theirs";
+}
+
 }  // namespace
+
+struct LossWatch::Seen {
+    std::string ship, side;
+    std::optional<std::string> hitBy;
+    rebuild::LastSeen state;
+};
+
+std::vector<Loss> LossWatch::Look(game::Object *system, std::optional<int64_t> ourAlliance) {
+    static const game::FieldName LastDamager{objects::LogicCapitalShip, "LastDamagerPlayerId"};
+    std::map<int, std::shared_ptr<Seen>> now;
+    for (game::Object *ship : objects::SortedValues(SortedShips.Read<game::Object *>(system))) {
+        auto seen = std::make_shared<Seen>();
+        seen->ship = rebuild::Label(ship);
+        seen->side = SideOf(system, objects::Owner(ship), ourAlliance);
+        int64_t hitter = LastDamager.Read<int64_t>(ship);
+        if (hitter != 0) seen->hitBy = SideOf(system, hitter, ourAlliance);
+        seen->state = rebuild::See(ship);
+        now[objects::ObjectId(ship)] = seen;
+    }
+    std::vector<Loss> losses;
+    for (const auto &[id, seen] : alive_) {
+        if (now.count(id)) continue;
+        Loss loss{seen->ship, seen->side, rebuild::HowLost(seen->state), seen->hitBy};
+        tally_[loss.Side][loss.How]++;
+        losses.push_back(loss);
+    }
+    alive_ = std::move(now);
+    return losses;
+}
+
+std::string LossWatch::Tally() const {
+    if (tally_.empty()) return "no ships lost";
+    std::string text;
+    for (const auto &[side, kinds] : tally_) {
+        text += (text.empty() ? "" : "; ") + side + ":";
+        bool first = true;
+        for (const auto &[how, count] : kinds) {
+            text += (first ? " " : ", ") + std::to_string(count) + " " + how;
+            first = false;
+        }
+    }
+    return text;
+}
+
+std::string Describe(const Loss &loss) {
+    std::string how = loss.How == "jumped" ? "jumped out" : loss.How;
+    return loss.Side + " lost " + loss.Ship + " (" + how + ")" + (loss.HitBy ? ", last hit by " + *loss.HitBy : "");
+}
 
 qs_watch::Ended Watch(const std::string &state, const std::string &outFolder, int number, utc::Time until,
                       Callbacks &callbacks) {
@@ -88,6 +144,9 @@ qs_watch::Ended Watch(const std::string &state, const std::string &outFolder, in
     Ticker ticker(app.Get());
     std::optional<Seconds> loggedInAt, lastVisit, lastAsk, lastNote;
     bool noneNoted = false, inStarNoted = false;
+    LossWatch losses;
+    int lastSubtick = -1;
+    std::optional<int64_t> ourAlliance;
     while (!stopping && !callbacks.LostReason() && !callbacks.ReloadRequested() && utc::Now() < until) {
         ticker.Step();
         Seconds now = ticker.Elapsed();
@@ -124,6 +183,26 @@ qs_watch::Ended Watch(const std::string &state, const std::string &outFolder, in
             Send(app.Get(), NewMessage(messages::AskForWhiteStarStatus));
         }
         bool inStar = settled && current && player && target != 0 && currentId == target;
+        // Each tick of the White Star, the ships gone since the last one.
+        if (inStar && names::CurrentSubtick(current) != lastSubtick) {
+            lastSubtick = names::CurrentSubtick(current);
+            try {
+                game::Call([&] {
+                    static const game::FieldName PlayerAllianceId{names::LogicHumanPlayer, "AllianceId"};
+                    if (!ourAlliance) {
+                        int64_t id = PlayerAllianceId.Read<int64_t>(player);
+                        if (id != 0) ourAlliance = id;
+                    }
+                    for (const Loss &loss : losses.Look(current, ourAlliance)) {
+                        log::Line("White Star: " + Describe(loss));
+                        session.Note("loss: " + Describe(loss));
+                    }
+                    return 0;
+                });
+            } catch (const std::exception &error) {
+                log::Line(std::string("LOCAL: the White Star's losses were not followed: ") + error.what());
+            }
+        }
         if (inStar && (!lastNote || now - *lastNote >= NoteEvery)) {
             lastNote = now;
             if (!inStarNoted) {
@@ -135,7 +214,8 @@ qs_watch::Ended Watch(const std::string &state, const std::string &outFolder, in
                 inStarNoted = true;
             }
             try {
-                log::Line("White Star: " + game::Call([&] { return ShipCounts(current, player); }));
+                log::Line("White Star: " + game::Call([&] { return ShipCounts(current, player); }) + "; " +
+                          losses.Tally());
             } catch (const std::exception &error) {
                 log::Line(std::string("LOCAL: the White Star's ships were not counted: ") + error.what());
             }

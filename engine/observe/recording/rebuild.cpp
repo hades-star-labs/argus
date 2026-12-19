@@ -192,23 +192,6 @@ std::string ShipLabel(Object *ship) {
            std::to_string(ShipUpgradeLevel.Read<int>(ship) + 1);
 }
 
-// The recording account's corporation, from the player file the recording kept at login (<n>-player.json).
-std::optional<int64_t> OurAlliance(const std::string &sessionFolder) {
-    std::vector<fs::path> files;
-    for (const auto &entry : fs::directory_iterator(sessionFolder)) {
-        std::string name = entry.path().filename().string();
-        if (name.size() > 12 && name.substr(name.size() - 12) == "-player.json") files.push_back(entry.path());
-    }
-    if (files.empty()) return std::nullopt;
-    std::sort(files.begin(), files.end());
-    std::ifstream in(files.front());
-    auto player = service::Json::parse(in, nullptr, false);
-    if (player.is_discarded() || !player.contains("allianceId") || !player.at("allianceId").is_number_integer())
-        return std::nullopt;
-    int64_t id = player.at("allianceId");
-    return id != 0 ? std::optional(id) : std::nullopt;
-}
-
 void WriteText(const fs::path &path, const std::string &text) {
     fs::path temporary = path;
     temporary += ".tmp";
@@ -540,6 +523,29 @@ std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t s
                                    write));
     }
     return matched;
+}
+
+std::optional<int64_t> OurAlliance(const std::string &sessionFolder) {
+    std::vector<fs::path> files;
+    for (const auto &entry : fs::directory_iterator(sessionFolder)) {
+        std::string name = entry.path().filename().string();
+        if (name.size() > 12 && name.substr(name.size() - 12) == "-player.json") files.push_back(entry.path());
+    }
+    if (files.empty()) return std::nullopt;
+    std::sort(files.begin(), files.end());
+    std::ifstream in(files.front());
+    auto player = service::Json::parse(in, nullptr, false);
+    if (player.is_discarded() || !player.contains("allianceId") || !player.at("allianceId").is_number_integer())
+        return std::nullopt;
+    int64_t id = player.at("allianceId");
+    return id != 0 ? std::optional(id) : std::nullopt;
+}
+
+std::string Label(Object *ship) { return ShipLabel(ship); }
+
+LastSeen See(Object *ship) {
+    return {game::Run<int>(GetCurrentHP, ship), JumpStatus.Read<int>(ship) != 0 || PendingJump.Read<bool>(ship),
+            DestroyedPendingJump.Read<bool>(ship), objects::IsDrone(ship), DroneLifetimeTicks.Read<int>(ship)};
 }
 
 std::string HowLost(const LastSeen &seen) {

@@ -259,6 +259,16 @@ Object *NewIntList(const std::vector<int> &values) { return game::NewIntList(val
 
 game::List<Object *> *NewGameObjectList() { return game::NewList(LogicGameObject); }
 
+std::optional<int64_t> AllianceOf(Object *system, int64_t playerId) {
+    static const game::FieldName AllPlayers{names::LogicSolarSystem, "m_lstAllPlayersInThisSystem"};
+    static const game::ClassName LogicPlayerInfo{"Logic", "Logic", "LogicPlayerInfo"};
+    static const game::FieldName InfoAllianceId{LogicPlayerInfo, "AllianceID"};
+    if (playerId == 0) return std::nullopt;
+    auto info = DictionaryGet<int64_t, Object *>(AllPlayers.Read<Object *>(system), playerId);
+    if (!info || !*info) return std::nullopt;
+    return InfoAllianceId.Read<int64_t>(*info);
+}
+
 Object *HydroRocket(Object *ship) {
     for (Object *module : SlotModules(ship)) {
         if (module && NameOfData(ModuleData(module)) == std::optional<std::string>("HydroRocket")) return module;

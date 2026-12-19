@@ -179,6 +179,9 @@ int ArtifactLevel(Object *item);  // Artifact.ModuleRSLevel_ZeroBased
 Object *ModuleData(Object *module);  // m_data
 // The ship's Miner rocket (the HydroRocket module), or null.
 Object *HydroRocket(Object *ship);
+// A player's corporation as the star knows it (LogicPlayerInfo.AllianceID in m_lstAllPlayersInThisSystem), 0 for none;
+// nothing for owner 0 (Cerberus) or a player the star does not list.
+std::optional<int64_t> AllianceOf(Object *system, int64_t playerId);
 
 // Shipments (LogicTransportItem) and their holders.
 game::List<Object *> *TradeJobs(Object *holder);  // m_lstTradeJobs, which may be null

@@ -72,5 +72,13 @@ struct LastSeen {
 // "jumped" (a jump under way), "expired" (a drone at the end of its lifetime), and otherwise "destroyed", as the last
 // hit and the removal fall in one tick, after the ship was last seen.
 std::string HowLost(const LastSeen &seen);
+// A ship as it is now, for HowLost should it be gone on a later tick.
+LastSeen See(game::Object *ship);
+// A ship's kind and level, as the rebuild names it: "Battleship 7".
+std::string Label(game::Object *ship);
+
+// The recording account's corporation, from the player file the recording kept at login (<n>-player.json); none
+// without one.
+std::optional<int64_t> OurAlliance(const std::string &sessionFolder);
 
 }  // namespace hades::pilot::rebuild

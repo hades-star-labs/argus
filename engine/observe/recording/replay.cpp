@@ -76,7 +76,6 @@ const game::FieldName PrefabModel{LogicSpaceBuildingData, "PrefabModel"};
 const game::ClassName LogicPlayerInfo{"Logic", "Logic", "LogicPlayerInfo"};
 const game::FieldName InfoPlayerId{LogicPlayerInfo, "PlayerID"};
 const game::FieldName InfoPlayerName{LogicPlayerInfo, "PlayerName"};
-const game::FieldName InfoAllianceId{LogicPlayerInfo, "AllianceID"};
 const game::ClassName LogicQuantumStarInstanceData{"Logic", "Logic", "LogicQuantumStarInstanceData"};
 const game::FieldName CachedGates{LogicQuantumStarInstanceData, "CachedGatesByObjectID"};
 const game::MethodName IsInFlareup{LogicQuantumStarInstanceData, "IsInFlareup", 0};
@@ -437,12 +436,7 @@ Object *Recorder::MemberGate(Object *item) const {
 
 // A player's corporation in this star (LogicPlayerInfo.AllianceID), 0 for none; nothing when the star does not know
 // them.
-std::optional<int64_t> Recorder::AllianceOf(int64_t playerId) const {
-    if (playerId == 0) return std::nullopt;
-    auto info = DictionaryGet<int64_t, Object *>(AllPlayers.Read<Object *>(system_), playerId);
-    if (!info || !*info) return std::nullopt;
-    return InfoAllianceId.Read<int64_t>(*info);
-}
+std::optional<int64_t> Recorder::AllianceOf(int64_t playerId) const { return objects::AllianceOf(system_, playerId); }
 
 // Cerberus and the Blue Star bot both have owner 0, so the kind is part of the key.
 int Recorder::Owner(int64_t playerId, const std::string &kind) {
