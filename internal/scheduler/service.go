@@ -23,6 +23,7 @@ type Pilot interface {
 	Visit(ctx context.Context, number int, mining, shipments, prep bool) (pilot.Ended, error)
 	Scan(ctx context.Context, settings state.Scan, shipments bool) (pilot.Ended, error)
 	Watch(ctx context.Context, number int, until time.Time, peek bool) (pilot.Ended, error)
+	WatchWhiteStar(ctx context.Context, number int, until time.Time) (pilot.Ended, error)
 	Stop(ctx context.Context) (bool, error)
 	Progress(ctx context.Context) (pilot.Progress, error)
 	SetDuties(ctx context.Context, d pilot.Duties) error
@@ -313,6 +314,18 @@ func (s *Service) Run(ctx context.Context) {
 			}
 			continue
 		}
+		// A White Star watch comes before a scan whose scanner has not started, and before the rest; a started scan
+		// keeps the account.
+		if asked.WhiteUntil != nil && !asked.WhiteUntil.After(now) {
+			s.change(func(r *state.Requests) { r.WhiteUntil = nil }, false)
+			s.line("the White Star watch's time is up")
+			s.loginAt(now)
+			continue
+		}
+		if asked.WhiteUntil != nil && (asked.Scan == nil || !s.scanStarted()) {
+			s.whiteWatch(ctx, *asked.WhiteUntil)
+			continue
+		}
 		// The viewer's Quantum Star comes before a scan whose scanner has not started: the scan logs in again when the
 		// watch is over, and plans afresh from the counter as it is then.
 		if asked.Scan != nil && asked.QuantumUntil != nil && asked.QuantumUntil.After(now) && !s.scanStarted() {
@@ -540,6 +553,29 @@ func (s *Service) watch(ctx context.Context, until time.Time) {
 		}
 		s.loginAt(back)
 		s.line(fmt.Sprintf("the Quantum Star watch lost its connection (%s); back at %sZ", ended.Why, hourMinute(back)))
+	}
+}
+
+// whiteWatch watches the corporation's White Star, watch-only, until then.
+func (s *Service) whiteWatch(ctx context.Context, until time.Time) {
+	s.setActivity("watching the White Star until " + hourMinute(until) + "Z")
+	ended, err := s.work(func(ctx context.Context) (pilot.Ended, error) {
+		return s.pilot.WatchWhiteStar(ctx, s.number, until)
+	})
+	if ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		s.failed("White Star watch", err)
+		return
+	}
+	if ended.Reason != nil && !ended.Reload {
+		back := s.now().Add(time.Minute)
+		if ended.TakenByPhone() {
+			back = s.now().Add(10 * time.Minute)
+		}
+		s.loginAt(back)
+		s.line(fmt.Sprintf("the White Star watch lost its connection (%s); back at %sZ", ended.Why, hourMinute(back)))
 	}
 }
 

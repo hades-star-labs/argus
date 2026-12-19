@@ -26,6 +26,12 @@ type Handler interface {
 	//
 	// DELETE /api/quantum
 	EndQuantumWatch(ctx context.Context) (*Status, error)
+	// EndWhiteStarWatch implements endWhiteStarWatch operation.
+	//
+	// End the White Star watch.
+	//
+	// DELETE /api/whitestar
+	EndWhiteStarWatch(ctx context.Context) (*Status, error)
 	// Force implements force operation.
 	//
 	// A duty now, as the viewer's buttons ask; refused while paused, and mining during a scan.
@@ -93,6 +99,13 @@ type Handler interface {
 	//
 	// POST /api/quantum
 	WatchQuantumStar(ctx context.Context, req OptMinutes) (WatchQuantumStarRes, error)
+	// WatchWhiteStar implements watchWhiteStar operation.
+	//
+	// Watch the corporation's White Star, watch-only, for so many minutes from now; it comes before a scan
+	// whose scanner has not started, and a visit under way finishes first.
+	//
+	// POST /api/whitestar
+	WatchWhiteStar(ctx context.Context, req OptMinutes) (WatchWhiteStarRes, error)
 	// NewError creates *ErrorStatusCode from error returned by handler.
 	//
 	// Used for common default response.

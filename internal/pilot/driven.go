@@ -85,6 +85,13 @@ func (l *Link) Watch(ctx context.Context, number int, until time.Time, peek bool
 	return ended, err
 }
 
+// WatchWhiteStar watches the corporation's White Star, watch-only, until then.
+func (l *Link) WatchWhiteStar(ctx context.Context, number int, until time.Time) (Ended, error) {
+	var ended Ended
+	err := l.Ask(ctx, "watch", map[string]any{"number": number, "until": state.Iso(until), "white": true}, &ended)
+	return ended, err
+}
+
 // Stop ends the work under way, if any; it says whether there was.
 func (l *Link) Stop(ctx context.Context) (bool, error) {
 	var answer struct {

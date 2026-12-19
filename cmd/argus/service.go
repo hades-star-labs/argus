@@ -25,6 +25,8 @@ const serviceUsage = `usage: argus service [-api <address>] <command>
   now mining|shipments|artifacts   do it now, logging in if needed
   quantum <minutes>[m|h]    watch the Quantum Star for that long, with no home visits
   quantum stop
+  whitestar <minutes>[m|h]  watch the corporation's White Star for that long, watch-only
+  whitestar stop
   scan -hex <n> [options]   ask for a scan (scan -help lists them)
   scan cancel               drop a scan not started yet
   wait-ready                return once the service can be restarted safely`
@@ -80,6 +82,8 @@ func parse(args []string) (call, error) {
 		return call{http.MethodDelete, "/api/pause", nil}, nil
 	case "quantum stop":
 		return call{http.MethodDelete, "/api/quantum", nil}, nil
+	case "whitestar stop":
+		return call{http.MethodDelete, "/api/whitestar", nil}, nil
 	case "scan cancel":
 		return call{http.MethodDelete, "/api/scan", nil}, nil
 	}
@@ -87,7 +91,7 @@ func parse(args []string) (call, error) {
 		return call{}, usage
 	}
 	switch args[0] {
-	case "pause", "quantum":
+	case "pause", "quantum", "whitestar":
 		minutes, err := minutes(args[1])
 		return call{http.MethodPost, "/api/" + args[0], map[string]int{"minutes": minutes}}, err
 	case "mining", "shipments", "drones", "research":

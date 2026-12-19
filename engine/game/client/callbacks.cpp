@@ -18,6 +18,7 @@ const game::FieldName Listener{names::LogicSolarSystem, "Listener"};
 const game::MethodName SetKeepAlive{names::ClientApplication, "SetKeepAlive", 1};
 const game::ClassName CorpStarsStatus{"Logic", "Logic", "LogicMessageCorpStarsStatusUpdate"};
 const game::FieldName StatusQuantumStar{CorpStarsStatus, "QuantumStarId"};
+const game::FieldName StatusWhiteStars{CorpStarsStatus, "MatchedStarIds"};
 const game::ClassName SimpleInfo{"Logic", "Logic", "LogicMessageSimpleInfo"};
 const game::ClassName InfoType{SimpleInfo, "InfoType"};
 const game::ClassName ModeManager{"client_lib", "client_lib", "ModeManager"};
@@ -122,6 +123,10 @@ int64_t Callbacks::QuantumStarId() const {
     ::hades::game::LockGuard g(lock_);
     return quantumStarId_;
 }
+std::vector<int64_t> Callbacks::WhiteStarIds() const {
+    ::hades::game::LockGuard g(lock_);
+    return whiteStarIds_;
+}
 bool Callbacks::StatusReceived() const {
     ::hades::game::LockGuard g(lock_);
     return statusReceived_;
@@ -146,6 +151,7 @@ void Callbacks::Reset() {
     loggedIn_ = false;
     starsLoaded_ = 0;
     quantumStarId_ = 0;
+    whiteStarIds_.clear();
     statusReceived_ = false;
     visitRefused_ = false;
     linkRefusal_.reset();
@@ -193,16 +199,29 @@ int64_t LastQuantumStarId() { return lastQuantumStar.load(); }
 void Callbacks::OnWhiteStarSearchStatusRetrieved(game::Object *message) {
     int64_t star = StatusQuantumStar.Read<int64_t>(message);
     lastQuantumStar = star;
-    bool changed;
+    std::vector<int64_t> white;
+    if (auto *ids = StatusWhiteStars.Read<game::Array<int64_t> *>(message)) {
+        for (int i = 0; i < (int)ids->capacity; i++) {
+            if (ids->m_Items[i] != 0) white.push_back(ids->m_Items[i]);
+        }
+    }
+    bool changed, whiteChanged;
     {
         ::hades::game::LockGuard g(lock_);
         changed = !statusReceived_ || star != quantumStarId_;
+        whiteChanged = !statusReceived_ || white != whiteStarIds_;
         statusReceived_ = true;
         quantumStarId_ = star;
+        whiteStarIds_ = white;
     }
     if (changed) {
         log::Line(star == 0 ? "the corporation has no Quantum Star"
                             : "the corporation's Quantum Star is " + std::to_string(star));
+    }
+    if (whiteChanged && !white.empty()) {
+        std::string ids;
+        for (int64_t id : white) ids += (ids.empty() ? "" : ", ") + std::to_string(id);
+        log::Line("the corporation's White Star" + std::string(white.size() == 1 ? " is " : "s are ") + ids);
     }
 }
 

@@ -46,6 +46,12 @@ type Invoker interface {
 	//
 	// DELETE /api/quantum
 	EndQuantumWatch(ctx context.Context) (*Status, error)
+	// EndWhiteStarWatch invokes endWhiteStarWatch operation.
+	//
+	// End the White Star watch.
+	//
+	// DELETE /api/whitestar
+	EndWhiteStarWatch(ctx context.Context) (*Status, error)
 	// Force invokes force operation.
 	//
 	// A duty now, as the viewer's buttons ask; refused while paused, and mining during a scan.
@@ -113,6 +119,13 @@ type Invoker interface {
 	//
 	// POST /api/quantum
 	WatchQuantumStar(ctx context.Context, request OptMinutes) (WatchQuantumStarRes, error)
+	// WatchWhiteStar invokes watchWhiteStar operation.
+	//
+	// Watch the corporation's White Star, watch-only, for so many minutes from now; it comes before a scan
+	// whose scanner has not started, and a visit under way finishes first.
+	//
+	// POST /api/whitestar
+	WatchWhiteStar(ctx context.Context, request OptMinutes) (WatchWhiteStarRes, error)
 }
 
 // Client implements OAS client.
@@ -390,6 +403,86 @@ func (c *Client) sendEndQuantumWatch(ctx context.Context) (res *Status, err erro
 
 	stage = "DecodeResponse"
 	result, err := decodeEndQuantumWatchResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// EndWhiteStarWatch invokes endWhiteStarWatch operation.
+//
+// End the White Star watch.
+//
+// DELETE /api/whitestar
+func (c *Client) EndWhiteStarWatch(ctx context.Context) (*Status, error) {
+	res, err := c.sendEndWhiteStarWatch(ctx)
+	return res, err
+}
+
+func (c *Client) sendEndWhiteStarWatch(ctx context.Context) (res *Status, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("endWhiteStarWatch"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/api/whitestar"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, EndWhiteStarWatchOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/whitestar"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeEndWhiteStarWatchResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -1236,6 +1329,90 @@ func (c *Client) sendWatchQuantumStar(ctx context.Context, request OptMinutes) (
 
 	stage = "DecodeResponse"
 	result, err := decodeWatchQuantumStarResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// WatchWhiteStar invokes watchWhiteStar operation.
+//
+// Watch the corporation's White Star, watch-only, for so many minutes from now; it comes before a scan
+// whose scanner has not started, and a visit under way finishes first.
+//
+// POST /api/whitestar
+func (c *Client) WatchWhiteStar(ctx context.Context, request OptMinutes) (WatchWhiteStarRes, error) {
+	res, err := c.sendWatchWhiteStar(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendWatchWhiteStar(ctx context.Context, request OptMinutes) (res WatchWhiteStarRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("watchWhiteStar"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/api/whitestar"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, WatchWhiteStarOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/whitestar"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeWatchWhiteStarRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeWatchWhiteStarResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

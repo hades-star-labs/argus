@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- A watch-only visit to the corporation's White Star (`argus service whitestar <minutes>`), recorded for study.
 - `make service-image SERVICE_IMAGE=<tag>`, so a trial can run its own image.
 - A control link between the service and the pilot, described with sample messages in `protocol/`.
 - The control API's OpenAPI description, with a generated Go server and client (`make api-gen`).

@@ -191,6 +191,7 @@ func (s *ErrorStatusCode) SetResponse(val Error) {
 
 func (*ErrorStatusCode) pauseRes()            {}
 func (*ErrorStatusCode) watchQuantumStarRes() {}
+func (*ErrorStatusCode) watchWhiteStarRes()   {}
 
 // Ref: #/components/schemas/Flare
 type Flare struct {
@@ -1518,3 +1519,4 @@ func (s *Status) SetLog(val []string) {
 func (*Status) askScanRes()          {}
 func (*Status) cancelScanRes()       {}
 func (*Status) watchQuantumStarRes() {}
+func (*Status) watchWhiteStarRes()   {}

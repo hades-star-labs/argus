@@ -290,6 +290,28 @@ func (s *Service) WatchQuantumStar(_ context.Context, req oas.OptMinutes) (oas.W
 	return s.Status(), nil
 }
 
+// WatchWhiteStar answers POST /api/whitestar: watch the corporation's White Star, watch-only, for so many minutes from
+// now.
+func (s *Service) WatchWhiteStar(_ context.Context, req oas.OptMinutes) (oas.WatchWhiteStarRes, error) {
+	minutes := req.Or(oas.Minutes{}).Minutes.Or(0)
+	if minutes <= 0 {
+		return refused(400, "a White Star watch takes a number of minutes above 0"), nil
+	}
+	until := s.now().Add(time.Duration(minutes) * time.Minute)
+	s.change(func(r *state.Requests) { r.WhiteUntil = &until }, true)
+	s.loginAt(s.now())
+	s.line("service: watching the White Star until " + hourMinute(until) + "Z")
+	return s.Status(), nil
+}
+
+// EndWhiteStarWatch answers DELETE /api/whitestar.
+func (s *Service) EndWhiteStarWatch(context.Context) (*oas.Status, error) {
+	s.change(func(r *state.Requests) { r.WhiteUntil = nil }, true)
+	s.loginAt(s.now())
+	s.line("service: the White Star watch was ended")
+	return s.Status(), nil
+}
+
 // EndQuantumWatch answers DELETE /api/quantum.
 func (s *Service) EndQuantumWatch(context.Context) (*oas.Status, error) {
 	s.change(func(r *state.Requests) { r.QuantumUntil = nil }, true)

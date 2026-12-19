@@ -13,6 +13,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace hades::pilot {
 
@@ -36,6 +37,8 @@ public:
     bool LoggedIn() const;
     int StarsLoaded() const;
     int64_t QuantumStarId() const;
+    // The White Stars the corporation is in now (MatchedStarIds), as the last status gave them.
+    std::vector<int64_t> WhiteStarIds() const;
     bool StatusReceived() const;
     bool VisitRefused() const;
     void SetVisitRefused(bool refused);
@@ -72,6 +75,7 @@ private:
     bool loggedIn_ = false;
     int starsLoaded_ = 0;
     int64_t quantumStarId_ = 0;
+    std::vector<int64_t> whiteStarIds_;
     bool statusReceived_ = false;
     bool visitRefused_ = false;
     std::optional<std::string> linkRefusal_;

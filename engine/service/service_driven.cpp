@@ -9,6 +9,7 @@
 #include "program_parts.hpp"
 #include "orders.hpp"
 #include "qs_watch.hpp"
+#include "ws_watch.hpp"
 #include "service.hpp"
 #include "service_parts.hpp"
 #include "shipment_duty.hpp"
@@ -192,8 +193,11 @@ Json Scan(const std::string &state, const std::string &outFolder, const Json &as
 
 Json Watch(const std::string &state, const std::string &outFolder, const Json &ask, Callbacks &callbacks) {
     inGame = true;
-    qs_watch::Ended ended = qs_watch::Watch(state, outFolder, ask.at("number").get<int>(), ReadTime(ask, "until"),
-                                            callbacks, ask.value("peek", false));
+    qs_watch::Ended ended =
+        ask.value("white", false)
+            ? ws_watch::Watch(state, outFolder, ask.at("number").get<int>(), ReadTime(ask, "until"), callbacks)
+            : qs_watch::Watch(state, outFolder, ask.at("number").get<int>(), ReadTime(ask, "until"), callbacks,
+                              ask.value("peek", false));
     inGame = false;
     home_live::Rewrite();
     Json answer = Ending(ended.lost);

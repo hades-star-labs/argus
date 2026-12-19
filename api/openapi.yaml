@@ -117,6 +117,34 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Status" }
         default: { $ref: "#/components/responses/Error" }
+  /api/whitestar:
+    post:
+      operationId: watchWhiteStar
+      summary: >
+        Watch the corporation's White Star, watch-only, for so many minutes from now; it comes before a scan whose
+        scanner has not started, and a visit under way finishes first.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Minutes" }
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: endWhiteStarWatch
+      summary: End the White Star watch.
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        default: { $ref: "#/components/responses/Error" }
   /api/update-ready:
     post:
       operationId: updateReady

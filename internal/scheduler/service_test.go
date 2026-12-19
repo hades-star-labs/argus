@@ -19,19 +19,20 @@ import (
 
 // standIn is a driven pilot: each piece of work is reported on calls and answered by the test through answers.
 type standIn struct {
-	mu       sync.Mutex
-	calls    chan string
-	answers  chan pilot.Ended
-	progress pilot.Progress
-	duties   []pilot.Duties
-	stops    int
-	scanEnds []bool
-	notes    []string
-	forced   []string
-	orders   []pilot.Order
-	watches  []bool // peek, per watch
-	until    []time.Time
-	visits   []bool // prep, per visit
+	mu           sync.Mutex
+	calls        chan string
+	answers      chan pilot.Ended
+	progress     pilot.Progress
+	duties       []pilot.Duties
+	stops        int
+	scanEnds     []bool
+	notes        []string
+	forced       []string
+	orders       []pilot.Order
+	watches      []bool // peek, per watch
+	whiteWatches []time.Time
+	until        []time.Time
+	visits       []bool // prep, per visit
 }
 
 func newStandIn() *standIn {
@@ -58,6 +59,13 @@ func (p *standIn) Watch(_ context.Context, _ int, until time.Time, peek bool) (p
 	p.until = append(p.until, until)
 	p.mu.Unlock()
 	return p.work("watch")
+}
+
+func (p *standIn) WatchWhiteStar(_ context.Context, _ int, until time.Time) (pilot.Ended, error) {
+	p.mu.Lock()
+	p.whiteWatches = append(p.whiteWatches, until)
+	p.mu.Unlock()
+	return p.work("whitestar")
 }
 
 func (p *standIn) Stop(context.Context) (bool, error) {
@@ -688,6 +696,36 @@ func TestAScanNotStartedGivesWayToTheViewersQuantumStar(t *testing.T) {
 	expect(t, p, "watch")
 	if res, _ := s.ShowStar(context.Background(), &oas.StarChoice{Star: oas.StarChoiceStarHome}); !notedFirst(res, "leaving the Quantum Star") {
 		t.Fatalf("home: %#v", res)
+	}
+	p.answers <- pilot.Ended{Interrupted: true}
+	expect(t, p, "scan")
+	reason := 103
+	p.answers <- pilot.Ended{Reason: &reason, Why: "the account logged in on another device"}
+	eventually(t, "the scan waits for its roll", func() bool { return p.noted("the phone has the account") })
+}
+
+func TestAWhiteStarWatchComesBeforeAScanNotStarted(t *testing.T) {
+	scanning := quiet(state.Defaults())
+	scanning.Scan = &state.Scan{Hex: 28}
+	scanning.NextVisit = past()
+	s, p, _ := service(t, scanning)
+	p.progress = pilot.Progress{Scan: &pilot.ScanProgress{RollsAt: []time.Time{time.Now().Add(40 * time.Minute)}}}
+	run(t, s)
+	expect(t, p, "scan")
+	if _, err := s.WatchWhiteStar(context.Background(), oas.NewOptMinutes(oas.Minutes{Minutes: oas.NewOptInt(15)})); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the scan's login asked to end", func() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.stops > 0 })
+	p.answers <- pilot.Ended{Interrupted: true}
+	expect(t, p, "whitestar")
+	p.mu.Lock()
+	until := p.whiteWatches[0]
+	p.mu.Unlock()
+	if gap := time.Until(until) - 15*time.Minute; gap > time.Second || gap < -time.Second {
+		t.Fatalf("watched until %v", until)
+	}
+	if _, err := s.EndWhiteStarWatch(context.Background()); err != nil {
+		t.Fatal(err)
 	}
 	p.answers <- pilot.Ended{Interrupted: true}
 	expect(t, p, "scan")

@@ -28,3 +28,7 @@ type ShowStarRes interface {
 type WatchQuantumStarRes interface {
 	watchQuantumStarRes()
 }
+
+type WatchWhiteStarRes interface {
+	watchWhiteStarRes()
+}

@@ -45,6 +45,7 @@ type Requests struct {
 	PausedUntil  *time.Time
 	NextVisit    *time.Time // when the next visit is due, so a restart keeps to the hour
 	QuantumUntil *time.Time // watch the Quantum Star until then, with no home visits
+	WhiteUntil   *time.Time // watch the corporation's White Star until then, watch-only
 	FlareStart   *time.Time // the corporation's next or current flare-up, as last read
 	FlareEnd     *time.Time
 	FlareReadAt  *time.Time
@@ -153,6 +154,7 @@ func (r Requests) MarshalJSON() ([]byte, error) {
 		{"pausedUntil", r.PausedUntil},
 		{"nextVisit", r.NextVisit},
 		{"quantumUntil", r.QuantumUntil},
+		{"whiteUntil", r.WhiteUntil},
 		{"flareStart", r.FlareStart},
 		{"flareEnd", r.FlareEnd},
 		{"flareReadAt", r.FlareReadAt},
@@ -347,6 +349,8 @@ func (r *Requests) UnmarshalJSON(raw []byte) error {
 			read.NextVisit, err = readOptionalTime(value, name)
 		case "quantumUntil":
 			read.QuantumUntil, err = readOptionalTime(value, name)
+		case "whiteUntil":
+			read.WhiteUntil, err = readOptionalTime(value, name)
 		case "flareStart":
 			read.FlareStart, err = readOptionalTime(value, name)
 		case "flareEnd":

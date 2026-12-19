@@ -26,7 +26,7 @@ time.
 | `scan-end` | `kept` | `{}`; the scan is over (kept for its alerts) or cancelled |
 | `visit` | `number`, `mining`, `shipments`, `prep` | work: how the login ended (below), and `reload` |
 | `scan` | `settings` (as the API's), `shipments` | work: how the login ended, `result`, `revealed`, `interrupted` |
-| `watch` | `number`, `until`, `peek` | work: how the login ended, `reload`, `flareOver`, `timers` (`[ticksToReveal, ticksToConceal]` or null), `timersAt` |
+| `watch` | `number`, `until`, `peek`, `white` (the corporation's White Star, watch-only, in place of the Quantum Star) | work: how the login ended, `reload`, `flareOver`, `timers` (`[ticksToReveal, ticksToConceal]` or null), `timersAt` |
 
 How a login ended: `reason` (the connection's end code, or null), `why` (in words) and `refusal` (whether it ended for
 good). Work asked for while other work waits or runs is refused.

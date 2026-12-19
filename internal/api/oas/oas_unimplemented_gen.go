@@ -40,6 +40,15 @@ func (UnimplementedHandler) EndQuantumWatch(ctx context.Context) (r *Status, _ e
 	return r, ht.ErrNotImplemented
 }
 
+// EndWhiteStarWatch implements endWhiteStarWatch operation.
+//
+// End the White Star watch.
+//
+// DELETE /api/whitestar
+func (UnimplementedHandler) EndWhiteStarWatch(ctx context.Context) (r *Status, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // Force implements force operation.
 //
 // A duty now, as the viewer's buttons ask; refused while paused, and mining during a scan.
@@ -134,6 +143,16 @@ func (UnimplementedHandler) UpdateReady(ctx context.Context) (r *Readiness, _ er
 //
 // POST /api/quantum
 func (UnimplementedHandler) WatchQuantumStar(ctx context.Context, req OptMinutes) (r WatchQuantumStarRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// WatchWhiteStar implements watchWhiteStar operation.
+//
+// Watch the corporation's White Star, watch-only, for so many minutes from now; it comes before a scan
+// whose scanner has not started, and a visit under way finishes first.
+//
+// POST /api/whitestar
+func (UnimplementedHandler) WatchWhiteStar(ctx context.Context, req OptMinutes) (r WatchWhiteStarRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
