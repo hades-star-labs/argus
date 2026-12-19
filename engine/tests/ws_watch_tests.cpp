@@ -3,6 +3,7 @@
 #include "callbacks.hpp"
 #include "fixture.hpp"
 #include <filesystem>
+#include <sstream>
 #include "rebuild.hpp"
 #include "ws_watch.hpp"
 
@@ -41,4 +42,19 @@ TEST_CASE("TheWatchReportsEachShipLostWithItsSide") {
     CHECK(lines[1].rfind("theirs lost Battleship 7 (jumped out)", 0) == 0);
     CHECK(lines[2].rfind("theirs lost Battleship 6 (jumped out)", 0) == 0);
     CHECK(watch.Tally() == "theirs: 1 expired, 2 jumped");
+}
+
+// Played on past its recording with no new orders, the watch's White Star loses nothing more in ten minutes: the
+// look ahead reports the recorded losses, then the ships by side ahead.
+TEST_CASE("ALookAheadPlaysTheWhiteStarOnWithNoNewOrders") {
+    REQUIRE(test::Available(test::WhiteStarWatch));
+    auto login = test::Load(test::WhiteStarWatch);
+    std::string folder = (std::filesystem::path(test::Watcher()) / test::WhiteStarWatch).string();
+    std::ostringstream out;
+    CHECK(pilot::ws_watch::LookAhead(folder, 5680958766776320, 10, out));
+    std::string text = out.str();
+    CHECK(text.find("recorded 0:05:42  theirs lost ChainRayDrone 14 (expired)") != std::string::npos);
+    CHECK(text.find("ahead    0:14:57  in the star: Cerberus 7, ours 13, theirs 28") != std::string::npos);
+    CHECK(text.find("lost in all: theirs: 1 expired, 2 jumped") != std::string::npos);
+    CHECK(text.find("lost ahead: none") != std::string::npos);
 }

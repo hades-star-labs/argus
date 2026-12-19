@@ -4,6 +4,8 @@
 //   argus-pilot fastforward --library <so> --index <names.tsv> --in <session folder> [--star <id>]
 //       each visit's time away fast-forwarded, rebuilt and checked against the client's
 //       checksums, its fastforward-, rebuild- and replay- files written into the session folder
+//   argus-pilot fastforward --library <so> --index <names.tsv> --in <session folder> --star <id> --ahead <minutes>
+//       the star's last visit rebuilt, then played on with no new orders: its losses by side, recorded and ahead
 //   argus-pilot selftest --library <so> --index <names.tsv> --tables <folder holding csv/> --scratch <folder>
 //       what logging in needs, without connecting: the game's MD5 (the tables' checksum against the folder's name), AES
 //       and RSA (crypto.hpp), delegates and the pilot's own classes (callbacks_aot.cpp), the client's own constructor,
@@ -20,6 +22,7 @@
 #include "program_parts.hpp"
 #include "messages.hpp"
 #include "rebuild.hpp"
+#include "ws_watch.hpp"
 #include "tap.hpp"
 
 #include <openssl/evp.h>
@@ -75,7 +78,8 @@ game::Object *NewApp(const std::string &folder) {
     return tables;
 }
 
-int FastForwardSession(const std::string &sessionFolder, std::optional<int64_t> starId) {
+int FastForwardSession(const std::string &sessionFolder, std::optional<int64_t> starId,
+                       std::optional<double> aheadMinutes) {
     std::ifstream index(fs::path(sessionFolder) / "index.tsv");
     std::string note;
     std::getline(index, note);
@@ -94,6 +98,10 @@ int FastForwardSession(const std::string &sessionFolder, std::optional<int64_t> 
     if (star == 0) {
         std::cout << "no star in " << sessionFolder << std::endl;
         return 2;
+    }
+    if (aheadMinutes) {
+        Stage("look ahead");
+        return pilot::ws_watch::LookAhead(sessionFolder, star, *aheadMinutes, std::cout) ? 0 : 1;
     }
     Stage("fast-forward");
     std::vector<std::string> kept = pilot::fast_forward::Write(sessionFolder, star, true);
@@ -412,7 +420,9 @@ int main(int argc, char **argv) {
             for (const std::string &name : game::MissingNames()) std::cerr << "missing: " << name << "\n";
             std::optional<int64_t> star;
             if (options.count("--star")) star = std::stoll(options["--star"]);
-            return FastForwardSession(options["--in"], star);
+            std::optional<double> ahead;
+            if (options.count("--ahead")) ahead = std::stod(options["--ahead"]);
+            return FastForwardSession(options["--in"], star, ahead);
         }
         // The modes of program.hpp.
         std::vector<std::string> forwarded{args[0]};

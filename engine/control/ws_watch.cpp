@@ -114,6 +114,72 @@ std::string LossWatch::Tally() const {
     return text;
 }
 
+std::map<std::string, int> LossWatch::Present() const {
+    std::map<std::string, int> sides;
+    for (const auto &[id, seen] : alive_) sides[seen->side]++;
+    return sides;
+}
+
+namespace {
+
+std::string Clock(double seconds) {
+    int whole = (int)seconds;
+    char text[16];
+    std::snprintf(text, sizeof text, "%d:%02d:%02d", whole / 3600, whole / 60 % 60, whole % 60);
+    return text;
+}
+
+std::string Sides(const std::map<std::string, int> &sides) {
+    std::string text;
+    for (const auto &[side, count] : sides) text += (text.empty() ? "" : ", ") + side + " " + std::to_string(count);
+    return text;
+}
+
+}  // namespace
+
+bool LookAhead(const std::string &sessionFolder, int64_t starId, double minutes, std::ostream &out) {
+    std::optional<int64_t> ours = rebuild::OurAlliance(sessionFolder);
+    if (!ours) out << "the recording keeps no corporation for the account: every side is unknown" << std::endl;
+    LossWatch watch;
+    std::optional<double> start, aheadFrom;
+    int nextCount = 0;
+    std::optional<std::map<std::string, int>> shown;
+    std::map<std::string, std::map<std::string, int>> aheadTally;
+    auto look = [&](game::Object *system, double seconds, bool isAhead) {
+        if (!start) start = seconds;
+        for (const Loss &loss : watch.Look(system, ours)) {
+            out << (isAhead ? "ahead    " : "recorded ") << Clock(seconds - *start) << "  " << Describe(loss) << "\n";
+            if (isAhead) aheadTally[loss.Side][loss.How]++;
+        }
+        if (isAhead) {
+            if (!aheadFrom) aheadFrom = seconds;
+            if (seconds - *aheadFrom >= nextCount * 600.0) {
+                nextCount++;
+                if (!shown || *shown != watch.Present()) {
+                    shown = watch.Present();
+                    out << "ahead    " << Clock(seconds - *start) << "  in the star: " << Sides(*shown) << "\n";
+                }
+            }
+        }
+    };
+    std::vector<std::optional<bool>> matched = rebuild::Run(
+        sessionFolder, starId, [&](game::Object *system, size_t, double seconds) { look(system, seconds, false); },
+        false, {minutes * 60, [&](game::Object *system, size_t, double seconds) { look(system, seconds, true); }});
+    out << "in the star at the end: " << Sides(watch.Present()) << "\n";
+    out << "lost in all: " << watch.Tally() << "\n";
+    std::string aheadText;
+    for (const auto &[side, kinds] : aheadTally) {
+        aheadText += (aheadText.empty() ? "" : "; ") + side + ":";
+        bool first = true;
+        for (const auto &[how, count] : kinds) {
+            aheadText += (first ? " " : ", ") + std::to_string(count) + " " + how;
+            first = false;
+        }
+    }
+    out << "lost ahead: " << (aheadText.empty() ? "none" : aheadText) << std::endl;
+    return !matched.empty() && matched.back() == true;
+}
+
 std::string Describe(const Loss &loss) {
     std::string how = loss.How == "jumped" ? "jumped out" : loss.How;
     return loss.Side + " lost " + loss.Ship + " (" + how + ")" + (loss.HitBy ? ", last hit by " + *loss.HitBy : "");

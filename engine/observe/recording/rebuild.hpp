@@ -53,8 +53,15 @@ using Step = std::function<void(game::Object *system, size_t visit, double sessi
 // inside the rebuilt ticks, such as a session whose client sent none. With `write`, each visit also writes capture's
 // rebuild-<star><suffix>.json and replay-<star><suffix>.json into the session folder (the suffix empty for a single
 // visit, else -1, -2 and so on), as `capture.sh rebuild` does for sessions it can read.
+// After the recorded ticks, a visit may be played on for Seconds more with no new orders, OnTick called after each
+// tick as Step is: a look ahead at what the star does by itself. The files `write` writes hold only the recorded ticks.
+struct Ahead {
+    double Seconds = 0;
+    Step OnTick;
+};
+
 std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t starId, const Step &step = {},
-                                     bool write = false);
+                                     bool write = false, const Ahead &ahead = {});
 
 // The star of the session's first snapshot, or 0.
 int64_t FirstStar(const std::string &sessionFolder);

@@ -140,6 +140,11 @@ pilot-test:
 pilot-fastforward:
 	$(PILOT_RUN) -v $(RECORDINGS):/w $(USERLAND) /out/argus-pilot fastforward $(PILOT_ARGS) --in /w/$(SESSION)
 
+# A recorded star's last visit rebuilt, then played on MINUTES (default 60) with no new orders: its losses by side.
+pilot-lookahead:
+	@test -n "$(SESSION)" -a -n "$(STAR)" || { echo "usage: make pilot-lookahead SESSION=<folder> STAR=<star id> [MINUTES=60]"; exit 1; }
+	$(PILOT_RUN) -v $(RECORDINGS):/w:ro $(USERLAND) /out/argus-pilot fastforward $(PILOT_ARGS) --in /w/$(SESSION) --star $(STAR) --ahead $(or $(MINUTES),60)
+
 pilot-names:
 	$(PILOT_RUN) $(USERLAND) /out/argus-pilot names $(PILOT_ARGS)
 

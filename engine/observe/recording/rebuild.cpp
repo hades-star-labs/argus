@@ -205,7 +205,7 @@ void WriteText(const fs::path &path, const std::string &text) {
 
 std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, const Visit &visit,
                              const std::string &suffix, size_t number, const Step &step, int64_t localPlayerId,
-                             bool write) {
+                             bool write, const Ahead &ahead) {
     using service::Json;
     Object *system = Load(visit.Snapshot);
     game::Handle held(system);
@@ -374,6 +374,14 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
         std::cout << "written to rebuild-" << stem << " and replay-" << stem << " (" << losses.size() << " ships lost)"
                   << std::endl;
     }
+    if (ahead.Seconds > 0) {
+        int ticks = (int)std::lround(ahead.Seconds * TicksPerSecondConstant());
+        std::cout << "looking " << std::llround(ahead.Seconds) << " s ahead with no new orders" << std::endl;
+        for (int tick = 0; tick < ticks; tick++) {
+            game::Run<void>(SystemTick, system);
+            if (ahead.OnTick) ahead.OnTick(system, number, visit.ArrivalSeconds + seconds());
+        }
+    }
     if (compared == 0) return std::nullopt;
     return matched == compared;
 }
@@ -510,7 +518,8 @@ double SessionStart(const std::string &sessionFolder) {
     return (double)timegm(&when);
 }
 
-std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t starId, const Step &step, bool write) {
+std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t starId, const Step &step, bool write,
+                                     const Ahead &ahead) {
     auto [visits, localPlayerId] = ReadVisits(sessionFolder, starId);
     std::vector<std::optional<bool>> matched;
     if (visits.empty()) {
@@ -520,7 +529,7 @@ std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t s
     for (size_t i = 0; i < visits.size(); i++) {
         matched.push_back(RunVisit(sessionFolder, starId, visits[i],
                                    visits.size() == 1 ? "" : "-" + std::to_string(i + 1), i + 1, step, localPlayerId,
-                                   write));
+                                   write, i + 1 == visits.size() ? ahead : Ahead{}));
     }
     return matched;
 }
