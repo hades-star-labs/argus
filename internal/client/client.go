@@ -125,19 +125,24 @@ func send(ctx context.Context, api *oas.Client, method, path string, content []b
 			return nil, err
 		}
 		return api.SetDuties(ctx, oas.OptDutiesChange{Value: *change, Set: given})
-	case "POST /api/pause", "POST /api/quantum":
+	case "POST /api/pause", "POST /api/quantum", "POST /api/whitestar":
 		minutes, given, err := decoded[oas.Minutes](content)
 		if err != nil {
 			return nil, err
 		}
-		if where.Path == "/api/pause" {
+		switch where.Path {
+		case "/api/pause":
 			return api.Pause(ctx, oas.OptMinutes{Value: *minutes, Set: given})
+		case "/api/whitestar":
+			return api.WatchWhiteStar(ctx, oas.OptMinutes{Value: *minutes, Set: given})
 		}
 		return api.WatchQuantumStar(ctx, oas.OptMinutes{Value: *minutes, Set: given})
 	case "DELETE /api/pause":
 		return api.Resume(ctx)
 	case "DELETE /api/quantum":
 		return api.EndQuantumWatch(ctx)
+	case "DELETE /api/whitestar":
+		return api.EndWhiteStarWatch(ctx)
 	case "POST /api/update-ready":
 		return api.UpdateReady(ctx)
 	case "POST /api/force":
