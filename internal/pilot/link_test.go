@@ -11,6 +11,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/hades-star-labs/argus/internal/state"
 )
 
 type sample struct {
@@ -31,7 +33,7 @@ func readSample(t *testing.T, name string) json.RawMessage {
 func standIn(t *testing.T, conn net.Conn) {
 	t.Helper()
 	answers := map[string]map[string]any{}
-	for _, name := range []string{"hello", "status", "stop", "unknown"} {
+	for _, name := range []string{"hello", "stop-idle", "unknown", "progress-scanning", "force-logged-out", "visit", "scan", "watch"} {
 		var s sample
 		if err := json.Unmarshal(readSample(t, name), &s); err != nil {
 			t.Fatal(err)
@@ -81,17 +83,27 @@ func TestTheSamplesAnswerAsTheySay(t *testing.T) {
 	if err := link.Hello(ctx); err != nil {
 		t.Errorf("hello: %v", err)
 	}
-	status, err := link.Status(ctx)
-	if err != nil || status.Activity != "idle: never logs in" || status.Duties.Reserve != 2 || len(status.Log) != 1 {
-		t.Errorf("status: %+v, %v", status, err)
+	if stopping, err := link.Stop(ctx); err != nil || stopping {
+		t.Errorf("stop: %v, %v", stopping, err)
 	}
-	var stop struct {
-		Stopping bool `json:"stopping"`
-	}
-	if err := link.Ask(ctx, "stop", nil, &stop); err != nil || !stop.Stopping {
-		t.Errorf("stop: %+v, %v", stop, err)
+	progress, err := link.Progress(ctx)
+	if err != nil || !progress.InGame || progress.Scan == nil || len(progress.Scan.RollsAt) != 2 ||
+		progress.Scan.Brake == nil || progress.Scan.FinishAt.Nanosecond() != 653338900 {
+		t.Errorf("progress: %+v, %v", progress, err)
 	}
 	var refusal *Refusal
+	if _, err := link.Force(ctx, "shipments"); !errors.As(err, &refusal) || refusal.Text != "not in the game" {
+		t.Errorf("force: %v", err)
+	}
+	if ended, err := link.Visit(ctx, 3, true, true, false); err != nil || ended.Reason != nil || ended.Reload {
+		t.Errorf("visit: %+v, %v", ended, err)
+	}
+	if ended, err := link.Scan(ctx, state.Scan{Hex: 28}, true); err != nil || !ended.TakenByPhone() {
+		t.Errorf("scan: %+v, %v", ended, err)
+	}
+	if ended, err := link.Watch(ctx, 4, time.Now(), true); err != nil || ended.Timers == nil || ended.Timers[0] != 12000 || ended.TimersAt == nil {
+		t.Errorf("watch: %+v, %v", ended, err)
+	}
 	if err := link.Ask(ctx, "dance", nil, nil); !errors.As(err, &refusal) || refusal.Text != "no operation dance" {
 		t.Errorf("an unknown op: %v", err)
 	}
@@ -120,7 +132,7 @@ func TestAnswersFindTheirAsks(t *testing.T) {
 		go func() {
 			defer wait.Done()
 			var answer struct{ N float64 }
-			if err := link.Ask(context.Background(), "status", nil, &answer); err != nil {
+			if err := link.Ask(context.Background(), "progress", nil, &answer); err != nil {
 				t.Error(err)
 			}
 			got[i] = answer.N
@@ -160,10 +172,10 @@ func TestAClosedLinkAnswersEveryAsk(t *testing.T) {
 		_, _ = bufio.NewReader(theirs).ReadString('\n')
 		_ = theirs.Close()
 	}()
-	if err := link.Ask(context.Background(), "status", nil, nil); !errors.Is(err, ErrLinkClosed) {
+	if err := link.Ask(context.Background(), "progress", nil, nil); !errors.Is(err, ErrLinkClosed) {
 		t.Errorf("the waiting ask: %v", err)
 	}
-	if err := link.Ask(context.Background(), "status", nil, nil); !errors.Is(err, ErrLinkClosed) {
+	if err := link.Ask(context.Background(), "progress", nil, nil); !errors.Is(err, ErrLinkClosed) {
 		t.Errorf("an ask after: %v", err)
 	}
 }

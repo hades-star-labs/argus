@@ -2,6 +2,7 @@ package scheduler
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,10 +15,38 @@ import (
 	"github.com/hades-star-labs/argus/internal/state"
 )
 
-// The service answers the control API (api/openapi.yaml) itself, as the pilot's service_http.cpp did, asking the pilot
-// only for what is in the game.
+// The service answers the control API (api/openapi.yaml), through the server ogen generates from that file (package
+// oas, `make api-gen`), asking the pilot only for what is in the game.
 
 var _ oas.Handler = (*Service)(nil)
+
+// Handler is the control API's server.
+func (s *Service) Handler() (http.Handler, error) {
+	return oas.NewServer(s,
+		oas.WithErrorHandler(writeError),
+		oas.WithNotFound(nowhere),
+		oas.WithMethodNotAllowed(func(w http.ResponseWriter, r *http.Request, _ string) { nowhere(w, r) }),
+	)
+}
+
+// Refusals and failures are answered {"error": "..."}.
+func sendError(w http.ResponseWriter, status int, text string) {
+	body, _ := json.MarshalIndent(oas.Error{Error: text}, "", "  ")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+}
+
+// writeError answers a request refused before it was read, such as a body that does not decode.
+func writeError(_ context.Context, w http.ResponseWriter, _ *http.Request, err error) {
+	sendError(w, ogenerrors.ErrorCode(err), err.Error())
+}
+
+// nowhere answers a path or method the API does not have.
+func nowhere(w http.ResponseWriter, r *http.Request) {
+	sendError(w, http.StatusNotFound, "no "+r.Method+" "+r.URL.Path)
+}
 
 func refused(status int, text string) *oas.ErrorStatusCode {
 	return &oas.ErrorStatusCode{StatusCode: status, Response: oas.Error{Error: text}}

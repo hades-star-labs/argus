@@ -2,6 +2,9 @@ package scheduler
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -470,4 +473,38 @@ func is(answer any, status int) bool {
 func noted(answer any, note string) bool {
 	n, ok := answer.(*oas.Note)
 	return ok && n.Note == note
+}
+
+// What the API does not describe is refused before the service sees it: {"error": ...}, with its status.
+func TestAnUnknownRequestIsRefused(t *testing.T) {
+	s, _, _ := service(t, state.Defaults())
+	handler, err := s.Handler()
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	send := func(method, path, body string) (int, string) {
+		request, _ := http.NewRequest(method, server.URL+path, strings.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = response.Body.Close() }()
+		var answer struct {
+			Error string `json:"error"`
+		}
+		_ = json.NewDecoder(response.Body).Decode(&answer)
+		return response.StatusCode, answer.Error
+	}
+	if code, text := send("GET", "/api/elsewhere", ""); code != 404 || text != "no GET /api/elsewhere" {
+		t.Errorf("an unknown path: %d %q", code, text)
+	}
+	if code, text := send("PUT", "/api/status", "{}"); code != 404 || text != "no PUT /api/status" {
+		t.Errorf("an unknown method: %d %q", code, text)
+	}
+	if code, text := send("POST", "/api/scan", `{"hex": "twenty"}`); code != 400 || text == "" {
+		t.Errorf("a body that does not decode: %d %q", code, text)
+	}
 }

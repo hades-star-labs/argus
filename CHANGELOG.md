@@ -8,8 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- The service's scheduler in Go, chosen with `ARGUS_SCHEDULER=go`; the pilot's own loop stays the default.
-- The pilot's driven mode (`serve --driven yes`): visits, scans and Quantum Star watches asked for over the control link.
 - `make service-image SERVICE_IMAGE=<tag>`, so a trial can run its own image.
 - A control link between the service and the pilot, described with sample messages in `protocol/`.
 - The control API's OpenAPI description, with a generated Go server and client (`make api-gen`).
@@ -42,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude skills for the pilot, the service, metrics and publishing.
 
 ### Changed
+- The service keeps its requests, decides its logins and answers the control API in Go; the pilot does the visits,
+  scans and Quantum Star watches it is asked for over the control link.
 - The service reads the pilot's status over the control link.
 - The Go service serves the control API; the pilot still answers each request behind it.
 - The home star viewer is served by the Go service; the pilot still answers its buttons.
@@ -50,6 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Quantum Star dashboards: "Damage dealt" is now "Damage to Cerberus", and the flare-up's damage chart shows damage to bases.
 - Quantum Star leaderboard: taller, Ice boosts first in the sort, hydrogen columns together, Bases and Jumps again hidden.
 - Cache and generated data live inside the project, outside version control.
+
+### Removed
+- The pilot's own service loop, its HTTP API and viewer server, and the cpp-httplib library they used.
 
 ### Fixed
 - The home star dashboard shows the viewer again whatever port the proxy runs on; it is also at `/viewer/` under Grafana's address.

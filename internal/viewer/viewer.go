@@ -1,5 +1,5 @@
 // Package viewer serves the home star viewer: its page, scripts and art from the viewer folder, and the live home
-// document the pilot writes. The overlay's buttons (POST /api/force) are passed to the pilot's API, which acts on them.
+// document the pilot writes. The overlay's buttons (POST /api/force) are passed to the service's API, which acts on them.
 //
 //	GET  /, /home.js, /home.css, /viewer.js, /viewer.css, /art.json, /font.ttf   the page's files
 //	GET  /art/<name>.png, /planet/<name>.png, /tex/<name>.png                    its pictures
@@ -38,7 +38,7 @@ var artName = regexp.MustCompile(`^[A-Za-z0-9 _().,'+-]+$`)
 type Handler struct {
 	Folder string       // the viewer's page and art
 	Out    string       // the pilot's output folder, holding live/home.json
-	Force  http.Handler // the pilot's API, for POST /api/force
+	Force  http.Handler // the service's API, for POST /api/force
 }
 
 func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -118,7 +118,7 @@ func (h Handler) live(w http.ResponseWriter, r *http.Request, name string) {
 	_, _ = w.Write(bytes)
 }
 
-// sendJSON answers as the pilot's API does: indented by two, never cached.
+// sendJSON answers as the service's API does: indented by two, never cached.
 func sendJSON(w http.ResponseWriter, status int, body any) {
 	text, _ := json.MarshalIndent(body, "", "  ")
 	w.Header().Set("Cache-Control", "no-store")

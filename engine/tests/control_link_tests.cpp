@@ -62,24 +62,15 @@ std::string ReadLine(int fd, std::string &buffer) {
 TEST_CASE("TheControlLinksSamplesAreAnsweredAsTheySay") {
     for (const char *name : {"hello", "unknown", "not-an-ask"}) {
         Json sample = Sample(name);
-        CHECK_MESSAGE(*service::link::Answer(sample.at("ask"), service::parts::ControlAnswer) == sample.at("answer"),
+        CHECK_MESSAGE(*service::link::Answer(sample.at("ask"), service::parts::DrivenAnswer) == sample.at("answer"),
                       name);
     }
-    Json stop = Sample("stop");
-    service::SetTestStopping(false);
-    CHECK(*service::link::Answer(stop.at("ask"), service::parts::ControlAnswer) == stop.at("answer"));
-    CHECK_MESSAGE(service::TestStopping(), "stop ends the login under way");
-    service::SetTestStopping(false);
-    Json status = Sample("status");
-    Json answer = *service::link::Answer(status.at("ask"), service::parts::ControlAnswer);
-    CHECK(answer.at("id") == status.at("answer").at("id"));
-    CheckShape(answer.at("answer"), status.at("answer").at("answer"));
-    CheckShape(answer.at("answer").at("duties"), status.at("answer").at("answer").at("duties"));
 }
 
-// The driven service's answers (service_driven.cpp) that need no login: as the samples say, and work asked for while
+// The service's answers (service_driven.cpp) that need no login: as the samples say, and work asked for while
 // other work waits refused.
-TEST_CASE("TheDrivenServiceAnswersAsTheSamplesSay") {
+TEST_CASE("TheServiceAnswersAsTheSamplesSay") {
+    service::SetTestStopping(false);
     auto answer = [](const Json &ask) { return service::link::Answer(ask, service::parts::DrivenAnswer); };
     for (const char *name : {"duties", "force-logged-out", "note", "scan-end", "stop-idle", "unknown"}) {
         Json sample = Sample(name);
@@ -97,13 +88,14 @@ TEST_CASE("TheDrivenServiceAnswersAsTheSamplesSay") {
     Json busy = Sample("busy");
     CHECK(*answer(busy.at("ask")) == busy.at("answer"));
     service::TestClearDrivenWork();
+    CHECK_FALSE_MESSAGE(service::TestStopping(), "a stop with no work under way ends nothing");
 }
 
 // The link is started once a process, so one test covers it.
 TEST_CASE("TheControlLinkAnswersInOrderAndSendsTheLog") {
     int ends[2];
     REQUIRE(socketpair(AF_UNIX, SOCK_STREAM, 0, ends) == 0);
-    service::link::Start(ends[1], service::parts::ControlAnswer);
+    service::link::Start(ends[1], service::parts::DrivenAnswer);
     std::string asks = "{\"id\": 7, \"op\": \"hello\"}\nnot json\n\n{\"id\": 8, \"op\": \"dance\"}\n";
     REQUIRE(write(ends[0], asks.data(), asks.size()) == (ssize_t)asks.size());
     std::string buffer;

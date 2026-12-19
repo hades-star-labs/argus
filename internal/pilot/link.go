@@ -10,12 +10,10 @@ import (
 	"os"
 	"sync"
 	"syscall"
-
-	"github.com/hades-star-labs/argus/internal/api/oas"
 )
 
 // Protocol is the control link's protocol this service speaks (protocol/README.md).
-const Protocol = 2
+const Protocol = 3
 
 // Link is the service's end of the control link to the pilot: asks go out as JSON lines and their answers come back
 // by id, while the pilot's events go to the function given.
@@ -198,19 +196,6 @@ func (l *Link) Hello(ctx context.Context) error {
 		return fmt.Errorf("the pilot speaks protocol %d, this service %d", hello.Protocol, Protocol)
 	}
 	return nil
-}
-
-// Status asks the pilot for the service's status, as the API gives it.
-func (l *Link) Status(ctx context.Context) (*oas.Status, error) {
-	var raw json.RawMessage
-	if err := l.Ask(ctx, "status", nil, &raw); err != nil {
-		return nil, err
-	}
-	status := new(oas.Status)
-	if err := status.UnmarshalJSON(raw); err != nil {
-		return nil, fmt.Errorf("the pilot's status does not read: %w", err)
-	}
-	return status, nil
 }
 
 // Close closes the service's end; asks waiting are answered with ErrLinkClosed or the read's error.

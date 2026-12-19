@@ -1,6 +1,6 @@
-// `serve --driven yes --control <fd>`: the pilot runs no loop of its own. argus-service keeps the requests and decides
-// when to log in, and asks for each piece of work over the control link (protocol/README.md); the pilot does it on its
-// main thread, one at a time, and answers when it is over. Reads, duty switches, notes and a stop are answered at once.
+// `serve` (service.hpp): argus-service asks for each piece of work over the control link (protocol/README.md); the
+// pilot does it on its main thread, one at a time, and answers when it is over. Reads, duty switches, notes and a stop
+// are answered at once.
 #include "control_link.hpp"
 #include "home_live.hpp"
 #include "log.hpp"
@@ -207,7 +207,7 @@ void TestClearDrivenWork() {
     busy.clear();
 }
 
-int Driven(const std::string &state, const std::string &outFolder, bool dryRun, Callbacks &callbacks, int controlFd) {
+int Serve(const std::string &state, const std::string &outFolder, bool dryRun, Callbacks &callbacks, int controlFd) {
     using program::parts::shutdown;
     link::Start(controlFd, Answer);
     log::Line("the pilot is up, driven over the control link on descriptor " + std::to_string(controlFd) +

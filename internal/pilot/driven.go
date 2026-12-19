@@ -8,7 +8,7 @@ import (
 	"github.com/hades-star-labs/argus/internal/state"
 )
 
-// The driven pilot's operations (protocol/README.md, `serve --driven yes`), as the scheduler asks them.
+// The pilot's operations (protocol/README.md), as the scheduler asks them.
 
 // Ended is how a piece of work ended: how its login ended (Reason, its words, and whether it ended for good), and what
 // the work says beside.

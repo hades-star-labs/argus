@@ -13,7 +13,7 @@
 
 namespace hades::pilot::service::link {
 
-inline constexpr int ProtocolVersion = 2;
+inline constexpr int ProtocolVersion = 3;
 inline constexpr size_t QueueLongest = 1000;
 
 // The answer to an operation other than hello; it throws, with the reason, to refuse one or when it fails. None means

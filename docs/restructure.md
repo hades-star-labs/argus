@@ -77,10 +77,9 @@ to Go where possible. From the current sources (17.7k lines in `watcher/`):
   service serves it and the pilot answers each operation behind it; the CLI uses the generated client.
 - **Done:** the control link (`protocol/`): a socket pair the service passes the pilot, JSON lines, with samples
   both sides test against. Protocol 1 has hello, status and stop, and the pilot's log lines as events.
-- **Done:** the work commands (protocol 2: visit, scan, watch, and progress, duties, force, note, scan-end) and the
-  scheduler in Go (`internal/scheduler`): the requests, the rules, the loop, the heartbeat and the API, the pilot
-  driven with `--driven yes`. `ARGUS_SCHEDULER` picks the side that decides; the pilot's loop stays the default
-  until the Go one has run the account through a scan and a flare-up.
+- **Done:** the work commands (protocol 3: visit, scan, watch, and progress, duties, force, note, scan-end) and the
+  scheduler in Go (`internal/scheduler`): the requests, the rules, the loop, the heartbeat and the API. The pilot's
+  own loop, its HTTP API and viewer server are gone; `serve` only does the work the service asks for.
 - **Order:** after the move (phase 3) and proven identical; one piece at a time behind the same API, the C++
   version kept until its Go replacement passes the same tests. Python tools (pipeline, site generator,
   analyses) are candidates for Go later, case by case; the site generator (build_site.py, 4.5k lines) last, if ever.

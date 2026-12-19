@@ -30,11 +30,6 @@ make service DO=help              # everything
 can be rolled back: `docker tag argus/service:local argus/service:previous`. To roll back, tag it
 `argus/service:local` again and run `make service-up`.
 
-Which side keeps the requests and decides when to log in is `ARGUS_SCHEDULER`: `pilot` (the default, the pilot's own
-loop) or `go` (the Go service drives the pilot, which only does the work asked for). Both keep the same `service.json`
-in the state folder, so a restart with the other carries on where the last left off. Switch between scans, not
-during one, and say which runs when reporting status.
-
 After a start or update, check `make service`, then the log for PROBLEM and LOCAL lines, then that the viewer updates
 during the next visit. After time with nothing running, use the `metrics` skill's catch-up.
 
@@ -48,6 +43,5 @@ during the next visit. After time with nothing running, use the `metrics` skill'
 - Never `docker kill` it or remove its container while it is logged in: an unclean end delays the next login.
 - To try a change without the account, use `make trial-up` and `make trial-down`: the whole stack on other ports,
   never logging in. Build and run its own image so the live one is not replaced:
-  `make service-image SERVICE_IMAGE=argus/service:trial`, then `make trial-up SERVICE_IMAGE=argus/service:trial`
-  (with `ARGUS_SCHEDULER=go` to try the Go scheduler).
+  `make service-image SERVICE_IMAGE=argus/service:trial`, then `make trial-up SERVICE_IMAGE=argus/service:trial`.
 - Never open `login.info` in the state folder.

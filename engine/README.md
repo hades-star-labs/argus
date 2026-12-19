@@ -99,15 +99,15 @@ and shipments), `scan_job`, `qs_watch` (the Quantum Star watch).
 
 ### service/
 
-The long-running loop that schedules visits, pauses after abnormal ends, and answers the control API
-(`service`, `service_http`, `service_parts`). In the service's container it answers on 7301, behind the Go
-service's API on 7300, and the Go service serves the viewer. `control_link` is its end of the control link, over which
-the Go service drives it ([protocol/README.md](../protocol/README.md)). It moves to Go piece by piece.
+The pilot's side of the service (`serve`): the Go service keeps the requests, decides when to log in and serves the
+API and the viewer; it asks over the control link (`control_link`, [protocol/README.md](../protocol/README.md)) for
+each visit, scan stretch or Quantum Star watch, which `service_driven` does. `service` keeps the scan's progress
+across stretches and reads the alerts and steering from it.
 
 ### common/
 
-No game code: `log`, `utc`, `pace`, `gzip`, `.NET` formatting and collections, and `service_state` (the service's
-saved state, read by several modules).
+No game code: `log`, `utc`, `pace`, `gzip`, `.NET` formatting and collections, and `service_state` (a scan's settings and
+the rules for when the service comes back for one).
 
 ### app/
 

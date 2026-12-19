@@ -8,7 +8,7 @@ OUT ?= out
 CXX := clang++
 # The modules, lowest first (README.md): runtime, game, jobs and observe, control, service; common beside them all.
 MODULES := runtime common $(sort $(dir $(wildcard game/*/*.hpp jobs/*/*.hpp observe/*/*.hpp))) control service app
-INCLUDES := $(addprefix -I,$(MODULES)) -Ithird_party/and64inlinehook -isystem third_party/json -isystem third_party/httplib
+INCLUDES := $(addprefix -I,$(MODULES)) -Ithird_party/and64inlinehook -isystem third_party/json
 CXXFLAGS := -std=c++20 -O2 -g -fPIC -MMD -MP $(INCLUDES)
 OURS := -Wall -Wextra -Wno-unused-parameter
 # Third-party code builds as published, without our warnings.

@@ -48,7 +48,7 @@ const (
 // clock is the time as the service keeps it: in UTC, to the tenth of a microsecond service.json keeps.
 func clock() time.Time { return time.Now().UTC().Truncate(100 * time.Nanosecond) }
 
-// Service is the long-running service, as the pilot's own loop was (engine/service/service.cpp): it keeps the
+// Service is the long-running service: it keeps the
 // requests, decides when to log in, and has the pilot do each piece of work.
 type Service struct {
 	pilot    Pilot
