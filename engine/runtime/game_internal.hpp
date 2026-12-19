@@ -128,7 +128,7 @@ struct Names {
         return name.class_ != nullptr;
     }
 
-    // The runtime's names of parameter types as the IL2CPP layer's callers write them (System.Byte[], Outer/Inner,
+    // The names of parameter types as the pilot writes them (System.Byte[], Outer/Inner,
     // List<T>) and as the index does (Outer+Inner, List`1<T>), brought to one form.
     static std::string Normal(std::string type) {
         std::string out;
@@ -164,7 +164,7 @@ struct Names {
                 }
             }
         }
-        // As the IL2CPP layer, where every declared method is there to choose from: a name by parameter count that
+        // Every declared method counts, as in the game's source: a name by parameter count that
         // several declared overloads share is refused, even where the compiler kept code for one only.
         int declared = 0;
         auto overloads = index.declared.find(type);
@@ -195,17 +195,17 @@ struct Names {
         return nullptr;
     }
 
-    // Methods the compiler folded into another, by the IL2CPP layer's callers' names for them, as the framework's
+    // Methods the compiler folded into another, by the names the pilot calls them by, as the framework's
     // source defines them: Thread.Start() is StartCore(), Thread.Join() JoinInternal(Timeout.Infinite),
     // MemoryStream(byte[]) the five-argument constructor (writable, not publicly visible), BinaryReader(Stream) the
     // three-argument one (UTF-8, not leaving the stream open).
-    static bool JoinForever(Object *thread, const MethodInfo *) {
+    static bool JoinForever(Object *thread) {
         static const ClassName Thread{"mscorlib", "System.Threading", "Thread"};
         static const MethodName JoinInternal{Thread, "JoinInternal", {"System.Int32"}};
         return ((bool (*)(Object *, int32_t))JoinInternal.Code())(thread, -1);
     }
-    static void StreamOverAllBytes(Object *stream, ByteArray *bytes, const MethodInfo *);
-    static void ReaderOverUtf8(Object *reader, Object *stream, const MethodInfo *);
+    static void StreamOverAllBytes(Object *stream, ByteArray *bytes);
+    static void ReaderOverUtf8(Object *reader, Object *stream);
     static void *Folded(const std::string &type, const MethodName &name) {
         std::string method = name.name_;
         bool none = name.parameterTypes_.empty() && name.parameters_ == 0;

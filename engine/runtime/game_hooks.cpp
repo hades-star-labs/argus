@@ -147,7 +147,7 @@ VirtualMethod Virtual(Object *object, const MethodName &method) {
     for (const ClassInfo *info = object->klass; info; info = Parent(info)) {
         std::string type = TypeName(info);
         if (type.empty()) continue;
-        if (const MethodEntry *entry = Names::Find(type, method, nullptr)) return {nullptr, At<void *>(entry->address)};
+        if (const MethodEntry *entry = Names::Find(type, method, nullptr)) return {At<void *>(entry->address)};
         if (info == method.Owner().Info()) break;
     }
     // Through the vtable slot the declared method's code has in its own class.
@@ -156,7 +156,7 @@ VirtualMethod Virtual(Object *object, const MethodName &method) {
     for (int slot = 0; slot < owner->vtableSlots; slot++) {
         if (owner->vtable[slot] != declared) continue;
         const MethodTableView *mt = View(object->klass);
-        if (slot < mt->vtableSlots) return {nullptr, mt->vtable[slot]};
+        if (slot < mt->vtableSlots) return {mt->vtable[slot]};
     }
     throw LayerError("no implementation of " + method.Describe() + " found for " + ClassOf(object));
 }

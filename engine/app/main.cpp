@@ -305,7 +305,7 @@ int main(int argc, char **argv) {
     for (size_t i = 1; i + 1 < args.size(); i += 2) options[args[i]] = args[i + 1];
     try {
         game::Start(options["--library"], options["--index"]);
-        // This thread works with the game's objects from here on: in managed mode for good (layer-aot/game.hpp).
+        // This thread works with the game's objects from here on: in managed mode for good (runtime/game.hpp).
         game::Entered life;
         if (args[0] == "names") {
             for (const std::string &name : game::MissingNames()) std::cout << name << "\n";

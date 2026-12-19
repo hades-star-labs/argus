@@ -65,7 +65,7 @@ struct Quantum {
     bool failed = false;
 } quantum;
 
-using TickCode = void (*)(Object *, const game::MethodInfo *);
+using TickCode = void (*)(Object *);
 TickCode originalTick;
 
 // The live view must never stop the pilot: the first failure is logged and the view stops for this run. The home
@@ -161,8 +161,8 @@ void SampleQuantum(Object *ticked, Object *localPlayer) {
     });
 }
 
-void TickHook(Object *ticked, const game::MethodInfo *method) {
-    originalTick(ticked, method);
+void TickHook(Object *ticked) {
+    originalTick(ticked);
     try {
         ::hades::game::LockGuard guard(lock);
         Object *appNow = app.Get();

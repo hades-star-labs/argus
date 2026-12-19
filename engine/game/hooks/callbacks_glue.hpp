@@ -1,8 +1,7 @@
 // How the game reaches Callbacks (callbacks.hpp): an object of a class of the pilot's own deriving from
 // Logic.LogicCallbacks, in LogicCallbacks.Instance, and one deriving from client_lib.ClientLog.ClientLogProvider, in
-// ClientLog.m_provider. Each build of the game needs its own way to make a class (callbacks_bnm.cpp through BNM on
-// IL2CPP, callbacks_aot.cpp through the layer's NewDerived on NativeAOT); both pass the game's calls to the functions
-// here, which hand them to the active Callbacks (callbacks.cpp).
+// ClientLog.m_provider, made through the layer's NewDerived (callbacks_aot.cpp). It passes the game's calls to the
+// functions here, which hand them to the active Callbacks (callbacks.cpp).
 #pragma once
 
 #include "game.hpp"

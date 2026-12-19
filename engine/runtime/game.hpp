@@ -1,24 +1,23 @@
-// The native layer on the game's NativeAOT build (Android 6.625.0 build 66253 onward, libHs.App.Android.so): the same
-// API as layer/game.hpp (IL2CPP, through BNM), so the pilot's code builds against either (Makefile, `aot`).
+// The runtime layer on the game's NativeAOT build (Android 6.625.0 build 66253 onward, libHs.App.Android.so): how the
+// pilot finds the game's classes, methods and fields, calls the game's code and hooks it.
 //
 // There is no runtime API to ask for names here. pipeline/name-index/index.py writes a name index from the library's
 // own reflection metadata and maps (types, methods with code addresses, field offsets, constants, runtime helpers), and
 // Start loads it. Every ClassName, MethodName and FieldName the pilot declares is resolved against it at start; the
 // ones the build lacks are listed (MissingNames) and fail when used, so the pilot can run what it can.
 //
-// How it differs from the IL2CPP layer, all inside this layer:
+// What the build asks of the pilot, all kept inside this layer:
 //   - objects have one header word, the MethodTable (ClassInfo here); arrays keep their data at 16, strings at 12;
 //   - calls into the game enter the runtime as an exported entry point does (a reverse P/Invoke frame);
 //   - the collector scans stacks conservatively (DOTNET_gcConservative=1, set by Start): it cannot walk through the
 //     pilot's frames. It scans a thread's stack only while the thread is in managed mode (inside Entered, or in a hook
 //     the game called): an address in a local of a thread in native mode is no root, and a collection another thread
-//     makes moves or frees its object (shown, tests-aot/diagnostics.cpp). So a thread that works with game objects
+//     makes moves or frees its object (shown, tests/diagnostics.cpp). So a thread that works with game objects
 //     stays in managed mode for its whole life (GameThread does it; each program's main holds an Entered), and since
 //     the collector can stop such a thread only in the game's code, it blocks only inside Blocking (a P/Invoke
 //     transition: Sleep, LockGuard, PollFor do it), and calls SafePoint in long work of its own;
 //   - the game's exceptions cannot be caught across the pilot's frames on this runtime: one aborts the process,
 //     reported with the stack named from the index (Invoke still catches the pilot's own std::exceptions);
-//   - methods have no MethodInfo: a hook's replacement still gets one argument more, always null, and passes it on.
 #pragma once
 
 #include <array>
@@ -43,8 +42,6 @@ namespace hades::game {
 
 // A MethodTable. Opaque: the layer reads it.
 struct ClassInfo;
-// IL2CPP's method descriptor, which this runtime does not have: always null.
-struct MethodInfo;
 struct FieldInfo;
 
 struct Object {
@@ -185,7 +182,7 @@ class Class;
 template <typename R>
 class Method;
 
-// A method found through a Class (GetMethod) or a MethodName (Get), as BNM's MethodBase: cast<R>() is the call.
+// A method found through a Class (GetMethod) or a MethodName (Get): cast<R>() is the call.
 class MethodBase {
 public:
     MethodBase() = default;
@@ -205,12 +202,12 @@ private:
     std::string describe_;
 };
 
-// A resolved class, as BNM::Class is used by the pilot and its tests.
+// A resolved class: its MethodTable, or a generic definition to instantiate.
 class Class {
 public:
     Class() = default;
     explicit Class(ClassInfo *info) : info_(info) {}
-    // The object's class, as BNM::Class(object).
+    // The object's class.
     explicit Class(Object *object);
     // A generic definition by its full name (System.Collections.Generic.List`1), for GetGeneric.
     static Class Definition(std::string name) {
@@ -220,7 +217,7 @@ public:
     }
     ClassInfo *GetClass() const { return info_; }
     bool IsValid() const { return info_ != nullptr; }
-    // A new object, uninitialised (RhpNewFast): as BNM's CreateNewInstance, its constructor is the caller's to run.
+    // A new object, uninitialised (RhpNewFast): its constructor is the caller's to run.
     Object *CreateNewInstance() const;
     // A new object with its parameterless constructor run, when the build has one compiled (else as above); a
     // List`1's _items an empty array of its element type, as its constructor leaves it.
@@ -234,7 +231,6 @@ public:
     // interfaces' implementations: how an instantiation's own copy is told from the others'), then its parents', then
     // by name alone where the build has one such method.
     MethodBase GetMethod(const std::string &name, int parameters) const;
-    Class ToClass() const { return *this; }
     // A new array of this element type (its MethodTable found as GetGeneric's are).
     template <typename T>
     Array<T> *NewArray(size_t length) const {
@@ -261,7 +257,7 @@ public:
     std::string Describe() const;
     // The type's full name as the index writes it (Logic.LogicSolarSystem, outer+Inner).
     std::string FullName() const;
-    // Runs the class's static constructor now if it has not run (the index's S lines), as the IL2CPP layer's does.
+    // Runs the class's static constructor now if it has not run (the index's S lines).
     void Initialise() const;
 
 private:
@@ -271,7 +267,7 @@ private:
     mutable ClassInfo *class_ = nullptr;
 };
 
-// A bound method: Call through operator[] with `this`, or operator() for a static method, as BNM's Method<R>.
+// A bound method: Call through operator[] with `this`, or operator() for a static method.
 template <typename R>
 class Method {
 public:
@@ -286,17 +282,17 @@ public:
         template <typename... P>
         R Direct(P... passed) const {
             // A game exception cannot cross the pilot's frames here (it aborts the process), so the commonest one, a
-            // method called on null, is refused before the call, as the exception IL2CPP's layer would bring back.
+            // method called on null, is refused before the call, as the exception the game would have thrown.
             if (!self)
                 throw GameException("System.NullReferenceException",
                                     "Object reference not set to an instance of an object.");
             Entered inside;
             // `code` is resolved when the library loads.
             // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
-            return ((R (*)(Object *, P..., const MethodInfo *))code)(self, passed..., nullptr);
+            return ((R (*)(Object *, P...))code)(self, passed...);
         }
     };
-    // As BNM's: binding also keeps the object in this Method, so a later operator() calls it on that object
+    // Binding also keeps the object in this Method, so a later operator() calls it on that object
     // (`auto tick = Tick.As<void>(); tick[system]; tick();`).
     Bound operator[](Object *self) {
         self_ = self;
@@ -311,7 +307,7 @@ public:
     template <typename... P>
     R Direct(P... passed) const {
         Entered inside;
-        return ((R (*)(P..., const MethodInfo *))code_)(passed..., nullptr);
+        return ((R (*)(P...))code_)(passed...);
     }
 
 private:
@@ -334,11 +330,9 @@ public:
     Method<R> As() const {
         return Method<R>(Code());
     }
-    // As BNM's MethodBase (throws LayerError when the build lacks it).
+    // The method as a MethodBase (throws LayerError when the build lacks it).
     MethodBase Get() const { return MethodBase(Code(), Describe()); }
-    const MethodInfo *Info() const { return nullptr; }
     std::string Describe() const;
-    void InitialiseClass() const {}
     const ClassName &Owner() const { return owner_; }
     const char *Name() const { return name_; }
 
@@ -449,21 +443,11 @@ private:
 
 // ---- Threads --------------------------------------------------------------------------------------------------------
 
-// Threads join the runtime on their first call (Entered); kept for the IL2CPP layer's API. Attaches the calling thread
-// to the runtime, as the IL2CPP layer's does (the first call in would anyway). NativeAOT detaches a thread only when it
-// ends, so the thread stays attached after the scope: in preemptive mode while it runs the pilot's own code, which
-// holds up no collection.
-class AttachedThread {
-public:
-    AttachedThread() { Entered attach; }
-};
-
-// The runtime's state as the IL2CPP layer's Runtime() exports report it (its tests ask): the calling thread's runtime
-// Thread when it is attached (NativeAOT attaches a thread at its first call in and detaches it only when it ends), and
-// the collector's (never incremental here; the heap's size is the memory in use, GC.GetTotalMemory).
+// The runtime's state, for the tests and diagnostics: the calling thread's runtime Thread when it is attached
+// (NativeAOT attaches a thread at its first call in and detaches it only when it ends), and the collector's heap (its
+// size is the memory in use, GC.GetTotalMemory).
 struct RuntimeState {
     void *threadCurrent() const;
-    bool gcIsIncremental() const { return false; }
     int64_t gcHeapSize() const;
     int64_t gcUsedSize() const;
 };
@@ -520,7 +504,7 @@ private:
     M &lock_;
 };
 
-// The runtime suspends threads with a signal too, so blocking calls are retried as on IL2CPP.
+// The runtime suspends threads with a signal, so blocking calls are retried when one interrupts them.
 template <typename F>
 auto RetryOnSignal(F call) {
     while (true) {
@@ -674,7 +658,6 @@ void Hook(const MethodName &method, R replacement, O &original) {
 }
 
 struct VirtualMethod {
-    const MethodInfo *method;
     void *code;
 };
 // The method's override for the object's class: by name on its class and parents, else through the vtable slot the
@@ -685,9 +668,6 @@ VirtualMethod Virtual(Object *object, const MethodName &method);
 // that calls `code` as the game calls a closed instance delegate's target: code(target, the delegate's arguments...),
 // in managed mode on the invoking thread. The target is a new plain object when none is given.
 Object *NewDelegate(const std::string &type, void *code, Object *target = nullptr);
-// As the IL2CPP layer's: a delegate of `type` calling `method` (here the code itself, as BNM_CustomMethod gives it in
-// the tests' builds).
-Object *NewDelegate(const Class &type, const MethodInfo *method);
 
 // One virtual method of a class this program derives (NewDerived): `code` runs in place of the method, called as the
 // game calls it (the object first, then the method's parameters), in managed mode on the game's thread.
@@ -709,8 +689,7 @@ template <typename R, typename... Args>
 R DirectVirtual(Object *object, const MethodName &method, Args... args) {
     VirtualMethod resolved = Virtual(object, method);
     Entered inside;
-    return ((R (*)(Object *, decltype(Pass(args))..., const MethodInfo *))resolved.code)(object, Pass(args)...,
-                                                                                         nullptr);
+    return ((R (*)(Object *, decltype(Pass(args))...))resolved.code)(object, Pass(args)...);
 }
 template <typename R, typename... Args>
 R CallVirtual(Object *object, const MethodName &method, Args... args) {

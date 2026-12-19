@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cache and generated data live inside the project, outside version control.
 
 ### Removed
+- What was left of the IL2CPP build's interface in the pilot and its tests.
 - The pilot's own service loop, its HTTP API and viewer server, and the cpp-httplib library they used.
 
 ### Fixed

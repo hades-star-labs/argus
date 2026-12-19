@@ -112,9 +112,9 @@ Commands homeStarCommandTypes;
 Recorder *session = nullptr;
 std::vector<std::vector<uint8_t>> secrets;
 
-using DecryptCode = game::ByteArray *(*)(game::Object *, game::ByteArray *, const game::MethodInfo *);
+using DecryptCode = game::ByteArray *(*)(game::Object *, game::ByteArray *);
 DecryptCode originalDecrypt;
-using TryNextCode = void (*)(game::Object *, int, const game::MethodInfo *);
+using TryNextCode = void (*)(game::Object *, int);
 TryNextCode originalTryNext;
 
 Recorder *Current() {
@@ -181,8 +181,8 @@ namespace {
 
 // The game's connection thread calls these. Nothing thrown here may reach it.
 
-game::ByteArray *DecryptHook(game::Object *encryption, game::ByteArray *cipher, const game::MethodInfo *method) {
-    game::ByteArray *plain = originalDecrypt(encryption, cipher, method);
+game::ByteArray *DecryptHook(game::Object *encryption, game::ByteArray *cipher) {
+    game::ByteArray *plain = originalDecrypt(encryption, cipher);
     try {
         if (plain) Record("server", game::Bytes(plain), cipher ? (int)cipher->capacity : 0);
     } catch (const std::exception &error) {
@@ -193,9 +193,7 @@ game::ByteArray *DecryptHook(game::Object *encryption, game::ByteArray *cipher, 
 
 // Reads only the result code: the game's caller leaves something other than the application where `this` would be. The
 // game's own retry does not run; the pilot connects again itself.
-void TryNextHook(game::Object *, int resultCode, const game::MethodInfo *) {
-    callbacks_glue::OnServerConnectionLost(resultCode);
-}
+void TryNextHook(game::Object *, int resultCode) { callbacks_glue::OnServerConnectionLost(resultCode); }
 
 }  // namespace
 

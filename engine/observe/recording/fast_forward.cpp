@@ -59,8 +59,8 @@ std::mutex liveLock;
 std::optional<std::string> liveFolder;
 std::function<std::optional<int64_t>()> livePlayer;
 
-using FastForwardCode = void (*)(Object *, int, const game::MethodInfo *);
-using ProcessCode = void (*)(Object *, const game::MethodInfo *);
+using FastForwardCode = void (*)(Object *, int);
+using ProcessCode = void (*)(Object *);
 FastForwardCode originalFastForward;
 ProcessCode originalProcess;
 
@@ -170,14 +170,14 @@ void End(Object *system) {
 
 // The game's own code calls these. A failure in Begin or Step stops that fast-forward's recording; one in End is
 // logged. Nothing thrown here may reach the game.
-void FastForwardHook(Object *system, int seconds, const game::MethodInfo *method) {
+void FastForwardHook(Object *system, int seconds) {
     try {
         Begin(system, seconds);
     } catch (const std::exception &error) {
         recording.reset();
         log::Line(std::string("LOCAL: the time away is not being written: ") + error.what());
     }
-    originalFastForward(system, seconds, method);
+    originalFastForward(system, seconds);
     try {
         End(system);
     } catch (const std::exception &error) {
@@ -186,8 +186,8 @@ void FastForwardHook(Object *system, int seconds, const game::MethodInfo *method
     }
 }
 
-void ProcessHook(Object *system, const game::MethodInfo *method) {
-    originalProcess(system, method);
+void ProcessHook(Object *system) {
+    originalProcess(system);
     try {
         Step(system);
     } catch (const std::exception &error) {

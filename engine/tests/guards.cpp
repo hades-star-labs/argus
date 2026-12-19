@@ -1,5 +1,5 @@
 // What the layer checks before calling the game on NativeAOT, where a game exception that reaches this program's
-// frames stops the process (layer-aot/game.hpp): a call on no object is refused as the game would refuse it, as a
+// frames stops the process (runtime/game.hpp): a call on no object is refused as the game would refuse it, as a
 // GameException, and the game's code never runs.
 #include <doctest.h>
 #include "fixture.hpp"

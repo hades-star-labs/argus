@@ -36,10 +36,9 @@ struct Pending {
 std::mutex lock;
 std::vector<Pending> pending;
 
-using ExecuteCode = bool (*)(game::Object *, game::Object *, int, const game::MethodInfo *);
+using ExecuteCode = bool (*)(game::Object *, game::Object *, int);
 ExecuteCode originalExecute;
-using NotifyCode = void (*)(game::Object *, int64_t, int, game::String *, game::String *, int,
-                            const game::MethodInfo *);
+using NotifyCode = void (*)(game::Object *, int64_t, int, game::String *, game::String *, int);
 NotifyCode originalNotify;
 
 int CommandType(game::Object *command) { return game::CallVirtual<int>(command, GetCommandType); }
@@ -52,8 +51,8 @@ std::pair<game::Ref, game::Ref> Current() {
 }
 
 // The game's own code calls these, on the thread running the client's update. Nothing thrown here may reach it.
-bool ExecuteHook(game::Object *manager, game::Object *command, int subtick, const game::MethodInfo *method) {
-    bool ran = originalExecute(manager, command, subtick, method);
+bool ExecuteHook(game::Object *manager, game::Object *command, int subtick) {
+    bool ran = originalExecute(manager, command, subtick);
     try {
         auto [system, player] = Current();
         if (!player || !command || CommandPlayer.Read<int64_t>(command) != names::PlayerId(player) ||
@@ -79,8 +78,8 @@ bool ExecuteHook(game::Object *manager, game::Object *command, int subtick, cons
 }
 
 void NotifyHook(game::Object *system, int64_t playerId, int type, game::String *param, game::String *param2,
-                int earlier, const game::MethodInfo *method) {
-    originalNotify(system, playerId, type, param, param2, earlier, method);
+                int earlier) {
+    originalNotify(system, playerId, type, param, param2, earlier);
     try {
         auto [current, player] = Current();
         if (!player || playerId != names::PlayerId(player) || system != current) return;

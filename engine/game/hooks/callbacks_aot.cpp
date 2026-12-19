@@ -205,7 +205,7 @@ void InfoHook(Object *handler, Object *message) {
     [[clang::musttail]] return reinterpret_cast<void (*)(Object *, Object *)>(originalInfo)(handler, message);
 }
 
-// The send gate. TcpConnection.SendMessage, IL2CPP's gate, is inlined into its callers here (66253: no call to it
+// The send gate. TcpConnection.SendMessage is inlined into its callers (66253: no call to it
 // remains). Every message's bytes are made by GetSendStream (its one caller, StartSendingMessage, is itself called
 // from every send path); a null from it drops the message and the client goes on to the next. The plain bytes of an
 // allowed message are recorded where they are encrypted (crypto.cpp), as messages::Pack has no BinaryWriter here.

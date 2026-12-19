@@ -446,17 +446,17 @@ std::mutex damageLock;
 std::map<int64_t, Tally> damage;
 std::atomic<bool> counting{false};
 
-using ApplyDamageCode = int (*)(Object *, int, Object *, int, bool, const game::MethodInfo *);
+using ApplyDamageCode = int (*)(Object *, int, Object *, int, bool);
 ApplyDamageCode originalShipDamage;
 ApplyDamageCode originalStationDamage;
-using AddHydrogenCode = void (*)(Object *, int, const game::MethodInfo *);
+using AddHydrogenCode = void (*)(Object *, int);
 AddHydrogenCode originalMinerAddHydrogen;
-using AddFromMiningCode = void (*)(Object *, int64_t, int, int, const game::MethodInfo *);
+using AddFromMiningCode = void (*)(Object *, int64_t, int, int);
 AddFromMiningCode originalAddFromMining;
 
 // A Miner's take from a hydrogen field, which the game also adds to the star's LastFlareupCollectedHydro.
-void MinerAddHydrogenHook(Object *miner, int amount, const game::MethodInfo *method) {
-    originalMinerAddHydrogen(miner, amount, method);
+void MinerAddHydrogenHook(Object *miner, int amount) {
+    originalMinerAddHydrogen(miner, amount);
     if (!counting || amount <= 0) return;
     try {
         Object *ship = ComponentOwner.Read<Object *>(miner);
@@ -470,8 +470,8 @@ void MinerAddHydrogenHook(Object *miner, int amount, const game::MethodInfo *met
 }
 
 // Hydrogen handed to a player: by a Hydrogen Upload module (no planet, -1) or a Miner at the player's planet.
-void AddFromMiningHook(Object *system, int64_t player, int amount, int planet, const game::MethodInfo *method) {
-    originalAddFromMining(system, player, amount, planet, method);
+void AddFromMiningHook(Object *system, int64_t player, int amount, int planet) {
+    originalAddFromMining(system, player, amount, planet);
     if (!counting || amount <= 0 || player <= 0) return;
     try {
         ::hades::game::LockGuard guard(damageLock);
@@ -481,9 +481,8 @@ void AddFromMiningHook(Object *system, int64_t player, int amount, int planet, c
 }
 
 // The game's own code calls these, on the thread running the client's update. Nothing thrown here may reach it.
-int ShipDamageHook(Object *ship, int amount, Object *dealer, int weapon, bool ignoreShields,
-                   const game::MethodInfo *method) {
-    int taken = originalShipDamage(ship, amount, dealer, weapon, ignoreShields, method);
+int ShipDamageHook(Object *ship, int amount, Object *dealer, int weapon, bool ignoreShields) {
+    int taken = originalShipDamage(ship, amount, dealer, weapon, ignoreShields);
     if (!counting || taken <= 0) return taken;
     try {
         int64_t victim = Owner(ship);
@@ -496,14 +495,13 @@ int ShipDamageHook(Object *ship, int amount, Object *dealer, int weapon, bool ig
     return taken;
 }
 
-int StationDamageHook(Object *station, int amount, Object *dealer, int weapon, bool ignoreShields,
-                      const game::MethodInfo *method) {
+int StationDamageHook(Object *station, int amount, Object *dealer, int weapon, bool ignoreShields) {
     int before = 0;
     try {
         before = StationHp.Read<int>(station) + StationShield.Read<int>(station);
     } catch (...) {
     }
-    int result = originalStationDamage(station, amount, dealer, weapon, ignoreShields, method);
+    int result = originalStationDamage(station, amount, dealer, weapon, ignoreShields);
     if (!counting) return result;
     try {
         int lost = before - std::max(0, StationHp.Read<int>(station)) - StationShield.Read<int>(station);
@@ -542,8 +540,8 @@ const game::ClassName AllianceMember{"Logic", "Logic", "LogicAllianceMember"};
 const game::FieldName MemberInfo{AllianceMember, "PlayerInfo"};
 
 // A FlatBuffers table struct (FlatBuffers.Table, its buffer and position), as GetRootAsAlliance returns it and
-// LoadFromFB takes it: 16 bytes passed in two registers, never read here. Opaque, because the builds lay it out
-// differently: IL2CPP {position, buffer}, NativeAOT {buffer, position} (a struct holding a reference puts it first).
+// LoadFromFB takes it: 16 bytes passed in two registers, never read here. Opaque: NativeAOT lays it out {buffer,
+// position} (a struct holding a reference puts it first).
 struct FlatTable {
     alignas(8) uint8_t bytes[16];
 };
@@ -551,15 +549,15 @@ struct FlatTable {
 std::mutex levelsLock;
 std::map<int64_t, int> levels;
 
-using HandleCode = void (*)(Object *, Object *, const game::MethodInfo *);
+using HandleCode = void (*)(Object *, Object *);
 HandleCode originalHandleAllianceInfo;
 
-void HandleAllianceInfoHook(Object *handler, Object *message, const game::MethodInfo *method) {
+void HandleAllianceInfoHook(Object *handler, Object *message) {
     try {
         ReadAllianceInfo(message);
     } catch (...) {
     }
-    originalHandleAllianceInfo(handler, message, method);
+    originalHandleAllianceInfo(handler, message);
 }
 
 }  // namespace

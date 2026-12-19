@@ -14,14 +14,14 @@ std::atomic<Object *> watched{nullptr};
 std::atomic<long> watchedTicks{0};
 std::atomic<long> otherTicks{0};
 
-void (*originalTick)(Object *, const game::MethodInfo *);
+void (*originalTick)(Object *);
 // Tick takes only its object.
-void TickHook(Object *system, const game::MethodInfo *method) {
+void TickHook(Object *system) {
     if (system == watched.load())
         watchedTicks++;
     else
         otherTicks++;
-    originalTick(system, method);
+    originalTick(system);
 }
 
 }  // namespace
@@ -42,7 +42,7 @@ TEST_CASE("A recorded star loads through the client's own handlers, which call o
 }
 
 // The figures the game's own C# build gave for the same 6 hours.
-TEST_CASE("A recorded star ticks 6 hours to the bridge's counter, checksum and rolls") {
+TEST_CASE("A recorded star ticks 6 hours to the C# build's counter, checksum and rolls") {
     auto login = test::Load(test::MineVisit20);
     auto before = test::State(login.system);
     test::Tick(login.system, 6L * 3600 * test::TicksPerSecond);

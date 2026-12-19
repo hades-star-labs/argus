@@ -57,23 +57,23 @@ bool FromGame(void *returnAddress) {
     return dladdr(returnAddress, &info) && reinterpret_cast<uintptr_t>(info.dli_fbase) == game::Base();
 }
 
-using Constructor = void (*)(game::Object *, bool, game::String *, const game::MethodInfo *);
-using Receive = void (*)(game::Object *, game::Object *, const game::MethodInfo *);
+using Constructor = void (*)(game::Object *, bool, game::String *);
+using Receive = void (*)(game::Object *, game::Object *);
 void *originalConstructor = nullptr, *originalReceive = nullptr;
 
-void ConstructorHook(game::Object *app, bool flag, game::String *tables, const game::MethodInfo *method) {
+void ConstructorHook(game::Object *app, bool flag, game::String *tables) {
     if (FromGame(__builtin_return_address(0))) {
-        [[clang::musttail]] return reinterpret_cast<Constructor>(originalConstructor)(app, flag, tables, method);
+        [[clang::musttail]] return reinterpret_cast<Constructor>(originalConstructor)(app, flag, tables);
     }
-    reinterpret_cast<Constructor>(originalConstructor)(app, flag, tables, method);
+    reinterpret_cast<Constructor>(originalConstructor)(app, flag, tables);
     if (CallbacksInstance.Read<game::Object *>(nullptr)) Callbacks().startups++;
 }
 
-void ReceiveHook(game::Object *app, game::Object *message, const game::MethodInfo *method) {
+void ReceiveHook(game::Object *app, game::Object *message) {
     if (FromGame(__builtin_return_address(0))) {
-        [[clang::musttail]] return reinterpret_cast<Receive>(originalReceive)(app, message, method);
+        [[clang::musttail]] return reinterpret_cast<Receive>(originalReceive)(app, message);
     }
-    reinterpret_cast<Receive>(originalReceive)(app, message, method);
+    reinterpret_cast<Receive>(originalReceive)(app, message);
     if (message && game::ShortClassOf(message) == "LogicMessageSolarSystemData" &&
         CallbacksInstance.Read<game::Object *>(nullptr)) {
         Callbacks().lastSystem = CurrentSolarSystem.Read<game::Object *>(app);

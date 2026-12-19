@@ -140,9 +140,9 @@ the service.
 
 ## Tests
 
-`tests/*.cpp` are doctest tests that replay recorded logins and visits against the real game code. They were written
-for the earlier runtime layer and run unchanged through `tests/bridge/` (`bridge.hpp` is included ahead of each test
-file). They are migrated to the runtime's own interface once the pilot has proven itself, and the bridge then goes.
+`tests/*.cpp` are doctest tests that replay recorded logins and visits against the real game code, through the
+runtime's own interface. `tests/main.cpp` starts the runtime once and installs the hooks the fixture counts the
+client's callbacks with.
 
 - `tests/run.sh` runs the suite inside the container. A game exception aborts the process, so a run that aborts
   carries on from the next test and lists the aborted ones at the end. The tests in suite "own hooks" run in a

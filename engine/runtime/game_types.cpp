@@ -3,7 +3,8 @@
 
 namespace hades::game {
 
-// ---- Generic instantiations and a type's own code (Class's BNM-like calls) ------------------------------------------
+// ---- Generic instantiations and a type's own code (Class's calls)
+// -----------------------------------------------------
 
 namespace {
 

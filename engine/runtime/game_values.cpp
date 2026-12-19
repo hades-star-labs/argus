@@ -190,10 +190,10 @@ Object *ReaderEncoding() {
 }
 }  // namespace
 
-void Names::StreamOverAllBytes(Object *stream, ByteArray *bytes, const MethodInfo *) {
+void Names::StreamOverAllBytes(Object *stream, ByteArray *bytes) {
     StreamOverBytes.As<void>()[stream](bytes, 0, bytes ? (int)bytes->capacity : 0, true, false);
 }
-void Names::ReaderOverUtf8(Object *reader, Object *stream, const MethodInfo *) {
+void Names::ReaderOverUtf8(Object *reader, Object *stream) {
     ReaderOverStream.As<void>()[reader](stream, ReaderEncoding(), false);
 }
 

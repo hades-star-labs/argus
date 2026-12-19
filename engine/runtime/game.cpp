@@ -199,7 +199,7 @@ std::string ClassName::FullName() const {
     if (outer_) return outer_->FullName() + "+" + name_;
     return std::string(space_).empty() ? std::string(name_) : std::string(space_) + "." + name_;
 }
-// As the IL2CPP layer describes names (its errors are the same text on both builds).
+// A name as the layer's errors describe it.
 // As the game's code does before using a class's statics: the runtime runs the static constructor once, if the
 // class has one still to run (its context, 8 before the non-GC statics base, is cleared once it has). A class the
 // index found no such check for has none the game waits on.
@@ -407,10 +407,9 @@ void WriteClientLog(String *line) {
     std::string text = "[client log] " + Text(line) + "\n";
     (void)!write(2, text.data(), text.size());
 }
-void AddLogHook(Object *app, String *line, const MethodInfo *method) {
+void AddLogHook(Object *app, String *line) {
     WriteClientLog(line);
-    [[clang::musttail]] return reinterpret_cast<void (*)(Object *, String *, const MethodInfo *)>(originalAddLog)(
-        app, line, method);
+    [[clang::musttail]] return reinterpret_cast<void (*)(Object *, String *)>(originalAddLog)(app, line);
 }
 
 void ReportUnhandledExceptions() {
@@ -449,10 +448,6 @@ int64_t RuntimeState::gcHeapSize() const { return gcUsedSize(); }
 const RuntimeState &Runtime() {
     static const RuntimeState state;
     return state;
-}
-
-Object *NewDelegate(const Class &type, const MethodInfo *method) {
-    return NewDelegate(type.str(), const_cast<MethodInfo *>(method));
 }
 
 void Collect() {

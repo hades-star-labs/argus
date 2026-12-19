@@ -2,9 +2,8 @@
 // pilot acts on, does what the game's own front end (UnityCallbacks) does that the client library needs, and leaves the
 // rest to LogicCallbacks' empty defaults.
 //
-// Callbacks holds the state and the handling; the game reaches it as each build allows (callbacks_glue.hpp: a class
-// made through BNM deriving from LogicCallbacks on IL2CPP, hooks on the game's methods that make the calls on
-// NativeAOT), set up by Use. Most calls come on the thread running
+// Callbacks holds the state and the handling; the game reaches it through hooks on the game's methods that make the
+// calls (callbacks_glue.hpp), set up by Use. Most calls come on the thread running
 // ClientApplication.Update; the end of a connection can also come from the connection thread.
 #pragma once
 
