@@ -5,7 +5,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <csignal>
 #include <cstring>
+#include <string>
+
+#include <sys/wait.h>
+#include <unistd.h>
 
 using namespace hades;
 using test::game::Object;
@@ -79,15 +84,37 @@ TEST_CASE("Byte arrays cross both ways") {
     CHECK(game::Bytes(game::NewBytes(std::vector<uint8_t>{})).empty());
 }
 
+// On this runtime the game's exception cannot be caught in the pilot's frames: it stops the process, named first
+// (runtime/game.hpp). So the call is made in a forked copy of this process, whose end is watched from here.
 TEST_CASE("Game code given a null argument throws a NullReferenceException") {
     auto login = test::Load(test::MineVisit20);
     auto receive = test::ClientApplication.Get().GetMethod("ReceiveMessage", 1).cast<void>();
-    try {
+    int output[2];
+    REQUIRE(pipe(output) == 0);
+    pid_t child = fork();
+    REQUIRE(child >= 0);
+    if (child == 0) {
+        dup2(output[1], 2);
+        close(output[0]);
+        alarm(30);
         game::Invoke([&] { receive[login.app]((Object *)nullptr); });
-        FAIL("no exception");
-    } catch (const game::GameException &error) {
-        CHECK(error.className == "System.NullReferenceException");
+        _exit(0);
     }
+    close(output[1]);
+    std::string said;
+    char buffer[4096];
+    for (ssize_t got; (got = read(output[0], buffer, sizeof buffer)) > 0;) said.append(buffer, (size_t)got);
+    close(output[0]);
+    int status = 0;
+    REQUIRE(waitpid(child, &status, 0) == child);
+    // Stopped by abort, or by the layer's report of it, which exits with 134 (128 + SIGABRT).
+    INFO("status " << status);
+    CHECK(((WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT) ||
+           (WIFEXITED(status) && WEXITSTATUS(status) == 128 + SIGABRT)));
+    CHECK(said.find("game exception reached the pilot's frames (this runtime stops the process): "
+                    "System.NullReferenceException") != std::string::npos);
+    // This process goes on.
+    CHECK(game::NewString("still running") != nullptr);
 }
 
 TEST_CASE("Our own exception passes through Invoke as itself") {
