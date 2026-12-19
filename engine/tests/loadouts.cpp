@@ -37,7 +37,7 @@ game::List<game::Object *> *Designs(game::Object *player) {
         game::Run<game::Object *>(GetShipDesignLibrary, player));
 }
 
-BNM::Class DesignList() { return GenericList.Get().GetGeneric({ShipDesign.Get()}); }
+game::Class DesignList() { return GenericList.Get().GetGeneric({ShipDesign.Get()}); }
 }  // namespace
 
 int ModuleIndex(const std::string &name) {

@@ -12,6 +12,7 @@ using test::game::Object;
 namespace {
 
 const game::ClassName Int32{"mscorlib", "System", "Int32"};
+const game::ClassName Int64{"mscorlib", "System", "Int64"};
 const game::MethodName ParseInt{Int32, "Parse", {"System.String"}};
 const game::ClassName ExceptionClass{"mscorlib", "System", "Exception"};
 const game::FieldName ExceptionMessage{ExceptionClass, "_message"};
@@ -34,16 +35,11 @@ const game::ClassName StaticObject{"Logic", "Logic", "LogicStaticObject"};
 std::atomic<int> threadRuns{0};
 std::atomic<bool> threadWasAttached{false};
 
-// A class made through BNM whose static method a game delegate is bound to.
-struct ThreadBody : Object {
-    static void Run() {
-        threadWasAttached = game::Runtime().threadCurrent() != nullptr;
-        threadRuns++;
-    }
-
-    BNM_CustomClass(ThreadBody, BNM::CompileTimeClassBuilder("HadesTests", "ThreadBody", "Logic").Build(), {}, {});
-    BNM_CustomMethod(Run, true, BNM::Defaults::Get<void>(), "Run");
-};
+// The code a game delegate is bound to, called with the delegate's target first, which it does not read.
+void ThreadBody(Object *) {
+    threadWasAttached = game::Runtime().threadCurrent() != nullptr;
+    threadRuns++;
+}
 
 // Made in a frame of its own, which is then overwritten, so the collector's conservative scan of this thread's stack
 // finds no copy of the array's address.
@@ -65,10 +61,8 @@ __attribute__((noinline)) void MakeGarbage(int megabytes) {
 
 }  // namespace
 
-TEST_CASE("The collector's mode is reported") {
-    MESSAGE("incremental collection: " << std::string(game::Runtime().gcIsIncremental() ? "yes" : "no") << ", heap "
-                                       << game::Runtime().gcHeapSize() << " bytes, " << game::Runtime().gcUsedSize()
-                                       << " in use");
+TEST_CASE("The collector's heap is reported") {
+    MESSAGE("heap " << game::Runtime().gcHeapSize() << " bytes, " << game::Runtime().gcUsedSize() << " in use");
 }
 
 TEST_CASE("Strings cross both ways") {
@@ -140,7 +134,7 @@ TEST_CASE("A generic method runs for a type argument") {
 }
 
 TEST_CASE("A game list is made, filled and read") {
-    auto closed = ListClass.Get().GetGeneric({BNM::Defaults::Get<int>()});
+    auto closed = ListClass.Get().GetGeneric({Int32.Get()});
     auto list = (game::List<int> *)closed.CreateNewObjectParameters();
     REQUIRE(list);
     auto add = closed.GetMethod("Add", 1).cast<void>();
@@ -157,12 +151,12 @@ TEST_CASE("The star's own lists and dictionaries are read through the game's cod
 
     auto players = PlayersInSystem.Read<Object *>(login.system);
     REQUIRE(players);
-    BNM::Class dictionary(players);
+    game::Class dictionary(players);
     int count = game::Call([&] { return dictionary.GetMethod("get_Count", 0).cast<int>()[players](); });
     CHECK(count > 0);
     auto keys = game::Call([&] { return dictionary.GetMethod("get_Keys", 0).cast<Object *>()[players](); });
-    auto ids = BNM::Defaults::Get<int64_t>().ToClass().NewArray<int64_t>(count);
-    game::Invoke([&] { BNM::Class(keys).GetMethod("CopyTo", 2).cast<void>()[keys](ids, 0); });
+    auto ids = Int64.Get().NewArray<int64_t>(count);
+    game::Invoke([&] { game::Class(keys).GetMethod("CopyTo", 2).cast<void>()[keys](ids, 0); });
     for (int i = 0; i < count; i++) {
         Object *info = nullptr;
         bool found = game::Call(
@@ -173,42 +167,43 @@ TEST_CASE("The star's own lists and dictionaries are read through the game's cod
 
     auto sorted = SortedStaticObjects.Read<Object *>(login.system);
     REQUIRE(sorted);
-    BNM::Class sortedList(sorted);
+    game::Class sortedList(sorted);
     int objects = game::Call([&] { return sortedList.GetMethod("get_Count", 0).cast<int>()[sorted](); });
     CHECK(objects > 0);
     auto values = game::Call([&] { return sortedList.GetMethod("get_Values", 0).cast<Object *>()[sorted](); });
-    auto item = BNM::Class(values).GetMethod("get_Item", 1).cast<Object *>();
+    auto item = game::Class(values).GetMethod("get_Item", 1).cast<Object *>();
     for (int i = 0; i < objects; i++) CHECK(game::IsA(game::Call([&] { return item[values](i); }), StaticObject));
 
-    // A game list read in place, through BNM's view of its fields, agrees with the game's own count.
+    // A game list read in place, through the runtime's view of its fields, agrees with the game's own count.
     auto log = SystemLog.Read<game::List<Object *> *>(login.system);
     REQUIRE(log);
-    int listed = game::Call([&] { return BNM::Class((Object *)log).GetMethod("get_Count", 0).cast<int>()[log](); });
+    int listed = game::Call([&] { return game::Class((Object *)log).GetMethod("get_Count", 0).cast<int>()[log](); });
     CHECK(log->size == listed);
     MESSAGE(count << " players in the star, " << objects << " static objects, " << listed << " log entries");
 }
 
-TEST_CASE("A second thread attaches, calls in and detaches") {
+// NativeAOT attaches a thread at its first call in and detaches it only when the thread ends.
+TEST_CASE("A second thread attaches at its first call in and stays attached") {
     auto login = test::Load(test::MineVisit20);
     int expected = test::State(login.system).checksum;
     game::Handle system(login.system);
-    bool unattached = false, attached = false, detached = false;
+    bool unattached = false, attached = false, stillAttached = false;
     int checksum = 0;
     std::thread([&] {
         unattached = game::Runtime().threadCurrent() == nullptr;
         {
-            game::AttachedThread scope;
+            game::Entered scope;
             attached = game::Runtime().threadCurrent() != nullptr;
             checksum = test::State(system.Get()).checksum;
             MakeGarbage(32);
             game::Collect();
         }
-        detached = game::Runtime().threadCurrent() == nullptr;
+        stillAttached = game::Runtime().threadCurrent() != nullptr;
     }).join();
     CHECK(unattached);
     CHECK(attached);
     CHECK(checksum == expected);
-    CHECK(detached);
+    CHECK(stillAttached);
 }
 
 TEST_CASE("A handle keeps an object through collections, and a weak handle does not") {
@@ -233,7 +228,7 @@ TEST_CASE("A handle keeps an object through collections, and a weak handle does 
 TEST_CASE("The game calls a delegate made here, on a thread of its own") {
     threadRuns = 0;
     threadWasAttached = false;
-    auto body = game::NewDelegate(ThreadStartDelegate.Get(), ThreadBody::BNMCustomMethod_Run.myInfo);
+    auto body = game::NewDelegate(ThreadStartDelegate.Get().str(), reinterpret_cast<void *>(&ThreadBody));
     auto thread = ThreadClass.Get().CreateNewInstance();
     game::Invoke([&] {
         ThreadOverStart.As<void>()[thread](body);

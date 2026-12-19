@@ -189,7 +189,7 @@ namespace {
 const game::ClassName GenericList{"mscorlib", "System.Collections.Generic", "List`1"};
 const game::ClassName LogicTransportItem{"Logic", "Logic", "LogicTransportItem"};
 
-BNM::Class TransportItemList() { return GenericList.Get().GetGeneric({LogicTransportItem.Get()}); }
+game::Class TransportItemList() { return GenericList.Get().GetGeneric({LogicTransportItem.Get()}); }
 }  // namespace
 
 game::Refs Jobs(game::List<Object *> *list) { return list ? objects::ListItems(list, "jobs") : game::Refs{}; }

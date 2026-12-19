@@ -3,6 +3,8 @@
 #include "home_star.hpp"
 #include "log.hpp"
 
+#include <dlfcn.h>
+
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -44,24 +46,42 @@ std::string Environment(const char *name, const char *otherwise) {
     return value && *value ? value : otherwise;
 }
 
-// The tests' LogicCallbacks: a class made through BNM, deriving from the game's, counting what the game calls.
-struct TestCallbacks : game::Object {
-    void OnStartup() { Callbacks().startups++; }
-    void OnSolarSystemDataReceived(game::Object *system) {
-        Callbacks().lastSystem = system;
+// The game calls LogicCallbacks.Instance's OnStartup at the end of ClientApplication's constructor and its
+// OnSolarSystemDataReceived when the client has taken a star's data (LogicMessageSolarSystemData, handled within
+// ReceiveMessage), but the compiler inlined those calls into the game's code (callbacks_aot.cpp), so nothing can
+// override them. These hooks count them instead, when the tests make the call and LogicCallbacks.Instance is set; a
+// call from the game's own code goes straight on (a frame of this program's own between the game's frames would stop
+// the collector walking the stack).
+bool FromGame(void *returnAddress) {
+    Dl_info info;
+    return dladdr(returnAddress, &info) && reinterpret_cast<uintptr_t>(info.dli_fbase) == game::Base();
+}
+
+using Constructor = void (*)(game::Object *, bool, game::String *, const game::MethodInfo *);
+using Receive = void (*)(game::Object *, game::Object *, const game::MethodInfo *);
+void *originalConstructor = nullptr, *originalReceive = nullptr;
+
+void ConstructorHook(game::Object *app, bool flag, game::String *tables, const game::MethodInfo *method) {
+    if (FromGame(__builtin_return_address(0))) {
+        [[clang::musttail]] return reinterpret_cast<Constructor>(originalConstructor)(app, flag, tables, method);
+    }
+    reinterpret_cast<Constructor>(originalConstructor)(app, flag, tables, method);
+    if (CallbacksInstance.Read<game::Object *>(nullptr)) Callbacks().startups++;
+}
+
+void ReceiveHook(game::Object *app, game::Object *message, const game::MethodInfo *method) {
+    if (FromGame(__builtin_return_address(0))) {
+        [[clang::musttail]] return reinterpret_cast<Receive>(originalReceive)(app, message, method);
+    }
+    reinterpret_cast<Receive>(originalReceive)(app, message, method);
+    if (message && game::ShortClassOf(message) == "LogicMessageSolarSystemData" &&
+        CallbacksInstance.Read<game::Object *>(nullptr)) {
+        Callbacks().lastSystem = CurrentSolarSystem.Read<game::Object *>(app);
         Callbacks().systems++;
     }
+}
 
-    BNM_CustomClass(TestCallbacks, BNM::CompileTimeClassBuilder("HadesTests", "TestCallbacks", "Logic").Build(),
-                    BNM::CompileTimeClassBuilder("Logic", "LogicCallbacks", "Logic").Build(), {});
-    BNM_CustomMethod(OnStartup, false, BNM::Defaults::Get<void>(), "OnStartup");
-    BNM_CustomMethod(OnSolarSystemDataReceived, false, BNM::Defaults::Get<void>(), "OnSolarSystemDataReceived",
-                     BNM::CompileTimeClassBuilder("Logic", "LogicSolarSystem", "Logic").Build());
-    HADES_OVERRIDE(TestCallbacks, OnStartup);
-    HADES_OVERRIDE(TestCallbacks, OnSolarSystemDataReceived);
-};
-
-// One client for the tables in use, made as the pilot makes it, with the tests' callbacks.
+// One client for the tables in use, made as the pilot makes it, with a LogicCallbacks of the tests' own.
 game::Handle application;
 game::Handle callbacks;
 
@@ -70,7 +90,7 @@ game::Object *App() {
         ApplicationInstance.Write(nullptr, app);
         return app;
     }
-    callbacks = game::Handle(BNM::Class(TestCallbacks::BNMCustomClass.myClass).CreateNewObjectParameters());
+    callbacks = game::Handle(Callbacks_.Get().CreateNewObjectParameters());
     CallbacksInstance.Write(nullptr, callbacks.Get());
     auto app = ClientApplication.Get().CreateNewInstance();
     game::Invoke([&] { ApplicationConstructor.As<void>()[app](false, game::NewString(Tables())); });
@@ -79,6 +99,11 @@ game::Object *App() {
 }
 
 }  // namespace
+
+void InstallCallbackHooks() {
+    game::HookAddress(ApplicationConstructor, reinterpret_cast<void *>(&ConstructorHook), &originalConstructor);
+    game::HookAddress(ApplicationReceive, reinterpret_cast<void *>(&ReceiveHook), &originalReceive);
+}
 
 std::string Watcher() { return Environment("HADES_WATCHER", "/w"); }
 std::string Tables() { return Environment("HADES_TABLES", "/game/tables"); }
@@ -120,7 +145,7 @@ game::Object *Unpack(const std::vector<uint8_t> &plain) {
         auto message = CreateMessage.As<game::Object *>()((int)type);
         if (!message) throw std::runtime_error("the game has no message type " + std::to_string(type));
         // Unpackage is virtual: the message's own class decides which body runs.
-        BNM::Class(message).GetMethod("Unpackage", 1).cast<void>()[message](reader);
+        game::Class(message).GetMethod("Unpackage", 1).cast<void>()[message](reader);
         return message;
     });
 }

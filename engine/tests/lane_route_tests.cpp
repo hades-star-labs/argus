@@ -79,7 +79,7 @@ std::vector<int> Composite(game::Object *command) {
 game::Object *PathList(const game::Refs &path) {
     static const game::ClassName GenericList{"mscorlib", "System.Collections.Generic", "List`1"};
     static const game::ClassName LogicStaticObject{"Logic", "Logic", "LogicStaticObject"};
-    BNM::Class type = GenericList.Get().GetGeneric({LogicStaticObject.Get()});
+    game::Class type = GenericList.Get().GetGeneric({LogicStaticObject.Get()});
     game::Object *list = type.CreateNewObjectParameters();
     auto add = type.GetMethod("Add", 1).cast<void>();
     for (game::Object *item : path) game::Invoke([&] { add[list](item); });

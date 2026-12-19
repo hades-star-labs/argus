@@ -69,13 +69,15 @@ std::vector<uint8_t> Read(const std::string &folder, int type, size_t index = 0)
 // A message from its wire bytes (a ushort type, then its fields), made and read by the game's own classes.
 game::Object *Unpack(const std::vector<uint8_t> &plain);
 
-// What the game called on the tests' LogicCallbacks.
+// What the game called on LogicCallbacks.Instance, as InstallCallbackHooks counts it.
 struct CallbackCounts {
     std::atomic<int> startups{0};
     std::atomic<int> systems{0};
     std::atomic<game::Object *> lastSystem{nullptr};
 };
 CallbackCounts &Callbacks();
+// The hooks that count those calls (fixture.cpp); main.cpp installs them once the runtime has started.
+void InstallCallbackHooks();
 
 // The star's state as one line.
 struct StarState {

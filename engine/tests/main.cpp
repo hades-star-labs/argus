@@ -1,15 +1,14 @@
-// The pilot's tests on the game's NativeAOT build: tests/*.cpp as they are, built on the runtime through the bridge
-// (bridge.hpp ahead of each, bridge.cpp calling the tests' overrides). The runtime starts once, from the
+// The pilot's tests on the game's NativeAOT build. The runtime starts once, from the
 // library and name index at HADES_AOT (default /aot: libHs.App.Android.so, names.tsv), with the game's cryptography on
 // OpenSSL as the pilot has it (crypto.cpp: the client's constructor hashes its tables).
 //
-// A game exception aborts the process on this runtime (layer-aot/game.hpp), so each test's start is printed
+// A game exception aborts the process on this runtime (runtime/game.hpp), so each test's start is printed
 // ("[aot-test] start <n> <name>", n counting from the run's --first) for tests/run.sh to carry on after it.
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest.h>
 
-#include "bridge.hpp"
 #include "crypto.hpp"
+#include "fixture.hpp"
 #include "game.hpp"
 
 #include <cstdio>
@@ -60,14 +59,14 @@ int main(int argc, char **argv) {
     try {
         hades::game::Start(folder + "/libHs.App.Android.so", folder + "/names.tsv");
         hades::pilot::crypto::Install();
-        hades::bnm_bridge::Install();
+        hades::test::InstallCallbackHooks();
     } catch (const std::exception &error) {
         std::fprintf(stderr, "the runtime did not start: %s\n", error.what());
         return 2;
     }
     doctest::Context context(argc, argv);
     // The tests' thread works with the game's objects: in managed mode throughout, as every program's main thread is
-    // (layer-aot/game.hpp). HADES_AOT_NATIVE_MAIN=1 runs them as before, in native mode between calls, to compare.
+    // (runtime/game.hpp). HADES_AOT_NATIVE_MAIN=1 runs them as before, in native mode between calls, to compare.
     std::optional<hades::game::Entered> life;
     if (!std::getenv("HADES_AOT_NATIVE_MAIN")) life.emplace();
     int result = context.run();

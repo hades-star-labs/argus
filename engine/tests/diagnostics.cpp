@@ -1,5 +1,5 @@
-// The bridge's own diagnostics on the NativeAOT build (suite "aot diagnostics", run on request: tests/run.sh <version>
-// --test-suite='aot diagnostics'), beside the unchanged tests.
+// The runtime's own diagnostics on the NativeAOT build (suite "aot diagnostics", run on request:
+// make pilot-test ARGS="--test-suite='aot diagnostics'").
 #include <doctest.h>
 
 #include "fixture.hpp"

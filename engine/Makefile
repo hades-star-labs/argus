@@ -23,10 +23,9 @@ all: $(OUT)/argus-pilot $(OUT)/pilot-tests
 $(OUT)/argus-pilot: $(OUT)/app/main.o $(OUT)/app/modes.o $(APP) $(RUNTIME) $(OUT)/libcore.a
 	$(CXX) -rdynamic $^ -o $@ -ldl -lcrypto
 
-# The tests: tests/*.cpp, written against the earlier runtime layer, run unchanged through tests/bridge (bridge.hpp,
-# included ahead of each test file; bridge.cpp; its own main).
-TESTS := $(patsubst %.cpp,$(OUT)/%.o,$(wildcard tests/*.cpp) $(wildcard tests/bridge/*.cpp))
-TEST_FLAGS := -Itests -Itests/bridge -Ithird_party/doctest -DDOCTEST_CONFIG_NO_POSIX_SIGNALS -include tests/bridge/bridge.hpp
+# The tests: tests/*.cpp, with their own main (main.cpp).
+TESTS := $(patsubst %.cpp,$(OUT)/%.o,$(wildcard tests/*.cpp))
+TEST_FLAGS := -Itests -Ithird_party/doctest -DDOCTEST_CONFIG_NO_POSIX_SIGNALS
 
 $(OUT)/pilot-tests: $(TESTS) $(APP) $(RUNTIME) $(OUT)/libcore.a
 	$(CXX) -rdynamic $^ -o $@ -ldl -lcrypto
@@ -55,8 +54,8 @@ layers:
 
 # clang-format (.clang-format) and clang-tidy (.clang-tidy) over our own files; exits 1 on any finding.
 OUR_SOURCES := $(filter-out app/% tests/%,$(patsubst $(OUT)/%.o,%.cpp,$(CORE))) $(wildcard runtime/*.cpp app/*.cpp)
-TEST_SOURCES := $(wildcard tests/*.cpp tests/bridge/*.cpp)
-OUR_HEADERS := $(wildcard $(addsuffix /*.hpp,$(patsubst %/,%,$(MODULES)))) $(wildcard tests/*.hpp tests/bridge/*.hpp)
+TEST_SOURCES := $(wildcard tests/*.cpp)
+OUR_HEADERS := $(wildcard $(addsuffix /*.hpp,$(patsubst %/,%,$(MODULES)))) $(wildcard tests/*.hpp)
 
 format-check:
 	clang-format --dry-run -Werror $(OUR_SOURCES) $(TEST_SOURCES) $(OUR_HEADERS)
