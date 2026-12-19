@@ -113,6 +113,7 @@ func serve(program []string, folder, recordings, vm string) (int, error) {
 	}
 	service := scheduler.New(link, stateDir, out, argument(program, "--dry-run") == "yes", idle)
 	service.Log = lines
+	service.LookAhead = func(ctx context.Context) ([]string, error) { return pilot.LookAhead(ctx, program, out) }
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	go func() {

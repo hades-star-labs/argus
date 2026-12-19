@@ -733,3 +733,23 @@ func TestAWhiteStarWatchComesBeforeAScanNotStarted(t *testing.T) {
 	p.answers <- pilot.Ended{Reason: &reason, Why: "the account logged in on another device"}
 	eventually(t, "the scan waits for its roll", func() bool { return p.noted("the phone has the account") })
 }
+
+func TestAWhiteStarWatchEndsWithALookAhead(t *testing.T) {
+	requests := quiet(state.Defaults())
+	until := time.Now().Add(15 * time.Minute)
+	requests.WhiteUntil = &until
+	s, p, _ := service(t, requests)
+	s.LookAhead = func(context.Context) ([]string, error) {
+		return []string{"lost ahead: ours: 1 destroyed"}, nil
+	}
+	run(t, s)
+	expect(t, p, "whitestar")
+	p.answers <- pilot.Ended{Interrupted: true}
+	eventually(t, "the look ahead was logged", func() bool {
+		return p.noted("White Star look-ahead: lost ahead: ours: 1 destroyed")
+	})
+	// The watch's time is not up, so the loop has gone back to it meanwhile; the phone taking the account holds it.
+	expect(t, p, "whitestar")
+	reason := 103
+	p.answers <- pilot.Ended{Reason: &reason, Why: "the account logged in on another device"}
+}

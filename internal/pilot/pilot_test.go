@@ -3,6 +3,8 @@ package pilot
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -61,5 +63,31 @@ func TestMissingTimelines(t *testing.T) {
 	got, err := MissingTimelines(recordings, time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC))
 	if err != nil || len(got) != 1 || filepath.Base(got[0]) != "session-20261202-000000-mine-2" {
 		t.Errorf("%v, %v; want only mine-2", got, err)
+	}
+}
+
+func TestALookAheadsReportKeepsTheChecksumsLossesAheadAndTallies(t *testing.T) {
+	output := strings.Join([]string{
+		"[aot] stage look ahead",
+		"  snapshot: starts at subtick 4745148, init call False, fast forward 0 s, 0 commands already scheduled",
+		"recorded 0:05:42  theirs lost ChainRayDrone 14 (expired)",
+		"rebuilt 897 s of star 5680958766776320: 12 commands (0 skipped as invalid)",
+		"client checksums: 45 sent, 45 compared, 45 match; all match",
+		"looking 21600 s ahead with no new orders",
+		"ahead    3:27:12  theirs lost BlastDrone 14 (destroyed), last hit by ours",
+		"ahead    3:34:57  in the star: Cerberus 7, ours 13, theirs 26",
+		"in the star at the end: Cerberus 6, ours 7, theirs 25",
+		"lost in all: Cerberus: 1 destroyed; theirs: 1 destroyed, 1 expired",
+		"lost ahead: Cerberus: 1 destroyed; theirs: 1 destroyed",
+	}, "\n")
+	want := []string{
+		"client checksums: 45 sent, 45 compared, 45 match; all match",
+		"ahead 3:27:12 theirs lost BlastDrone 14 (destroyed), last hit by ours",
+		"in the star at the end: Cerberus 6, ours 7, theirs 25",
+		"lost in all: Cerberus: 1 destroyed; theirs: 1 destroyed, 1 expired",
+		"lost ahead: Cerberus: 1 destroyed; theirs: 1 destroyed",
+	}
+	if got := Report(output); !slices.Equal(got, want) {
+		t.Fatalf("report %q", got)
 	}
 }

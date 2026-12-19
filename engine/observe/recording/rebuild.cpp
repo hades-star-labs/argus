@@ -564,7 +564,10 @@ std::string HowLost(const LastSeen &seen) {
     return "destroyed";
 }
 
-int64_t FirstStar(const std::string &sessionFolder) {
+namespace {
+
+// The star of a session's first snapshot, or with `last` its last.
+int64_t StarAt(const std::string &sessionFolder, bool last) {
     std::string suffix = "-server-" + std::to_string(messages::SolarSystemData.Type()) + ".bin";
     std::vector<std::string> found;
     for (const auto &entry : fs::directory_iterator(sessionFolder)) {
@@ -574,11 +577,18 @@ int64_t FirstStar(const std::string &sessionFolder) {
         }
     }
     std::sort(found.begin(), found.end());
+    if (last) std::reverse(found.begin(), found.end());
     for (const std::string &path : found) {
         Object *message = Unpack(ReadFile(path));
         if (message && game::IsA(message, SolarSystemData)) return SnapshotStar.Read<int64_t>(message);
     }
     return 0;
 }
+
+}  // namespace
+
+int64_t FirstStar(const std::string &sessionFolder) { return StarAt(sessionFolder, false); }
+
+int64_t LastStar(const std::string &sessionFolder) { return StarAt(sessionFolder, true); }
 
 }  // namespace hades::pilot::rebuild

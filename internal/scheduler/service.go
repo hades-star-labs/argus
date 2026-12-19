@@ -60,6 +60,9 @@ type Service struct {
 	dryRun   bool
 	now      func() time.Time
 	Log      *Lines
+	// LookAhead, when set, plays the last White Star watch's recording on with no new orders and gives its report's
+	// lines (pilot.LookAhead). It runs once a watch ends, beside the loop, which it never holds up.
+	LookAhead func(ctx context.Context) ([]string, error)
 
 	scanRetries int // tries again for the scan asked for, its stretches having ended before it started (runScan)
 
@@ -569,6 +572,9 @@ func (s *Service) whiteWatch(ctx context.Context, until time.Time) {
 		s.failed("White Star watch", err)
 		return
 	}
+	if s.LookAhead != nil {
+		go s.lookAhead(ctx)
+	}
 	if ended.Reason != nil && !ended.Reload {
 		back := s.now().Add(time.Minute)
 		if ended.TakenByPhone() {
@@ -576,6 +582,21 @@ func (s *Service) whiteWatch(ctx context.Context, until time.Time) {
 		}
 		s.loginAt(back)
 		s.line(fmt.Sprintf("the White Star watch lost its connection (%s); back at %sZ", ended.Why, hourMinute(back)))
+	}
+}
+
+// lookAhead logs the look ahead at the White Star just watched.
+func (s *Service) lookAhead(ctx context.Context) {
+	lines, err := s.LookAhead(ctx)
+	if ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		s.line("White Star look-ahead: none (" + err.Error() + ")")
+		return
+	}
+	for _, line := range lines {
+		s.line("White Star look-ahead: " + line)
 	}
 }
 

@@ -64,6 +64,8 @@ std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t s
                                      bool write = false, const Ahead &ahead = {});
 
 // The star of the session's first snapshot, or 0.
+// The star of a session's last snapshot, such as the White Star a watch opened after the home star; 0 for none.
+int64_t LastStar(const std::string &sessionFolder);
 int64_t FirstStar(const std::string &sessionFolder);
 
 // A ship as the rebuild saw it on the last tick it was in the star.

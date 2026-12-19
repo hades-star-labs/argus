@@ -4,8 +4,9 @@
 //   argus-pilot fastforward --library <so> --index <names.tsv> --in <session folder> [--star <id>]
 //       each visit's time away fast-forwarded, rebuilt and checked against the client's
 //       checksums, its fastforward-, rebuild- and replay- files written into the session folder
-//   argus-pilot fastforward --library <so> --index <names.tsv> --in <session folder> --star <id> --ahead <minutes>
-//       the star's last visit rebuilt, then played on with no new orders: its losses by side, recorded and ahead
+//   argus-pilot fastforward --library <so> --index <names.tsv> --in <session folder> [--star <id>] --ahead <minutes>
+//       the star's last visit rebuilt (by default the session's last star), then played on with no new orders: its
+//       losses by side, recorded and ahead
 //   argus-pilot selftest --library <so> --index <names.tsv> --tables <folder holding csv/> --scratch <folder>
 //       what logging in needs, without connecting: the game's MD5 (the tables' checksum against the folder's name), AES
 //       and RSA (crypto.hpp), delegates and the pilot's own classes (callbacks_aot.cpp), the client's own constructor,
@@ -94,7 +95,10 @@ int FastForwardSession(const std::string &sessionFolder, std::optional<int64_t> 
     std::string tables = (fs::path(trimmed).parent_path() / named).string();
     game::Handle app(NewApp(tables));
     Stage("first star");
-    int64_t star = starId ? *starId : pilot::rebuild::FirstStar(sessionFolder);
+    // A look ahead is at the last star the session opened (a White Star watch's), a fast-forward at its first.
+    int64_t star = starId         ? *starId
+                   : aheadMinutes ? pilot::rebuild::LastStar(sessionFolder)
+                                  : pilot::rebuild::FirstStar(sessionFolder);
     if (star == 0) {
         std::cout << "no star in " << sessionFolder << std::endl;
         return 2;
