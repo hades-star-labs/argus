@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A control link between the service and the pilot, described with sample messages in `protocol/`.
 - The control API's OpenAPI description, with a generated Go server and client (`make api-gen`).
 - The pilot writes a live view of the Quantum Star while it is in the star, served at `/api/qs`.
-- The viewer's switch between the home star and the Quantum Star, with the flare-up's times and the watch's figures.
+- The viewer's switch between the home star and the Quantum Star, which also puts the chosen star in the game: the Quantum Star is watched live while the viewer shows it (not during a scan), and the home star ends the watch.
+- The viewer's Quantum Star panel, with the flare-up's times and the watch's figures.
 - `argus service scan -candidates <n>`: how many of a dry run's best finishes to write, 12 unless given.
 - `make wiki-extract`: the wiki's tables, art, fonts and models exported from a build's Unity data.
 - `make candidates`: pictures of a scan dry run's candidate finishes, taken in a headless browser container.

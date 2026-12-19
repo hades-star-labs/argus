@@ -464,10 +464,20 @@ func is(answer any, status int) bool {
 		code = a.StatusCode
 	case *oas.ForceConflict:
 		code = a.StatusCode
+	case *oas.ShowStarBadRequest:
+		code = a.StatusCode
+	case *oas.ShowStarConflict:
+		code = a.StatusCode
 	default:
 		return false
 	}
 	return status == 0 || code == status
+}
+
+// notedFirst says whether the answer is a note beginning with the words given.
+func notedFirst(answer any, words string) bool {
+	n, ok := answer.(*oas.Note)
+	return ok && strings.HasPrefix(n.Note, words)
 }
 
 func noted(answer any, note string) bool {
@@ -506,5 +516,76 @@ func TestAnUnknownRequestIsRefused(t *testing.T) {
 	}
 	if code, text := send("POST", "/api/scan", `{"hex": "twenty"}`); code != 400 || text == "" {
 		t.Errorf("a body that does not decode: %d %q", code, text)
+	}
+}
+
+// The viewer's switch: the Quantum Star is watched for ViewerWatch and kept by asking again, never cut short; home ends
+// the watch and visits at once. A scan keeps the game home, a flare-up's watch keeps it in the Quantum Star, a pause
+// keeps it out.
+func TestTheViewersSwitchPutsItsStarInTheGame(t *testing.T) {
+	ctx := context.Background()
+	quantum := &oas.StarChoice{Star: oas.StarChoiceStarQuantum}
+	home := &oas.StarChoice{Star: oas.StarChoiceStarHome}
+
+	s, _, dir := service(t, quiet(state.Defaults()))
+	s.start()
+	if res, _ := s.ShowStar(ctx, home); !noted(res, "the game is with the home star") {
+		t.Errorf("home with no watch: %#v", res)
+	}
+	if res, _ := s.ShowStar(ctx, quantum); !noted(res, "opening the Quantum Star; a visit under way finishes first") {
+		t.Errorf("the Quantum Star: %#v", res)
+	}
+	first := saved(dir).QuantumUntil
+	if first == nil || first.Before(time.Now().Add(ViewerWatch-time.Minute)) || first.After(time.Now().Add(ViewerWatch)) {
+		t.Fatalf("watched until %v", first)
+	}
+	if res, _ := s.ShowStar(ctx, quantum); !notedFirst(res, "in the Quantum Star until") {
+		t.Errorf("asked again: %#v", res)
+	}
+	if again := saved(dir).QuantumUntil; again == nil || again.Before(*first) {
+		t.Errorf("asked again, watched until %v", again)
+	}
+	if res, _ := s.ShowStar(ctx, home); !noted(res, "leaving the Quantum Star and visiting home") || saved(dir).QuantumUntil != nil {
+		t.Errorf("home: %#v", res)
+	}
+	if next := saved(dir).NextVisit; next == nil || next.After(time.Now()) {
+		t.Errorf("no visit now: %v", next)
+	}
+
+	// A longer watch is kept as it is.
+	long := time.Now().Add(5 * time.Hour)
+	s.change(func(r *state.Requests) { r.QuantumUntil = &long }, false)
+	if res, _ := s.ShowStar(ctx, quantum); !notedFirst(res, "in the Quantum Star until") {
+		t.Errorf("under a longer watch: %#v", res)
+	}
+	if kept := saved(dir).QuantumUntil; kept == nil || !near(*kept, long) {
+		t.Errorf("the longer watch became %v", kept)
+	}
+
+	// A flare-up's watch stays.
+	start, end := time.Now().Add(-time.Hour), time.Now().Add(23*time.Hour)
+	s.change(func(r *state.Requests) { r.FlareStart, r.FlareEnd = &start, &end }, false)
+	if res, _ := s.ShowStar(ctx, home); !is(res, 409) || saved(dir).QuantumUntil == nil {
+		t.Errorf("home in a flare-up: %#v", res)
+	}
+
+	// A scan keeps the game home.
+	scanning := quiet(state.Defaults())
+	scanning.Scan = &state.Scan{Hex: 28}
+	s, _, dir = service(t, scanning)
+	s.start()
+	if res, _ := s.ShowStar(ctx, quantum); !is(res, 409) || saved(dir).QuantumUntil != nil ||
+		!strings.Contains(res.(*oas.ShowStarConflict).Response.Error, "the scan of hex 28 keeps the game in the home star") {
+		t.Errorf("the Quantum Star during a scan: %#v", res)
+	}
+
+	// A pause keeps it out.
+	paused := quiet(state.Defaults())
+	until := time.Now().Add(time.Hour)
+	paused.PausedUntil = &until
+	s, _, _ = service(t, paused)
+	s.start()
+	if res, _ := s.ShowStar(ctx, quantum); !is(res, 409) {
+		t.Errorf("the Quantum Star while paused: %#v", res)
 	}
 }

@@ -5,6 +5,8 @@ package oas
 import (
 	"fmt"
 	"time"
+
+	"github.com/go-faster/errors"
 )
 
 func (s *ErrorStatusCode) Error() string {
@@ -364,7 +366,8 @@ func (s *Note) SetNote(val string) {
 	s.Note = val
 }
 
-func (*Note) forceRes() {}
+func (*Note) forceRes()    {}
+func (*Note) showStarRes() {}
 
 // NewOptBool returns new OptBool with value set to v.
 func NewOptBool(v bool) OptBool {
@@ -1057,6 +1060,70 @@ func (s *ScanStatus) SetNextRollAt(val OptDateTime) {
 // SetRollsLeft sets the value of RollsLeft.
 func (s *ScanStatus) SetRollsLeft(val int) {
 	s.RollsLeft = val
+}
+
+type ShowStarBadRequest ErrorStatusCode
+
+func (*ShowStarBadRequest) showStarRes() {}
+
+type ShowStarConflict ErrorStatusCode
+
+func (*ShowStarConflict) showStarRes() {}
+
+// Ref: #/components/schemas/StarChoice
+type StarChoice struct {
+	Star StarChoiceStar `json:"star"`
+}
+
+// GetStar returns the value of Star.
+func (s *StarChoice) GetStar() StarChoiceStar {
+	return s.Star
+}
+
+// SetStar sets the value of Star.
+func (s *StarChoice) SetStar(val StarChoiceStar) {
+	s.Star = val
+}
+
+type StarChoiceStar string
+
+const (
+	StarChoiceStarHome    StarChoiceStar = "home"
+	StarChoiceStarQuantum StarChoiceStar = "quantum"
+)
+
+// AllValues returns all StarChoiceStar values.
+func (StarChoiceStar) AllValues() []StarChoiceStar {
+	return []StarChoiceStar{
+		StarChoiceStarHome,
+		StarChoiceStarQuantum,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s StarChoiceStar) MarshalText() ([]byte, error) {
+	switch s {
+	case StarChoiceStarHome:
+		return []byte(s), nil
+	case StarChoiceStarQuantum:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *StarChoiceStar) UnmarshalText(data []byte) error {
+	switch StarChoiceStar(data) {
+	case StarChoiceStarHome:
+		*s = StarChoiceStarHome
+		return nil
+	case StarChoiceStarQuantum:
+		*s = StarChoiceStarQuantum
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Ref: #/components/schemas/Status

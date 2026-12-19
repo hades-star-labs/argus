@@ -138,6 +138,19 @@ func TestTheButtonsAreThePilotsToAnswer(t *testing.T) {
 	}
 }
 
+// The star switch goes to the service as the buttons do.
+func TestTheStarSwitchIsTheServicesToAnswer(t *testing.T) {
+	server, _, forced := serve(t)
+	response, err := http.Post(server.URL+"/api/star", "application/json", strings.NewReader(`{"star":"quantum"}`)) //nolint:noctx // test
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = response.Body.Close()
+	if len(*forced) != 1 || (*forced)[0] != `{"star":"quantum"}` {
+		t.Errorf("the service was asked %q", *forced)
+	}
+}
+
 // A POST with no length is refused (411) and does nothing.
 func TestAPostWithNoLengthIsRefused(t *testing.T) {
 	server, _, forced := serve(t)

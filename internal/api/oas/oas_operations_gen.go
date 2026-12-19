@@ -15,6 +15,7 @@ const (
 	PauseOperation            OperationName = "Pause"
 	ResumeOperation           OperationName = "Resume"
 	SetDutiesOperation        OperationName = "SetDuties"
+	ShowStarOperation         OperationName = "ShowStar"
 	UpdateReadyOperation      OperationName = "UpdateReady"
 	WatchQuantumStarOperation OperationName = "WatchQuantumStar"
 )

@@ -148,6 +148,27 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /api/star:
+    post:
+      operationId: showStar
+      summary: >
+        The star the viewer shows, put in the game: the Quantum Star is watched for ViewerWatch minutes from now (asked
+        again to keep it), home ends a watch and visits home now. Refused while paused, the Quantum Star during a scan,
+        and home during a flare-up's watch.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StarChoice" }
+      responses:
+        "200":
+          description: What the service does.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /api/log:
     get:
       operationId: getLog
@@ -269,6 +290,13 @@ components:
         action:
           type: string
           description: mining, shipments or artifacts; anything else is refused with 400.
+    StarChoice:
+      type: object
+      required: [star]
+      properties:
+        star:
+          type: string
+          enum: [home, quantum]
     Note:
       type: object
       required: [note]

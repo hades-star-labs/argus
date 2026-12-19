@@ -82,6 +82,14 @@ type Invoker interface {
 	//
 	// POST /api/duties
 	SetDuties(ctx context.Context, request OptDutiesChange) (*Status, error)
+	// ShowStar invokes showStar operation.
+	//
+	// The star the viewer shows, put in the game: the Quantum Star is watched for ViewerWatch minutes from
+	// now (asked again to keep it), home ends a watch and visits home now. Refused while paused, the
+	// Quantum Star during a scan, and home during a flare-up's watch.
+	//
+	// POST /api/star
+	ShowStar(ctx context.Context, request *StarChoice) (ShowStarRes, error)
 	// UpdateReady invokes updateReady operation.
 	//
 	// Whether a restart now would miss nothing. When ready, the service starts no login for 10 minutes;
@@ -882,6 +890,91 @@ func (c *Client) sendSetDuties(ctx context.Context, request OptDutiesChange) (re
 
 	stage = "DecodeResponse"
 	result, err := decodeSetDutiesResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ShowStar invokes showStar operation.
+//
+// The star the viewer shows, put in the game: the Quantum Star is watched for ViewerWatch minutes from
+// now (asked again to keep it), home ends a watch and visits home now. Refused while paused, the
+// Quantum Star during a scan, and home during a flare-up's watch.
+//
+// POST /api/star
+func (c *Client) ShowStar(ctx context.Context, request *StarChoice) (ShowStarRes, error) {
+	res, err := c.sendShowStar(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendShowStar(ctx context.Context, request *StarChoice) (res ShowStarRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("showStar"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/api/star"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ShowStarOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/star"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeShowStarRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeShowStarResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

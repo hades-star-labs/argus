@@ -2,8 +2,10 @@
 
 // The star viewer: the replay viewer (viewer.js, loaded first, whose globals this uses) showing the watching
 // account's home star as the pilot sees it, with no controls on screen. A switch at the top shows the corporation's
-// Quantum Star instead (#qs in the address): its replay while a Quantum Star watch is in the star, the watch's figures
-// and the flare-up's times, and the pilot's log lines. Every second it asks the service for the
+// Quantum Star instead (#qs in the address) and asks the service to put the game there too (POST api/star): a watch
+// that stays while the page shows the star, asked again every STAR_ASK_MS. The Quantum Star is drawn from its replay
+// while the watch is in it, with the watch's figures, the flare-up's times and the pilot's log lines. The home star
+// ends the watch and has the service visit home. Every second it asks the service for the
 // pilot's home document: the last minute of the star's replay, the player's resources and
 // level, and the star's buildings, scans and hexes. While the pilot is in the star the replay plays LIVE_LAG_SECONDS
 // behind its newest frame; once it has left, the last state stays on screen with its timers counted on from when it
@@ -15,6 +17,8 @@
 // The HUD's buttons and notification badges are left out.
 
 const HOME_POLL_MS = 1000;
+// The Quantum Star is asked for again this often while shown, well inside the service's 30-minute hold.
+const STAR_ASK_MS = 10 * 60 * 1000;
 const HOME_PANELS_MS = 250;
 // Live playback runs this far behind the newest frame, so it does not reach the end between documents.
 const LIVE_LAG_SECONDS = 2;
@@ -44,7 +48,7 @@ const FILL_ORIGIN_DEGREES = [180, 90, 0, 270];
 const home = { doc: null, file: null, mtime: null, run: null, fitted: false, hud: null, timeline: null, stateIndex: -1 };
 // The Quantum Star's documents: its replay while a watch is in the star (api/qs), the watch's minute document with the
 // gates and counters (api/qs-state, watch), and the service's heartbeat with the flare-up's times (api/service).
-const quantum = { doc: null, file: null, mtime: null, run: null, fitted: false, none: false, watch: null, watchFile: null, watchMtime: null, service: null, serviceFile: null, serviceMtime: null };
+const quantum = { doc: null, file: null, mtime: null, run: null, fitted: false, none: false, watch: null, watchFile: null, watchMtime: null, service: null, serviceFile: null, serviceMtime: null, answer: null, askedAt: 0 };
 // The star on screen: "home" or "qs".
 let shownStar = location.hash === "#qs" ? "qs" : "home";
 // A recorded document's speeds (the replay viewer's, and faster for a long simulation).
@@ -1388,6 +1392,10 @@ function updateFeed() {
     rows.push(miner.text);
   }
   rows.push(`Random counter ${doc.home.counter}`);
+  // The service's answer to the switch, for a couple of minutes after it.
+  if (quantum.answer?.star === "home" && Date.now() - quantum.answer.at < 2 * 60 * 1000) {
+    rows.unshift(`The service: ${quantum.answer.text}`);
+  }
   timers.innerHTML = rows.map((row) => `<li>${escapeHtml(row)}</li>`).join("");
   lines.innerHTML = (doc.status || []).slice(-FEED_LINES).map((line) => `<li>${escapeHtml(line)}</li>`).join("");
 }
@@ -1426,6 +1434,9 @@ function updateQuantumFeed() {
         : `<span class="stale">&#9675; Not in the Quantum Star now</span> · last seen ${wallTime(doc.updated)} (${ago} ago) · ${escapeHtml(doc.source)}`;
   }
   const rows = [];
+  if (quantum.answer?.star === "qs") {
+    rows.push(`The service: ${quantum.answer.text}`);
+  }
   const service = quantum.service;
   const now = Date.now() / 1000;
   if (service?.flareStart && service?.flareEnd) {
@@ -1508,6 +1519,7 @@ function showStar(star) {
     loading.hidden = false;
     loading.textContent = star === "qs" ? "Reading the Quantum Star" : "Waiting for the pilot";
   }
+  askForStar(star);
   if (star === "qs") {
     quantumPoll().then(() => {
       if (shownStar === "qs" && !quantum.doc && quantum.none) {
@@ -1516,6 +1528,28 @@ function showStar(star) {
     });
   }
   updatePanels();
+}
+
+// Asks the service to put the star in the game; its answer, or why it did not, shows in the Quantum Star's panel.
+async function askForStar(star) {
+  quantum.askedAt = Date.now();
+  let text;
+  try {
+    const response = await fetch("api/star", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ star: star === "qs" ? "quantum" : "home" }) });
+    const body = await response.json().catch(() => ({}));
+    text = body.note || body.error || `it answered ${response.status}`;
+  } catch (error) {
+    text = `no answer: ${error.message}`;
+  }
+  quantum.answer = { star, text, at: Date.now() };
+  updatePanels();
+}
+
+// While the Quantum Star is shown and the page is in view, the watch is asked for again before it runs out.
+function keepStar() {
+  if (shownStar === "qs" && document.visibilityState === "visible" && Date.now() - quantum.askedAt >= STAR_ASK_MS) {
+    askForStar("qs");
+  }
 }
 
 // ---------- buttons ----------
@@ -1616,7 +1650,9 @@ async function homeStart() {
     if (shownStar === "qs") {
       quantumPoll();
     }
+    keepStar();
   }, HOME_POLL_MS);
+  document.addEventListener("visibilitychange", keepStar);
   setInterval(updatePanels, HOME_PANELS_MS);
   requestAnimationFrame(tick);
 }

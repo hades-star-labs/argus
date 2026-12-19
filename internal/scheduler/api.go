@@ -378,6 +378,55 @@ func (s *Service) Force(_ context.Context, req *oas.ForceAction) (oas.ForceRes, 
 	return &oas.Note{Note: answer}, nil
 }
 
+// ViewerWatch is how long the viewer's Quantum Star keeps the game in the star after its last ask; the page asks again
+// well before then while it shows the star, so the watch ends soon after the page is closed.
+const ViewerWatch = 30 * time.Minute
+
+// ShowStar answers POST /api/star: the viewer's switch, putting the star it shows in the game. The Quantum Star is
+// watched until ViewerWatch from now, never less than already asked for; home ends the watch and visits home now. A scan
+// keeps the game in the home star until it is over (the scan job reads the client's current star as the home star),
+// and a flare-up's watch keeps it in the Quantum Star.
+func (s *Service) ShowStar(_ context.Context, req *oas.StarChoice) (oas.ShowStarRes, error) {
+	s.mu.Lock()
+	r, now := s.requests, s.now()
+	s.mu.Unlock()
+	if r.PausedUntil != nil && r.PausedUntil.After(now) {
+		return (*oas.ShowStarConflict)(refused(409, "paused until "+hourMinute(*r.PausedUntil)+"Z; resume first")), nil
+	}
+	switch req.Star {
+	case oas.StarChoiceStarQuantum:
+		if r.Scan != nil {
+			return (*oas.ShowStarConflict)(refused(409, fmt.Sprintf("the scan of hex %d keeps the game in the home "+
+				"star until it is over; the Quantum Star opens after it", r.Scan.Hex))), nil
+		}
+		until := now.Add(ViewerWatch)
+		if r.QuantumUntil != nil && r.QuantumUntil.After(until) {
+			return &oas.Note{Note: "in the Quantum Star until " + dayHourMinute(*r.QuantumUntil) + "Z"}, nil
+		}
+		first := r.QuantumUntil == nil || !r.QuantumUntil.After(now)
+		s.change(func(r *state.Requests) { r.QuantumUntil = &until }, false)
+		if !first {
+			return &oas.Note{Note: "in the Quantum Star until " + hourMinute(until) + "Z"}, nil
+		}
+		s.loginAt(now)
+		s.line("service: the viewer shows the Quantum Star; watching it until " + hourMinute(until) + "Z")
+		return &oas.Note{Note: "opening the Quantum Star; a visit under way finishes first"}, nil
+	case oas.StarChoiceStarHome:
+		if FlareWatchDue(r.FlareStart, r.FlareEnd, now) && r.Scan == nil {
+			return (*oas.ShowStarConflict)(refused(409, "a flare-up is under way: the game stays in the Quantum "+
+				"Star until "+dayHourMinute(*r.FlareEnd)+"Z")), nil
+		}
+		if r.QuantumUntil == nil {
+			return &oas.Note{Note: "the game is with the home star"}, nil
+		}
+		s.change(func(r *state.Requests) { r.QuantumUntil = nil }, true)
+		s.loginAt(now)
+		s.line("service: the viewer shows the home star; the Quantum Star watch was ended")
+		return &oas.Note{Note: "leaving the Quantum Star and visiting home"}, nil
+	}
+	return (*oas.ShowStarBadRequest)(refused(400, "the star is home or quantum")), nil
+}
+
 // GetLog answers GET /api/log: the lines from a number on; without one, the last 50.
 func (s *Service) GetLog(_ context.Context, params oas.GetLogParams) (*oas.LogLines, error) {
 	last, lines := s.Log.Since(params.Since.Or(s.Log.Count() - 50))

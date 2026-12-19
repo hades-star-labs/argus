@@ -17,6 +17,10 @@ type PauseRes interface {
 	pauseRes()
 }
 
+type ShowStarRes interface {
+	showStarRes()
+}
+
 type WatchQuantumStarRes interface {
 	watchQuantumStarRes()
 }

@@ -62,6 +62,14 @@ type Handler interface {
 	//
 	// POST /api/duties
 	SetDuties(ctx context.Context, req OptDutiesChange) (*Status, error)
+	// ShowStar implements showStar operation.
+	//
+	// The star the viewer shows, put in the game: the Quantum Star is watched for ViewerWatch minutes from
+	// now (asked again to keep it), home ends a watch and visits home now. Refused while paused, the
+	// Quantum Star during a scan, and home during a flare-up's watch.
+	//
+	// POST /api/star
+	ShowStar(ctx context.Context, req *StarChoice) (ShowStarRes, error)
 	// UpdateReady implements updateReady operation.
 	//
 	// Whether a restart now would miss nothing. When ready, the service starts no login for 10 minutes;
