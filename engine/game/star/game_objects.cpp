@@ -259,6 +259,13 @@ Object *NewIntList(const std::vector<int> &values) { return game::NewIntList(val
 
 game::List<Object *> *NewGameObjectList() { return game::NewList(LogicGameObject); }
 
+Object *HydroRocket(Object *ship) {
+    for (Object *module : SlotModules(ship)) {
+        if (module && NameOfData(ModuleData(module)) == std::optional<std::string>("HydroRocket")) return module;
+    }
+    return nullptr;
+}
+
 bool ForWhiteStarOnly(Object *system, Object *ship) {
     static const game::FieldName WhiteStarOnly{LogicCapitalShip, "IsWSOnlyShip"};
     if (WhiteStarOnly.Read<bool>(ship)) return true;

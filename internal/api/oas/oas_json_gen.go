@@ -1609,6 +1609,8 @@ func (s *OrderKind) Decode(d *jx.Decoder) error {
 		*s = OrderKindJump
 	case OrderKindDrone:
 		*s = OrderKindDrone
+	case OrderKindRocket:
+		*s = OrderKindRocket
 	default:
 		*s = OrderKind(v)
 	}

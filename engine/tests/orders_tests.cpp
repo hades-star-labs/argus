@@ -93,7 +93,7 @@ TEST_CASE("An order for a ship that is not the account's, or in another star, is
     auto unknown = orders::Build(login.system, login.player, {{"kind", "move"}, {"ship", 999999}, {"to", 1}});
     CHECK(unknown.Error == "no ship of the account's by that id in this star");
     auto other = orders::Build(login.system, login.player, {{"kind", "dance"}, {"ship", objects::ObjectId(ship)}});
-    CHECK(other.Error == "the order is move, gate, load, jump or drone");
+    CHECK(other.Error == "the order is move, gate, load, jump, drone or rocket");
 }
 
 TEST_CASE("In the Quantum Star, the account's transport loads and unloads at its gate and moves") {
@@ -361,4 +361,59 @@ TEST_CASE("The shipment drone is launched from its carrier toward the clicked ho
     tap::AllowClicked(launch.Command.Get());
     CHECK(tap::MaySend(message.Get(), false));
     CHECK_FALSE(tap::MaySend(message.Get(), false));
+}
+
+TEST_CASE("A Miner's rocket is fired at the clicked ship through the game's own module command, only when clicked") {
+    if (!test::Available(QuantumWatch)) return;
+    auto login = test::LoadStar(QuantumWatch, 1);
+    int64_t me = names::PlayerId(login.player);
+    // None of the account's ships carries a rocket in this recording: one of another player's rocket Miners is made the
+    // account's, in this loaded copy only.
+    static const game::FieldName OwnerPlayerId{objects::LogicGameObject, "OwnerPlayerId"};
+    Object *miner = objects::Ship(login.system, 53188);
+    REQUIRE(miner);
+    REQUIRE(objects::HydroRocket(miner));
+    OwnerPlayerId.Write<int64_t>(miner, me);
+    static const game::FieldName CarriedHydrogen{objects::LogicMiningComponent, "CarriedHydrogenFP3"};
+    Object *mining = test::Component(miner, objects::LogicMiningComponent);
+    REQUIRE(mining);
+    const int aboard = CarriedHydrogen.Read<int>(mining);
+    Object *enemy = nullptr;
+    for (Object *ship : objects::SortedValues(SortedShips.Read<Object *>(login.system))) {
+        if (objects::Owner(ship) != me && objects::Owner(ship) != 0 && !objects::IsDrone(ship)) {
+            enemy = ship;
+            break;
+        }
+    }
+    REQUIRE(enemy);
+
+    Json controls = orders::Controls(login.system, login.player);
+    bool offered = false;
+    for (const Json &ship : controls["ships"]) {
+        if (ship["id"] == 53188) offered = ship.contains("rocket");
+    }
+    CHECK(offered);
+
+    auto rocket =
+        orders::Build(login.system, login.player,
+                      {{"kind", "rocket"}, {"star", "quantum"}, {"ship", 53188}, {"to", objects::ObjectId(enemy)}});
+    INFO(rocket.Error);
+    MESSAGE("rocket: " << (rocket.Command.Get() ? rocket.Note : rocket.Error));
+    if (rocket.Command.Get()) {
+        CHECK(game::ShortClassOf(rocket.Command.Get()) == "LogicCommandActivateModule");
+        CHECK(rocket.Note.find("firing the rocket of Miner 53188 at ") == 0);
+        tap::SetHomeStarCommandTypes({});
+        game::Handle message(AddCommand(rocket.Command.Get()));
+        CHECK_FALSE(tap::MaySend(message.Get(), false));
+        tap::AllowClicked(rocket.Command.Get());
+        CHECK(tap::MaySend(message.Get(), false));
+        CHECK_FALSE(tap::MaySend(message.Get(), false));
+    }
+
+    Object *plain = OwnShip(login, "Transport");
+    REQUIRE(plain);
+    auto none =
+        orders::Build(login.system, login.player,
+                      {{"kind", "rocket"}, {"ship", objects::ObjectId(plain)}, {"to", objects::ObjectId(enemy)}});
+    CHECK(none.Error.find("has no Miner rocket") != std::string::npos);
 }

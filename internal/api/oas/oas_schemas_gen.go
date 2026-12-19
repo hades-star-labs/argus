@@ -836,7 +836,8 @@ type Order struct {
 	// Move: the ship to `to`; gate: at gate `gate`, the artifact `load` (a shipment id in the gate) aboard
 	// and or `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard; jump:
 	// the ship, at a gate, to the Quantum Star from the home star or home from the Quantum Star; drone:
-	// the shipment drone launched from the ship that carries it toward `to`.
+	// the shipment drone launched from the ship that carries it toward `to`; rocket: the Miner's rocket
+	// fired at the ship or object `to`.
 	Kind OrderKind `json:"kind"`
 	// The star the page showed; refused when the game is in the other.
 	Star   OptOrderStar `json:"star"`
@@ -950,15 +951,17 @@ func (*OrderConflict) orderRes() {}
 // Move: the ship to `to`; gate: at gate `gate`, the artifact `load` (a shipment id in the gate) aboard
 // and or `unload` (one aboard) into the gate; load: shipment `job` at object `holder` aboard; jump:
 // the ship, at a gate, to the Quantum Star from the home star or home from the Quantum Star; drone:
-// the shipment drone launched from the ship that carries it toward `to`.
+// the shipment drone launched from the ship that carries it toward `to`; rocket: the Miner's rocket
+// fired at the ship or object `to`.
 type OrderKind string
 
 const (
-	OrderKindMove  OrderKind = "move"
-	OrderKindGate  OrderKind = "gate"
-	OrderKindLoad  OrderKind = "load"
-	OrderKindJump  OrderKind = "jump"
-	OrderKindDrone OrderKind = "drone"
+	OrderKindMove   OrderKind = "move"
+	OrderKindGate   OrderKind = "gate"
+	OrderKindLoad   OrderKind = "load"
+	OrderKindJump   OrderKind = "jump"
+	OrderKindDrone  OrderKind = "drone"
+	OrderKindRocket OrderKind = "rocket"
 )
 
 // AllValues returns all OrderKind values.
@@ -969,6 +972,7 @@ func (OrderKind) AllValues() []OrderKind {
 		OrderKindLoad,
 		OrderKindJump,
 		OrderKindDrone,
+		OrderKindRocket,
 	}
 }
 
@@ -984,6 +988,8 @@ func (s OrderKind) MarshalText() ([]byte, error) {
 	case OrderKindJump:
 		return []byte(s), nil
 	case OrderKindDrone:
+		return []byte(s), nil
+	case OrderKindRocket:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -1007,6 +1013,9 @@ func (s *OrderKind) UnmarshalText(data []byte) error {
 		return nil
 	case OrderKindDrone:
 		*s = OrderKindDrone
+		return nil
+	case OrderKindRocket:
+		*s = OrderKindRocket
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)

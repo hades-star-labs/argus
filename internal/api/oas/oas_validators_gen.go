@@ -83,6 +83,8 @@ func (s OrderKind) Validate() error {
 		return nil
 	case "drone":
 		return nil
+	case "rocket":
+		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
 	}

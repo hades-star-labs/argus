@@ -1597,6 +1597,9 @@ function controlActions(controls, id) {
   const order = (fields, label) => ["order", label, { star, ship: id, ...fields }];
   const picking = (kind) => home.moving === id && home.pickKind === kind;
   const actions = [["move", picking("move") ? "Moving: click where to (Cancel)" : "Move"]];
+  if (ship.rocket) {
+    actions.push(["rocket", picking("rocket") ? "Rocket: click the ship or place to fire at (Cancel)" : "Fire rocket"]);
+  }
   if (ship.drone) {
     const cost = ship.drone.hydrogen > 0 ? ` (${gamePrice(ship.drone.hydrogen)} hydrogen)` : "";
     actions.push(["drone", picking("drone") ? "Shipment drone: click where to send it (Cancel)" : `Launch shipment drone${cost}`]);
@@ -1674,12 +1677,13 @@ function createActionsPanel() {
     if (!action) {
       return;
     }
-    if (action === "move" || action === "drone") {
+    if (action === "move" || action === "drone" || action === "rocket") {
       const cancel = home.moving === selectedId && home.pickKind === action;
       home.moving = cancel ? null : selectedId;
       home.pickKind = action;
       panel.querySelector(".answer").textContent = home.moving == null ? ""
         : action === "drone" ? "click the planet or station whose shipments the drone should take"
+        : action === "rocket" ? "click the ship or place to fire the rocket at"
         : "click the planet, gate or field to go to";
       panel.dataset.key = "";
       updateActions();
@@ -1699,6 +1703,19 @@ function createActionsPanel() {
 function orderClick(point) {
   if (home.moving == null || !replay) {
     return false;
+  }
+  // A rocket is fired at a ship when the click is on one.
+  if (home.pickKind === "rocket") {
+    const hit = shipAt(point);
+    if (hit && hit.ship.id !== home.moving) {
+      const ship = home.moving;
+      home.moving = null;
+      home.actions.dataset.key = "";
+      const controls = shownControls();
+      const star = controls?.star === "quantum" ? "quantum" : controls?.star === "home" ? "home" : undefined;
+      askService("api/order", { kind: "rocket", star, ship, to: hit.ship.id });
+      return true;
+    }
   }
   const ratio = window.devicePixelRatio || 1;
   const reach = Math.max(24 * ratio, 300 * view.scale);
@@ -1721,7 +1738,8 @@ function orderClick(point) {
   home.actions.dataset.key = "";
   const controls = shownControls();
   const star = controls?.star === "quantum" ? "quantum" : controls?.star === "home" ? "home" : undefined;
-  askService("api/order", { kind: home.pickKind === "drone" ? "drone" : "move", star, ship, to: best.item.id });
+  const kind = home.pickKind === "drone" || home.pickKind === "rocket" ? home.pickKind : "move";
+  askService("api/order", { kind, star, ship, to: best.item.id });
   return true;
 }
 

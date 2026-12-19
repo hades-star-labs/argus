@@ -633,8 +633,12 @@ std::optional<std::string> RefusedClickedCommand(game::Object *command) {
     } else if (game::IsA(command, StargateCommand)) {
         shipId = StargateShip(command);
     } else if (game::IsA(command, ActivateModule)) {
-        if (!IsShipmentDroneLaunch(system, player, command)) return "of the modules, only the shipment drone's launch";
         shipId = ActivatedShip.Read<int>(command);
+        Object *rocketShip = Ship(system, shipId);
+        Object *rocket = rocketShip ? HydroRocket(rocketShip) : nullptr;
+        bool isRocket = rocket && FindModule(rocketShip, ActivatedModule.Read<int>(command)) == rocket;
+        if (!isRocket && !IsShipmentDroneLaunch(system, player, command))
+            return "of the modules, only the shipment drone's launch and the Miner rocket";
     } else {
         return game::ShortClassOf(command) + " is not a command the viewer may send";
     }

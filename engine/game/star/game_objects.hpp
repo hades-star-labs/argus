@@ -177,6 +177,8 @@ int ArtifactLevel(Object *item);  // Artifact.ModuleRSLevel_ZeroBased
 
 // LogicModule and LogicModuleData.
 Object *ModuleData(Object *module);  // m_data
+// The ship's Miner rocket (the HydroRocket module), or null.
+Object *HydroRocket(Object *ship);
 
 // Shipments (LogicTransportItem) and their holders.
 game::List<Object *> *TradeJobs(Object *holder);  // m_lstTradeJobs, which may be null

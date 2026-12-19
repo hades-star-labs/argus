@@ -48,6 +48,8 @@ const game::MethodName NewStargate{StargateCommand, ".ctor", 8};
 const game::ClassName HydrogenCostCommand{"Logic", "Logic", "LogicHydrogenFPCostCommand"};
 const game::FieldName HydrogenCostFP3{HydrogenCostCommand, "m_hydrogenCostFP3"};
 const game::ClassName GenericList{"mscorlib", "System.Collections.Generic", "List`1"};
+const game::ClassName ActivateModule{"Logic", "Logic", "LogicCommandActivateModule"};
+const game::MethodName NewActivateModule{ActivateModule, ".ctor", 3};
 
 // The position of the shipment among the items, -1 when it is not there or none was asked for.
 int Position(game::List<Object *> *items, int uid, Object *(*item)(Object *)) {
@@ -124,6 +126,8 @@ Json Controls(Object *system, Object *player) {
             } catch (const std::exception &) {
             }
         }
+        // A Miner rocket aboard: the game decides at the click whether it may fire (hydrogen aboard, the target).
+        if (star != "other" && HydroRocket(ship)) one["rocket"] = Json::object();
         // The shipment drone's carrier, while its drone is in: the launch's hydrogen.
         if (star == "home" && ship == shipment_drone::Carrier(system, me) && !shipment_drone::Live(system, me)) {
             one["drone"] = {{"hydrogen", shipment_drone::LaunchHydrogen(system, ship)}};
@@ -269,8 +273,24 @@ Built Build(Object *system, Object *player, const Json &order) {
             return built;
         }
         built.Note = "launching the shipment drone from " + Name(ship, true) + " to " + Name(to);
+    } else if (kind == "rocket") {
+        Object *module = HydroRocket(ship);
+        if (!module) {
+            built.Error = Name(ship, true) + " has no Miner rocket";
+            return built;
+        }
+        int id = Int(order, "to", -1);
+        Object *to = Ship(system, id);
+        if (!to) to = StaticObject(system, id);
+        if (!to) {
+            built.Error = "no ship or object by that id in this star";
+            return built;
+        }
+        built.Command = game::Handle(ActivateModule.Get().CreateNewInstance());
+        game::Run<void>(NewActivateModule, built.Command.Get(), ship, module, to);
+        built.Note = "firing the rocket of " + Name(ship, true) + " at " + Name(to, game::IsA(to, LogicCapitalShip));
     } else {
-        built.Error = "the order is move, gate, load, jump or drone";
+        built.Error = "the order is move, gate, load, jump, drone or rocket";
         return built;
     }
     // As the client does on sending (ClientApplication.SendClientCommand): stamped with the player, then checked
