@@ -307,6 +307,13 @@ function lostAt(number) {
   return id == null ? null : replay?.events.find((event) => event.kind === "lost" && event.ship === id)?.t ?? null;
 }
 
+// How the ship left, from a rebuilt recording's loss: "destroyed", "jumped out" or "expired"; "lost" when not said.
+function lostHow(number) {
+  const id = shipId(number);
+  const how = id == null ? null : replay?.events.find((event) => event.kind === "lost" && event.ship === id)?.how;
+  return how === "jumped" ? "jumped out" : how || "lost";
+}
+
 // ---------- orders ----------
 
 function addOrder(order) {
@@ -723,7 +730,7 @@ function renderShips() {
     const lost = lostAt(number);
     const pilot = pilotText(number, playback.t);
     items.push(`<li data-ship="${number}"><span class="name" style="color:${id != null && replay ? shipColour(id) : "inherit"}">BS${number}</span>` +
-      `<span class="pilot ${pilot.startsWith("You") ? "you" : ""}">${escapeHtml(pilot)}${lost != null ? ` · <span class="lost">lost at ${clock(lost)}</span>` : ""}</span>` +
+      `<span class="pilot ${pilot.startsWith("You") ? "you" : ""}">${escapeHtml(pilot)}${lost != null ? ` · <span class="lost">${lostHow(number)} at ${clock(lost)}</span>` : ""}</span>` +
       (arena() && !recordedFlare() ? "<span></span>" : `<button class="small" data-takeover="${number}">${explicit ? (recordedFlare() ? "Undo takeover" : "Hand back") : "Take over here"}</button>`) + "</li>");
   }
   byId("ship-list").innerHTML = items.join("");

@@ -35,9 +35,13 @@ public:
     // Forgets the frames before a time, keeping the last one, so a recorder left running holds a window of the latest
     // frames.
     void KeepFramesFrom(double seconds);
-    // For a rebuilt match (rebuild.cpp), as capture's recorder: a ship gone, with the player who damaged it last (0:
-    // none), and a command the server confirmed, with whether it ran.
-    void Lost(int shipId, int64_t lastDamager);
+    // For a rebuilt match (rebuild.cpp), as capture's recorder: a ship gone, how (destroyed, jumped or expired, as
+    // rebuild::HowLost tells), with the player who damaged it last (0: none), and a command the server confirmed, with
+    // whether it ran.
+    void Lost(int shipId, int64_t lastDamager, const std::string &how);
+    // The recording account's corporation, for a star it has no ships in: each player is then marked as on its side
+    // ("ours") or not ("theirs").
+    void SetOurAlliance(int64_t allianceId) { ourAlliance_ = allianceId; }
     void Command(Object *command, bool ran);
     // The replay's clock: seconds since recording started.
     double Now() const { return Seconds(); }
@@ -80,6 +84,7 @@ private:
     double Seconds() const;
     StaticObject Describe(Object *item, std::optional<double> appeared);
     int Owner(int64_t playerId, const std::string &kind);
+    std::optional<int64_t> AllianceOf(int64_t playerId) const;
     std::string Kind(Object *owned, const std::optional<std::string> &dataName) const;
     Object *MemberGate(Object *item) const;
     Json AreaShields() const;
@@ -102,6 +107,7 @@ private:
     int64_t localPlayerId_;
     std::optional<std::string> localName_;
     Json players_ = Json::array();
+    std::optional<int64_t> ourAlliance_;
     std::map<std::string, int> ownerIndex_;
     std::vector<std::pair<int, Json>> ships_;
     std::set<int> shipIds_;

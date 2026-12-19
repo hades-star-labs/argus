@@ -76,6 +76,7 @@ const game::FieldName PrefabModel{LogicSpaceBuildingData, "PrefabModel"};
 const game::ClassName LogicPlayerInfo{"Logic", "Logic", "LogicPlayerInfo"};
 const game::FieldName InfoPlayerId{LogicPlayerInfo, "PlayerID"};
 const game::FieldName InfoPlayerName{LogicPlayerInfo, "PlayerName"};
+const game::FieldName InfoAllianceId{LogicPlayerInfo, "AllianceID"};
 const game::ClassName LogicQuantumStarInstanceData{"Logic", "Logic", "LogicQuantumStarInstanceData"};
 const game::FieldName CachedGates{LogicQuantumStarInstanceData, "CachedGatesByObjectID"};
 const game::MethodName IsInFlareup{LogicQuantumStarInstanceData, "IsInFlareup", 0};
@@ -328,9 +329,9 @@ Recorder::Recorder(Object *system, int startSubtick, int64_t localPlayerId, std:
     for (const auto &item : statics_) staticIds_.insert(item.id);
 }
 
-void Recorder::Lost(int shipId, int64_t lastDamager) {
+void Recorder::Lost(int shipId, int64_t lastDamager, const std::string &how) {
     Json by = lastDamager == 0 ? Json() : Json(Owner(lastDamager, lastDamager == localPlayerId_ ? "me" : "player"));
-    events_.push_back({{"t", Seconds()}, {"kind", "lost"}, {"ship", shipId}, {"by", by}});
+    events_.push_back({{"t", Seconds()}, {"kind", "lost"}, {"ship", shipId}, {"how", how}, {"by", by}});
 }
 
 void Recorder::Command(Object *command, bool ran) {
@@ -434,6 +435,15 @@ Object *Recorder::MemberGate(Object *item) const {
     return DictionaryGet<int32_t, Object *>(gates, ObjectId(item)).value_or(nullptr);
 }
 
+// A player's corporation in this star (LogicPlayerInfo.AllianceID), 0 for none; nothing when the star does not know
+// them.
+std::optional<int64_t> Recorder::AllianceOf(int64_t playerId) const {
+    if (playerId == 0) return std::nullopt;
+    auto info = DictionaryGet<int64_t, Object *>(AllPlayers.Read<Object *>(system_), playerId);
+    if (!info || !*info) return std::nullopt;
+    return InfoAllianceId.Read<int64_t>(*info);
+}
+
 // Cerberus and the Blue Star bot both have owner 0, so the kind is part of the key.
 int Recorder::Owner(int64_t playerId, const std::string &kind) {
     std::string key = std::to_string(playerId) + ":" + kind;
@@ -452,7 +462,13 @@ int Recorder::Owner(int64_t playerId, const std::string &kind) {
     }
     int index = (int)players_.size();
     ownerIndex_[key] = index;
-    players_.push_back({{"name", name}, {"kind", kind}});
+    Json entry = {{"name", name}, {"kind", kind}};
+    if (kind == "me" || kind == "player") {
+        std::optional<int64_t> side = AllianceOf(playerId),
+                               ours = ourAlliance_ ? ourAlliance_ : AllianceOf(localPlayerId_);
+        if (side && *side != 0) entry["side"] = ours && *side == *ours ? "ours" : "theirs";
+    }
+    players_.push_back(entry);
     return index;
 }
 

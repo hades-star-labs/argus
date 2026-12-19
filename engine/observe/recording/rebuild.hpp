@@ -59,4 +59,18 @@ std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t s
 // The star of the session's first snapshot, or 0.
 int64_t FirstStar(const std::string &sessionFolder);
 
+// A ship as the rebuild saw it on the last tick it was in the star.
+struct LastSeen {
+    int Hull = 0;
+    bool Jumping = false;               // JumpStatus set, or PendingJump
+    bool DestroyedPendingJump = false;  // destroyed, and jumping home as the game sends some destroyed ships
+    bool Drone = false;
+    int DroneLifetimeTicks = 0;
+};
+
+// How a ship that is gone from the star left it: "destroyed" (its hull at 0 or the game's DestroyedPendingJump),
+// "jumped" (a jump under way), "expired" (a drone at the end of its lifetime), and otherwise "destroyed", as the last
+// hit and the removal fall in one tick, after the ship was last seen.
+std::string HowLost(const LastSeen &seen);
+
 }  // namespace hades::pilot::rebuild

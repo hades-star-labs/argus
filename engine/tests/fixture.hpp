@@ -62,6 +62,9 @@ Login LoadStar(const std::string &session, size_t star);
 // The recorder's live check of 14 December 2026: Argus's login, then the corporation's Quantum Star (its second star,
 // 5277473504165888) between flare-ups, on 6.625.
 inline const char *const QuantumStar6625 = "session-20261214-075433-1";
+// A watch-only visit to the corporation's White Star (5680958766776320) of 19 December 2026, 15 minutes: no ships of
+// the account's, two Battleships jumping out and a ChainRay drone expiring.
+inline const char *const WhiteStarWatch = "session-20261219-081532-ws-2";
 
 // The first recorded message of a type in a session folder, as the wire carried it inside the encryption.
 std::vector<uint8_t> Read(const std::string &folder, int type, size_t index = 0);

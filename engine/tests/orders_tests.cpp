@@ -377,7 +377,6 @@ TEST_CASE("A Miner's rocket is fired at the clicked ship through the game's own 
     static const game::FieldName CarriedHydrogen{objects::LogicMiningComponent, "CarriedHydrogenFP3"};
     Object *mining = test::Component(miner, objects::LogicMiningComponent);
     REQUIRE(mining);
-    const int aboard = CarriedHydrogen.Read<int>(mining);
     Object *enemy = nullptr;
     for (Object *ship : objects::SortedValues(SortedShips.Read<Object *>(login.system))) {
         if (objects::Owner(ship) != me && objects::Owner(ship) != 0 && !objects::IsDrone(ship)) {

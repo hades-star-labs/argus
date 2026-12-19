@@ -88,6 +88,10 @@ const game::ClassName LogicCapitalShip{"Logic", "Logic", "LogicCapitalShip"};
 const game::FieldName ShipUpgradeLevel{LogicCapitalShip, "ShipUpgradeLevel"};
 const game::FieldName LastDamager{LogicCapitalShip, "LastDamagerPlayerId"};
 const game::MethodName GetCurrentHP{LogicCapitalShip, "get_CurrentHP", 0};
+const game::FieldName JumpStatus{LogicCapitalShip, "JumpStatus"};
+const game::FieldName PendingJump{LogicCapitalShip, "PendingJump"};
+const game::FieldName DestroyedPendingJump{LogicCapitalShip, "DestroyedPendingJump"};
+const game::FieldName DroneLifetimeTicks{LogicCapitalShip, "m_droneLifetimeTicks"};
 const game::MethodName GetMaxHP{LogicCapitalShip, "get_MaxHP", 0};
 
 // LogicTime.CONST_TicksPerSecond, which C# code has compiled in.
@@ -188,6 +192,23 @@ std::string ShipLabel(Object *ship) {
            std::to_string(ShipUpgradeLevel.Read<int>(ship) + 1);
 }
 
+// The recording account's corporation, from the player file the recording kept at login (<n>-player.json).
+std::optional<int64_t> OurAlliance(const std::string &sessionFolder) {
+    std::vector<fs::path> files;
+    for (const auto &entry : fs::directory_iterator(sessionFolder)) {
+        std::string name = entry.path().filename().string();
+        if (name.size() > 12 && name.substr(name.size() - 12) == "-player.json") files.push_back(entry.path());
+    }
+    if (files.empty()) return std::nullopt;
+    std::sort(files.begin(), files.end());
+    std::ifstream in(files.front());
+    auto player = service::Json::parse(in, nullptr, false);
+    if (player.is_discarded() || !player.contains("allianceId") || !player.at("allianceId").is_number_integer())
+        return std::nullopt;
+    int64_t id = player.at("allianceId");
+    return id != 0 ? std::optional(id) : std::nullopt;
+}
+
 void WriteText(const fs::path &path, const std::string &text) {
     fs::path temporary = path;
     temporary += ".tmp";
@@ -217,6 +238,7 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
         int64_t owner;
         int hp;
         int64_t lastDamager;
+        rebuild::LastSeen seen;
     };
     std::map<int, Alive> alive;
     Json losses = Json::array(), hulls = Json::array(), ran = Json::array(), checksums = Json::array();
@@ -225,20 +247,28 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
         for (Object *ship : objects::SortedValues(SortedShips.Read<Object *>(system))) {
             int id = objects::ObjectId(ship);
             seen.insert(id);
-            alive[id] = {ShipLabel(ship), objects::Owner(ship), game::Run<int>(GetCurrentHP, ship),
-                         LastDamager.Read<int64_t>(ship)};
+            int hp = game::Run<int>(GetCurrentHP, ship);
+            alive[id] = {
+                ShipLabel(ship),
+                objects::Owner(ship),
+                hp,
+                LastDamager.Read<int64_t>(ship),
+                {hp, JumpStatus.Read<int>(ship) != 0 || PendingJump.Read<bool>(ship),
+                 DestroyedPendingJump.Read<bool>(ship), objects::IsDrone(ship), DroneLifetimeTicks.Read<int>(ship)}};
         }
         for (auto it = alive.begin(); it != alive.end();) {
             if (seen.count(it->first)) {
                 ++it;
                 continue;
             }
+            std::string how = rebuild::HowLost(it->second.seen);
             losses.push_back({{"seconds", at},
                               {"ship", it->second.name},
                               {"owner", PlayerName(system, it->second.owner)},
+                              {"how", how},
                               {"lastHull", it->second.hp},
                               {"lastDamagedBy", PlayerName(system, it->second.lastDamager)}});
-            replay->Lost(it->first, it->second.lastDamager);
+            replay->Lost(it->first, it->second.lastDamager, how);
             it = alive.erase(it);
         }
     };
@@ -269,6 +299,7 @@ std::optional<bool> RunVisit(const std::string &sessionFolder, int64_t starId, c
     };
     if (write) {
         replay = std::make_unique<replay::Recorder>(system, startSubtick, localPlayerId, std::nullopt);
+        if (std::optional<int64_t> ours = OurAlliance(sessionFolder)) replay->SetOurAlliance(*ours);
         watch(0);
         replay->Sample();
     }
@@ -509,6 +540,13 @@ std::vector<std::optional<bool>> Run(const std::string &sessionFolder, int64_t s
                                    write));
     }
     return matched;
+}
+
+std::string HowLost(const LastSeen &seen) {
+    if (seen.Hull <= 0 || seen.DestroyedPendingJump) return "destroyed";
+    if (seen.Jumping) return "jumped";
+    if (seen.Drone && seen.DroneLifetimeTicks <= 1) return "expired";
+    return "destroyed";
 }
 
 int64_t FirstStar(const std::string &sessionFolder) {
