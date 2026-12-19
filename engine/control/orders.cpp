@@ -1,6 +1,7 @@
 #include "orders.hpp"
 
 #include "callbacks.hpp"
+#include "shipment_drone.hpp"
 #include "game_names.hpp"
 #include "game_objects.hpp"
 #include "log.hpp"
@@ -123,6 +124,10 @@ Json Controls(Object *system, Object *player) {
             } catch (const std::exception &) {
             }
         }
+        // The shipment drone's carrier, while its drone is in: the launch's hydrogen.
+        if (star == "home" && ship == shipment_drone::Carrier(system, me) && !shipment_drone::Live(system, me)) {
+            one["drone"] = {{"hydrogen", shipment_drone::LaunchHydrogen(system, ship)}};
+        }
         ships.push_back(one);
     }
     Json gates = Json::array(), shipments = Json::array();
@@ -243,8 +248,29 @@ Built Build(Object *system, Object *player, const Json &order) {
                         player);
         built.Note =
             "jumping " + Name(ship, true) + (fromHome ? " to the Quantum Star" : " home") + " from " + Name(gate);
+    } else if (kind == "drone") {
+        Object *carrier = shipment_drone::Carrier(system, names::PlayerId(player));
+        if (carrier != ship) {
+            built.Error = Name(ship, true) + " does not carry the shipment drone";
+            return built;
+        }
+        if (shipment_drone::Live(system, names::PlayerId(player))) {
+            built.Error = "the shipment drone is already out";
+            return built;
+        }
+        Object *to = StaticObject(system, Int(order, "to", -1));
+        if (!to) {
+            built.Error = "no object by that id in this star";
+            return built;
+        }
+        built.Command = shipment_drone::Launch(ship, to, player);
+        if (!built.Command.Get()) {
+            built.Error = "the shipment drone's paired modules are not unlocked";
+            return built;
+        }
+        built.Note = "launching the shipment drone from " + Name(ship, true) + " to " + Name(to);
     } else {
-        built.Error = "the order is move, gate, load or jump";
+        built.Error = "the order is move, gate, load, jump or drone";
         return built;
     }
     // As the client does on sending (ClientApplication.SendClientCommand): stamped with the player, then checked

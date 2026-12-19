@@ -583,6 +583,8 @@ std::optional<std::pair<std::string, int>> ClickedKey(game::Object *command) {
         return std::pair{"LogicCommandLoadOrUnloadQSArtifact", QSArtifactTransport.Read<int>(command)};
     if (game::IsA(command, LoadJob)) return std::pair{"LogicLoadJobOnFleetCommand", LoadShip.Read<int>(command)};
     if (game::IsA(command, StargateCommand)) return std::pair{"LogicCommandActivateStargate", StargateShip(command)};
+    if (game::IsA(command, ActivateModule))
+        return std::pair{"LogicCommandActivateModule", ActivatedShip.Read<int>(command)};
     return std::nullopt;
 }
 
@@ -630,6 +632,9 @@ std::optional<std::string> RefusedClickedCommand(game::Object *command) {
         shipId = LoadShip.Read<int>(command);
     } else if (game::IsA(command, StargateCommand)) {
         shipId = StargateShip(command);
+    } else if (game::IsA(command, ActivateModule)) {
+        if (!IsShipmentDroneLaunch(system, player, command)) return "of the modules, only the shipment drone's launch";
+        shipId = ActivatedShip.Read<int>(command);
     } else {
         return game::ShortClassOf(command) + " is not a command the viewer may send";
     }

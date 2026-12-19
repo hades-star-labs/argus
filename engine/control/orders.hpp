@@ -5,7 +5,8 @@
 // - gate: a Quantum Star gate's artifact loaded onto, and or one unloaded from, a transport docked at it;
 // - load: a shipment waiting at an object (the fire planet's credits in a flare-up) loaded onto a transport there;
 // - jump: a ship at a gate jumped between the home star and the Quantum Star (LogicCommandActivateStargate), as the
-//   client's JumpToQuantumStarDialog sends it.
+//   client's JumpToQuantumStarDialog sends it;
+// - drone: the shipment drone launched from the transport that carries it toward an object in the home star.
 // The answer says what was sent, or why nothing was.
 #pragma once
 
@@ -25,7 +26,8 @@ service::Json Carry(const service::Json &order, std::chrono::milliseconds wait);
 void Step(game::Object *app);
 
 // What the viewer's orders may name in the star: {star: home, quantum or other; ships: the account's own ships, each
-// {id, kind, docked, aboard: its shipments (qs_view::Item), jump: {to: quantum or home, hydrogen} when it may jump};
+// {id, kind, docked, aboard: its shipments (qs_view::Item), jump: {to: quantum or home, hydrogen} when it may jump,
+// drone: {hydrogen} on the shipment drone's carrier while its drone is in};
 // gates: the account's Quantum Star gates, {id, max, artifacts}; shipments: the Quantum Credits waiting for the
 // account, {holder, uid, quantumCredits, slots}}.
 service::Json Controls(game::Object *system, game::Object *player);

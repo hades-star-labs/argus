@@ -68,8 +68,9 @@ type Invoker interface {
 	//
 	// A command the user clicked for in the viewer, carried out by the login under way: a move of one of
 	// the account's ships, a Quantum Star gate's artifact loaded or unloaded, a shipment loaded such as
-	// the fire planet's credits, or a jump between the home star and the Quantum Star. Refused while
-	// logged out or paused, and with the game's own reason when it does not take it.
+	// the fire planet's credits, a jump between the home star and the Quantum Star, or the shipment
+	// drone's launch. Refused while logged out or paused, and with the game's own reason when it does not
+	// take it.
 	//
 	// POST /api/order
 	Order(ctx context.Context, request *Order) (OrderRes, error)
@@ -664,8 +665,9 @@ func (c *Client) sendGetStatus(ctx context.Context) (res *Status, err error) {
 //
 // A command the user clicked for in the viewer, carried out by the login under way: a move of one of
 // the account's ships, a Quantum Star gate's artifact loaded or unloaded, a shipment loaded such as
-// the fire planet's credits, or a jump between the home star and the Quantum Star. Refused while
-// logged out or paused, and with the game's own reason when it does not take it.
+// the fire planet's credits, a jump between the home star and the Quantum Star, or the shipment
+// drone's launch. Refused while logged out or paused, and with the game's own reason when it does not
+// take it.
 //
 // POST /api/order
 func (c *Client) Order(ctx context.Context, request *Order) (OrderRes, error) {

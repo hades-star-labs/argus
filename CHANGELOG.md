@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pilot writes a live view of the Quantum Star while it is in the star, served at `/api/qs`.
 - The viewer's switch between the home star and the Quantum Star, which also puts the chosen star in the game: the Quantum Star is watched live while the viewer shows it (a scan gives way until its scanner starts), and the home star ends the watch.
 - The viewer's Quantum Star panel, with the flare-up's times and the watch's figures.
-- Ship controls in the live viewer: move any of your ships in the home star or the Quantum Star, jump a ship at a gate between the home star and the Quantum Star, load and unload artifacts at your Quantum Star gate, and load the fire planet's Quantum Credits; the game's reason shows when it refuses.
+- Ship controls in the live viewer: move any of your ships in the home star or the Quantum Star, jump a ship at a gate between the home star and the Quantum Star, launch the shipment drone toward a clicked planet or station, load and unload artifacts at your Quantum Star gate, and load the fire planet's Quantum Credits; the game's reason shows when it refuses.
 - The viewer shows the artifacts stored at each Quantum Star link gate as the game does.
 - `argus service scan -candidates <n>`: how many of a dry run's best finishes to write, 12 unless given.
 - `make wiki-extract`: the wiki's tables, art, fonts and models exported from a build's Unity data.

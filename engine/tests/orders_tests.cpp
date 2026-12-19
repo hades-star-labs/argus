@@ -9,14 +9,17 @@
 #include "messages.hpp"
 #include "orders.hpp"
 #include "rules.hpp"
+#include "shipment_drone.hpp"
 #include "tap.hpp"
 
+#include <algorithm>
 #include <string>
 
 using namespace hades;
 namespace names = hades::pilot::names;
 namespace objects = hades::pilot::objects;
 namespace orders = hades::pilot::orders;
+namespace shipment_drone = hades::pilot::shipment_drone;
 namespace tap = hades::pilot::tap;
 using game::Object;
 using Json = hades::pilot::service::Json;
@@ -90,7 +93,7 @@ TEST_CASE("An order for a ship that is not the account's, or in another star, is
     auto unknown = orders::Build(login.system, login.player, {{"kind", "move"}, {"ship", 999999}, {"to", 1}});
     CHECK(unknown.Error == "no ship of the account's by that id in this star");
     auto other = orders::Build(login.system, login.player, {{"kind", "dance"}, {"ship", objects::ObjectId(ship)}});
-    CHECK(other.Error == "the order is move, gate, load or jump");
+    CHECK(other.Error == "the order is move, gate, load, jump or drone");
 }
 
 TEST_CASE("In the Quantum Star, the account's transport loads and unloads at its gate and moves") {
@@ -286,4 +289,76 @@ TEST_CASE("A jump from the home star waits until the Quantum Star is known") {
     CHECK((jump.Error == "the corporation's Quantum Star is not known yet" ||
            jump.Error.find("is not at a gate") != std::string::npos ||
            jump.Error.find("the game does not take it") == 0));
+}
+
+TEST_CASE("The shipment drone is launched from its carrier toward the clicked holder, and only from its carrier") {
+    auto login = test::Load(test::DroneEvening);
+    Object *system = login.system;
+    int64_t me = names::PlayerId(login.player);
+    test::SetHydrogen(login.player, 5000);
+    // Two centre holders with shipments, as the game requires for a launch there (as the tap tests set it up).
+    auto reach = shipment_drone::Reach(system, me);
+    REQUIRE(reach.size() >= 2);
+    auto shipments = [](Object *holder) {
+        game::Refs found;
+        for (Object *job : test::Jobs(objects::TradeJobs(holder))) {
+            if (!objects::Artifact(job)) found.push_back(job);
+        }
+        return found;
+    };
+    Object *edge = nullptr;
+    for (Object *item : objects::StaticObjects(system)) {
+        if (objects::Owner(item) == me && shipments(item).size() >= 2 &&
+            std::find(reach.begin(), reach.end(), item) == reach.end()) {
+            edge = item;
+            break;
+        }
+    }
+    REQUIRE(edge);
+    auto moving = shipments(edge);
+    for (int i = 0; i < 2; i++) {
+        game::Handle job(moving[i]);
+        test::RemoveJob(objects::TradeJobs(edge), job.Get());
+        test::AddJob(objects::TradeJobs(reach[i]), job.Get());
+    }
+    Object *carrier = shipment_drone::Carrier(system, me);
+    REQUIRE(carrier);
+    int carrierId = objects::ObjectId(carrier);
+
+    Json controls = orders::Controls(system, login.player);
+    bool offered = false;
+    for (const Json &ship : controls["ships"]) {
+        if (ship["id"] == carrierId) offered = ship.contains("drone");
+        if (ship["id"] != carrierId) CHECK_FALSE(ship.contains("drone"));
+    }
+    CHECK(offered);
+
+    auto launch = orders::Build(system, login.player,
+                                {{"kind", "drone"}, {"ship", carrierId}, {"to", objects::ObjectId(reach[0])}});
+    INFO(launch.Error);
+    REQUIRE(launch.Command.Get());
+    CHECK(game::ShortClassOf(launch.Command.Get()) == "LogicCommandActivateModule");
+    CHECK(launch.Note.find("launching the shipment drone from Transport " + std::to_string(carrierId)) == 0);
+
+    Object *other = nullptr;
+    for (Object *ship : objects::SortedValues(SortedShips.Read<Object *>(system))) {
+        if (objects::Owner(ship) == me && ship != carrier && !objects::IsDrone(ship)) {
+            other = ship;
+            break;
+        }
+    }
+    REQUIRE(other);
+    auto refused =
+        orders::Build(system, login.player,
+                      {{"kind", "drone"}, {"ship", objects::ObjectId(other)}, {"to", objects::ObjectId(reach[0])}});
+    CHECK_FALSE(refused.Command.Get());
+    CHECK(refused.Error.find("does not carry the shipment drone") != std::string::npos);
+
+    // The send gate passes the clicked launch once, with no job's command types allowed.
+    tap::SetHomeStarCommandTypes({});
+    game::Handle message(AddCommand(launch.Command.Get()));
+    CHECK_FALSE(tap::MaySend(message.Get(), false));
+    tap::AllowClicked(launch.Command.Get());
+    CHECK(tap::MaySend(message.Get(), false));
+    CHECK_FALSE(tap::MaySend(message.Get(), false));
 }

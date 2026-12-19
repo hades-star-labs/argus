@@ -1595,7 +1595,12 @@ function controlActions(controls, id) {
   }
   const star = controls.star === "quantum" ? "quantum" : controls.star === "home" ? "home" : undefined;
   const order = (fields, label) => ["order", label, { star, ship: id, ...fields }];
-  const actions = [["move", home.moving === id ? "Moving: click where to (Cancel)" : "Move"]];
+  const picking = (kind) => home.moving === id && home.pickKind === kind;
+  const actions = [["move", picking("move") ? "Moving: click where to (Cancel)" : "Move"]];
+  if (ship.drone) {
+    const cost = ship.drone.hydrogen > 0 ? ` (${gamePrice(ship.drone.hydrogen)} hydrogen)` : "";
+    actions.push(["drone", picking("drone") ? "Shipment drone: click where to send it (Cancel)" : `Launch shipment drone${cost}`]);
+  }
   if (ship.jump) {
     const cost = ship.jump.hydrogen > 0 ? ` (${gamePrice(ship.jump.hydrogen)} hydrogen)` : "";
     actions.push(order({ kind: "jump" }, ship.jump.to === "quantum" ? `Jump to the Quantum Star${cost}` : `Jump home${cost}`));
@@ -1669,9 +1674,13 @@ function createActionsPanel() {
     if (!action) {
       return;
     }
-    if (action === "move") {
-      home.moving = home.moving === selectedId ? null : selectedId;
-      panel.querySelector(".answer").textContent = home.moving == null ? "" : "click the planet, gate or field to go to";
+    if (action === "move" || action === "drone") {
+      const cancel = home.moving === selectedId && home.pickKind === action;
+      home.moving = cancel ? null : selectedId;
+      home.pickKind = action;
+      panel.querySelector(".answer").textContent = home.moving == null ? ""
+        : action === "drone" ? "click the planet or station whose shipments the drone should take"
+        : "click the planet, gate or field to go to";
       panel.dataset.key = "";
       updateActions();
     } else if (action === "order") {
@@ -1684,8 +1693,9 @@ function createActionsPanel() {
   return panel;
 }
 
-// While a ship is moving (the Move button), a click on the map sends it to the object nearest the click, of those
-// within reach; a click on nothing leaves it waiting. The star itself is no destination.
+// While a ship is moving (the Move button), or its shipment drone is being launched (the drone button), a click on the
+// map sends it to the object nearest the click, of those within reach; a click on nothing leaves it waiting. The star
+// itself is no destination.
 function orderClick(point) {
   if (home.moving == null || !replay) {
     return false;
@@ -1711,7 +1721,7 @@ function orderClick(point) {
   home.actions.dataset.key = "";
   const controls = shownControls();
   const star = controls?.star === "quantum" ? "quantum" : controls?.star === "home" ? "home" : undefined;
-  askService("api/order", { kind: "move", star, ship, to: best.item.id });
+  askService("api/order", { kind: home.pickKind === "drone" ? "drone" : "move", star, ship, to: best.item.id });
   return true;
 }
 
