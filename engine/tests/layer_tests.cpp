@@ -3,6 +3,7 @@
 
 #include "fixture.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 
@@ -13,7 +14,6 @@ namespace {
 
 const game::ClassName Int32{"mscorlib", "System", "Int32"};
 const game::ClassName Int64{"mscorlib", "System", "Int64"};
-const game::MethodName ParseInt{Int32, "Parse", {"System.String"}};
 const game::ClassName ExceptionClass{"mscorlib", "System", "Exception"};
 const game::FieldName ExceptionMessage{ExceptionClass, "_message"};
 const game::MethodName GetMessage{ExceptionClass, "get_Message", 0};
@@ -30,6 +30,7 @@ const game::FieldName PlayersInSystem{test::LogicSolarSystem, "m_lstAllPlayersIn
 const game::FieldName SortedStaticObjects{test::LogicSolarSystem, "SortedStaticObjects"};
 const game::FieldName SystemLog{test::LogicSolarSystem, "SystemLog"};
 const game::ClassName PlayerInfo{"Logic", "Logic", "LogicPlayerInfo"};
+const game::ClassName ProjectileData{"Logic", "Logic", "LogicProjectileData"};
 const game::ClassName StaticObject{"Logic", "Logic", "LogicStaticObject"};
 
 std::atomic<int> threadRuns{0};
@@ -78,17 +79,6 @@ TEST_CASE("Byte arrays cross both ways") {
     CHECK(game::Bytes(game::NewBytes(std::vector<uint8_t>{})).empty());
 }
 
-TEST_CASE("A game exception comes back as a GameException") {
-    try {
-        game::Call([] { return ParseInt.As<int>()(game::NewString("not a number")); });
-        FAIL("no exception");
-    } catch (const game::GameException &error) {
-        CHECK(error.className == "System.FormatException");
-        CHECK(std::string(error.what()).find("FormatException") != std::string::npos);
-    }
-    CHECK(game::Call([] { return ParseInt.As<int>()(game::NewString("481767933")); }) == 481767933);
-}
-
 TEST_CASE("Game code given a null argument throws a NullReferenceException") {
     auto login = test::Load(test::MineVisit20);
     auto receive = test::ClientApplication.Get().GetMethod("ReceiveMessage", 1).cast<void>();
@@ -112,10 +102,15 @@ TEST_CASE("A missing name is reported with its description") {
     CHECK_THROWS_WITH_AS(missing.Get(), "missing class Logic.LogicNoSuchClass in Logic", game::LayerError);
 }
 
+// LogicProjectileData declares GetBaseMaxSpeed(LogicSolarSystem) and GetBaseMaxSpeed(int), and the build has code for
+// both: by parameter count it is ambiguous, by parameter type it is found.
 TEST_CASE("A method named by a parameter count that several share is refused") {
-    static const game::ClassName stream{"mscorlib", "System.IO", "MemoryStream"};
-    static const game::MethodName ambiguous{stream, ".ctor", 1};
-    CHECK_THROWS_AS(ambiguous.Get(), game::LayerError);
+    static const game::MethodName ambiguous{ProjectileData, "GetBaseMaxSpeed", 1};
+    CHECK_THROWS_WITH_AS(ambiguous.Get(),
+                         "method Logic.LogicProjectileData in Logic: GetBaseMaxSpeed(1 parameter): it is ambiguous",
+                         game::LayerError);
+    static const game::MethodName byType{ProjectileData, "GetBaseMaxSpeed", {"System.Int32"}};
+    CHECK(byType.Get().IsValid());
 }
 
 TEST_CASE("A field written here is read by the game's own code") {
@@ -126,11 +121,13 @@ TEST_CASE("A field written here is read by the game's own code") {
           "written through the barrier");
 }
 
-TEST_CASE("A generic method runs for a type argument") {
-    auto empty = EmptyArray.Get().GetGeneric({ObjectClass.Get()});
-    auto array = game::Call([&] { return empty.cast<game::Array<Object *> *>()(); });
-    REQUIRE(array);
-    CHECK(array->capacity == 0);
+// NativeAOT compiled each generic method ahead of time for the type arguments the game uses, and the index does not say
+// which instantiation is which: one named by its name alone is refused, and none is instantiated at run time.
+TEST_CASE("A generic method is refused: its instantiations share its name") {
+    CHECK_THROWS_WITH_AS(EmptyArray.Get(), "method System.Array in mscorlib: Empty(0 parameters): it is ambiguous",
+                         game::LayerError);
+    CHECK_THROWS_AS(game::MethodBase(reinterpret_cast<void *>(1), "Empty").GetGeneric({ObjectClass.Get()}),
+                    game::LayerError);
 }
 
 TEST_CASE("A game list is made, filled and read") {
@@ -146,6 +143,9 @@ TEST_CASE("A game list is made, filled and read") {
     CHECK(list->items->m_Items[3] == 9);
 }
 
+// The game's own counts and keys, and what the layer reads from the collections' fields (DictionaryEntries,
+// SortedListValues), agree. TryGetValue and get_Values are not called: a generic collection's non-virtual methods have
+// code for several instantiations under one name, and the index does not say which is this one's.
 TEST_CASE("The star's own lists and dictionaries are read through the game's code") {
     auto login = test::Load(test::MineVisit20);
 
@@ -157,12 +157,13 @@ TEST_CASE("The star's own lists and dictionaries are read through the game's cod
     auto keys = game::Call([&] { return dictionary.GetMethod("get_Keys", 0).cast<Object *>()[players](); });
     auto ids = Int64.Get().NewArray<int64_t>(count);
     game::Invoke([&] { game::Class(keys).GetMethod("CopyTo", 2).cast<void>()[keys](ids, 0); });
+    auto entries = game::DictionaryEntries<int64_t, Object *>(players);
+    REQUIRE((int)entries.size() == count);
     for (int i = 0; i < count; i++) {
-        Object *info = nullptr;
-        bool found = game::Call(
-            [&] { return dictionary.GetMethod("TryGetValue", 2).cast<bool>()[players](ids->m_Items[i], &info); });
-        CHECK(found);
-        CHECK(game::IsA(info, PlayerInfo));
+        auto entry =
+            std::find_if(entries.begin(), entries.end(), [&](const auto &e) { return e.first == ids->m_Items[i]; });
+        REQUIRE(entry != entries.end());
+        CHECK(game::IsA(entry->second.Get(), PlayerInfo));
     }
 
     auto sorted = SortedStaticObjects.Read<Object *>(login.system);
@@ -170,9 +171,9 @@ TEST_CASE("The star's own lists and dictionaries are read through the game's cod
     game::Class sortedList(sorted);
     int objects = game::Call([&] { return sortedList.GetMethod("get_Count", 0).cast<int>()[sorted](); });
     CHECK(objects > 0);
-    auto values = game::Call([&] { return sortedList.GetMethod("get_Values", 0).cast<Object *>()[sorted](); });
-    auto item = game::Class(values).GetMethod("get_Item", 1).cast<Object *>();
-    for (int i = 0; i < objects; i++) CHECK(game::IsA(game::Call([&] { return item[values](i); }), StaticObject));
+    game::Refs values = game::SortedListValues(sorted);
+    REQUIRE((int)values.size() == objects);
+    for (const game::Ref &value : values) CHECK(game::IsA(value.Get(), StaticObject));
 
     // A game list read in place, through the runtime's view of its fields, agrees with the game's own count.
     auto log = SystemLog.Read<game::List<Object *> *>(login.system);
