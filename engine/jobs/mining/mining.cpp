@@ -117,7 +117,7 @@ Object *SectorRow(Object *sector) {
 game::Refs Miners(Object *system, int64_t playerId) {
     game::Refs miners;
     for (Object *ship : SortedValues(SortedShips.Read<Object *>(system))) {
-        if (Owner(ship) == playerId && Mining(ship)) miners.push_back(ship);
+        if (Owner(ship) == playerId && Mining(ship) && !AtWhiteStarScanner(system, ship)) miners.push_back(ship);
     }
     return miners;
 }

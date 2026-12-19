@@ -160,6 +160,9 @@ Object *FindModule(Object *ship, int moduleId);
 Object *TravelComponent(Object *ship);          // GetWaypointTravelComponent
 game::List<Waypoint> *Waypoints(Object *ship);  // its m_waypoints, or null
 int DockedObjectId(Object *ship);
+// Docked at the White Star Scanner: committed to the corporation's White Star search, where the game moves it no more
+// than the White Star's own jump does, so the jobs leave it alone.
+bool AtWhiteStarScanner(Object *system, Object *ship);
 Object *ShipSystem(Object *ship);  // m_solarSystem
 
 // LogicStaticObject and LogicSpaceBuilding.

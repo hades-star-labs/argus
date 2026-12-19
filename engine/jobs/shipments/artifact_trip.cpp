@@ -111,7 +111,8 @@ game::Refs Transports(Object *system, int64_t playerId) {
     game::Refs transports;
     for (Object *ship : SortedValues(SortedShips.Read<Object *>(system))) {
         int total = Total(ship);
-        if (Owner(ship) == playerId && total > 0 && !IsDrone(ship) && !plan::reserved::Contains(ObjectId(ship))) {
+        if (Owner(ship) == playerId && total > 0 && !IsDrone(ship) && !plan::reserved::Contains(ObjectId(ship)) &&
+            !AtWhiteStarScanner(system, ship)) {
             transports.push_back(ship);
         }
     }
