@@ -95,7 +95,7 @@ May read anything below it, never sends a command.
 ### control/
 
 A visit from login to leaving (`program`, `program_parts`, `home_watch`), and the kinds of visit: `mine_job` (mining
-and shipments), `scan_job`, `qs_watch` (the Quantum Star watch).
+and shipments), `scan_job`, `qs_watch` (the Quantum Star watch), `ws_watch` (the White Star watch).
 
 ### service/
 

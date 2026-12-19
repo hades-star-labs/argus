@@ -59,11 +59,8 @@ const game::FieldName EdgeSize{LogicHexGridMap, "EdgeSize"};
 const game::FieldName HexGrid{names::LogicSolarSystem, "HexGrid"};
 const game::MethodName CreateNewRandom{names::LogicSolarSystem, "CreateNewRandom", 0};
 const game::MethodName GetCurrentSubtick{names::LogicSolarSystem, "get_CurrentSubtick", 0};
-const game::FieldName OwnerPlayerIdField{names::LogicSolarSystem, "OwnerPlayerId"};
 const game::ClassName LogicSector{"Logic", "Logic", "LogicSector"};
 const game::FieldName SectorDataIndex{LogicSector, "SectorDataIndex"};
-const game::FieldName SectorQ{LogicSector, "q"};
-const game::FieldName SectorR{LogicSector, "r"};
 const game::MethodName GetCenterPosition{LogicSector, "GetCenterPosition", 1};
 const game::ClassName LogicSectorScannerComponent{"Logic", "Logic", "LogicSectorScannerComponent"};
 const game::FieldName ScanSectorQ{LogicSectorScannerComponent, "m_sectorQ"};
@@ -89,11 +86,6 @@ Object *Scanning(Object *building) { return Component(building, LogicSectorScann
 int Subtick(Object *system) { return game::Run<int>(GetCurrentSubtick, system); }
 
 utc::Time After(double seconds) { return utc::AddSeconds(utc::Now(), seconds); }
-
-std::string IsoSeconds(utc::Time time) {
-    std::string text = utc::Iso(time).substr(0, 19);
-    return text + "Z";
-}
 
 std::string WantText(const std::optional<std::string> &want) { return want ? ", wanting " + WantLabel(*want) : ""; }
 
@@ -989,67 +981,6 @@ int ScanSector(const std::string &state, const std::string &outFolder, int hex, 
         parts::Wait(wait);
     }
     return 1;
-}
-
-void WriteCandidates(Object *system, Object *player, Object *scanner, scan::Hex target, const ScanPlan &plan, bool face,
-                     const std::string &folder, int count) {
-    std::vector<ScanOption> ranked = RankScans(plan.Options, face);
-    size_t shown = count > 0 ? (size_t)count : (size_t)CandidatesShown;
-    if (ranked.size() > shown) ranked.resize(shown);
-    if (ranked.empty()) return;
-    fs::create_directories(folder);
-    utc::Time planned = utc::Now();
-    int64_t written = utc::UnixMilliseconds(utc::Now());
-    Object *grid = HexGrid.Read<Object *>(system);
-    Vector2 centre = game::Run<Vector2>(GetCenterPosition, SectorAt(system, target.first, target.second), grid);
-    Json index = Json::array();
-    for (int rank = 1; rank <= (int)ranked.size(); rank++) {
-        const ScanOption &option = ranked[rank - 1];
-        game::Handle copy(home_star::Copy(system));
-        for (int i = 0; i < option.Rolls; i++) game::Run<Object *>(CreateNewRandom, copy.Get());
-        Object *scan = Scanning(StaticObject(copy.Get(), ObjectId(scanner)));
-        ScanSectorQ.Write<int>(scan, target.first);
-        ScanSectorR.Write<int>(scan, target.second);
-        game::Run<void>(FinishSectorReveal, scan);
-        int64_t viewer = player ? names::PlayerId(player) : OwnerPlayerIdField.Read<int64_t>(copy.Get());
-        std::optional<std::string> name;
-        if (player) {
-            static const game::FieldName PlayerName{names::LogicPlayer, "Name"};
-            if (auto *text = PlayerName.Read<game::String *>(player)) name = game::Text(text);
-        }
-        replay::Recorder replay(copy.Get(), Subtick(copy.Get()), viewer, name);
-        replay.Sample();
-        char file[16];
-        std::snprintf(file, sizeof file, "%02d.json", rank);
-        {
-            std::ofstream out(fs::path(folder) / file, std::ios::binary | std::ios::trunc);
-            out << home_view::Document(false, written, "candidate",
-                                       {"candidate " + std::to_string(rank) + ": " + option.Result}, copy.Get(), player,
-                                       replay, names::SolarSystemId.Read<int64_t>(copy.Get()));
-        }
-        index.push_back({{"rank", rank},
-                         {"file", file},
-                         {"chosen", plan.Chosen && option == *plan.Chosen},
-                         {"counter", plan.Counter + option.Rolls},
-                         {"rolls", option.Rolls},
-                         {"start", option.StartTick ? Json(IsoSeconds(utc::AddSeconds(
-                                                          planned, *option.StartTick / (double)TicksPerSecond())))
-                                                    : Json()},
-                         {"finish", IsoSeconds(utc::AddSeconds(planned, option.FinishTick / (double)TicksPerSecond()))},
-                         {"leftAlone", option.LeftAlone},
-                         {"crystals", option.Crystals},
-                         {"distance", option.Distance ? Json(*option.Distance) : Json()},
-                         {"face", option.Face ? Json(*option.Face) : Json()},
-                         {"result", option.Result}});
-    }
-    Json document = {{"hex", home_star::Number(target.first, target.second)},
-                     {"centre", {{"x", centre.x}, {"y", centre.y}}},
-                     {"edge", EdgeSize.Read<int>(grid)},
-                     {"face", face},
-                     {"level", face ? FaceBand : DistanceTolerance},
-                     {"candidates", index}};
-    std::ofstream out(fs::path(folder) / "index.json", std::ios::binary | std::ios::trunc);
-    out << document.dump();
 }
 
 }  // namespace hades::pilot::scan
