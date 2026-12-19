@@ -25,6 +25,7 @@
 #include <filesystem>
 #include <fstream>
 #include <future>
+#include <atomic>
 #include <memory>
 #include <random>
 #include <thread>
@@ -100,22 +101,31 @@ double Random() {
     return std::uniform_real_distribution<double>(0, 1)(random);
 }
 
-// Any work on a copy of the star, on a thread of its own below the client's priority (ScanJob.Aside).
+// Any work on a copy of the star, on a thread of its own below the client's priority (ScanJob.Aside). Dropped, it is
+// stopped at the copy's next tick and waited for (scan::PlanStopped), so no work outlives the login that started it.
 template <typename T>
 class Aside {
 public:
     template <typename F>
-    explicit Aside(F make) {
+    explicit Aside(F make) : stop_(std::make_shared<std::atomic<bool>>(false)) {
         auto promise = std::make_shared<std::promise<T>>();
         result_ = promise->get_future();
-        game::GameThread([promise, make = std::move(make)]() mutable {
+        game::GameThread([promise, stop = stop_, make = std::move(make)]() mutable {
             setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), 5);
+            scan::SetPlanStop(stop.get());
             try {
                 promise->set_value(make());
             } catch (...) {
                 promise->set_exception(std::current_exception());
             }
+            scan::SetPlanStop(nullptr);
         }).detach();
+    }
+    Aside(const Aside &) = delete;
+    Aside &operator=(const Aside &) = delete;
+    ~Aside() {
+        *stop_ = true;
+        while (!Completed()) game::Sleep(1ms);
     }
     bool Completed() const { return result_.wait_for(0s) == std::future_status::ready; }
     // Throws what the work threw. Waits as the layer waits (game::Sleep), not blocked in native code.
@@ -125,6 +135,7 @@ public:
     }
 
 private:
+    std::shared_ptr<std::atomic<bool>> stop_;
     std::future<T> result_;
 };
 
@@ -911,6 +922,9 @@ std::pair<std::optional<int>, std::optional<int>> ScanConnection(const std::stri
         }
     }
     home_live::SetSpeedingUp(false);
+    // Work on star copies stops before the client goes (Aside).
+    planning.reset();
+    rooming.reset();
     if (!lostReason) {
         parts::Leave(app);
     } else {

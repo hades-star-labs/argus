@@ -248,6 +248,12 @@ ScanPlan PlanScanFinish(Object *system, Object *scanner, Hex target, bool starte
     return plan;
 }
 
+namespace {
+thread_local const std::atomic<bool> *planStop = nullptr;
+}  // namespace
+
+void SetPlanStop(const std::atomic<bool> *stop) { planStop = stop; }
+
 std::vector<int> ForecastRolls(Object *system, int ticks, Object *miningPlayer, const Braking &brake, bool keepMining,
                                std::optional<utc::Time> from, int mineForTicks, int mineFields) {
     game::Handle run(home_star::Copy(system));
@@ -265,6 +271,7 @@ std::vector<int> ForecastRolls(Object *system, int ticks, Object *miningPlayer, 
     int perSecond = TicksPerSecond();
     std::vector<int> rollTicks;
     for (int tick = 1; tick <= ticks; tick++) {
+        if (planStop && planStop->load()) throw PlanStopped();
         int before = home_star::Counter(run.Get());
         game::Run<void>(SystemTick, run.Get());
         for (int roll = before; roll < home_star::Counter(run.Get()); roll++) rollTicks.push_back(tick);

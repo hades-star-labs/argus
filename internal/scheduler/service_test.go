@@ -520,8 +520,8 @@ func TestAnUnknownRequestIsRefused(t *testing.T) {
 }
 
 // The viewer's switch: the Quantum Star is watched for ViewerWatch and kept by asking again, never cut short; home ends
-// the watch and visits at once. A scan keeps the game home, a flare-up's watch keeps it in the Quantum Star, a pause
-// keeps it out.
+// the watch and visits at once. A scan not started gives way; one started keeps the game home. A flare-up's watch keeps
+// it in the Quantum Star, a pause keeps it out.
 func TestTheViewersSwitchPutsItsStarInTheGame(t *testing.T) {
 	ctx := context.Background()
 	quantum := &oas.StarChoice{Star: oas.StarChoiceStarQuantum}
@@ -569,14 +569,25 @@ func TestTheViewersSwitchPutsItsStarInTheGame(t *testing.T) {
 		t.Errorf("home in a flare-up: %#v", res)
 	}
 
-	// A scan keeps the game home.
+	// A scan not started gives way: its login ends, and home gives the account back to it.
 	scanning := quiet(state.Defaults())
 	scanning.Scan = &state.Scan{Hex: 28}
-	s, _, dir = service(t, scanning)
+	s, p, dir := service(t, scanning)
 	s.start()
+	if res, _ := s.ShowStar(ctx, quantum); !notedFirst(res, "leaving the home star for the Quantum Star") || saved(dir).QuantumUntil == nil {
+		t.Errorf("the Quantum Star before the scanner starts: %#v", res)
+	}
+	if res, _ := s.ShowStar(ctx, home); !noted(res, "leaving the Quantum Star; the scan of hex 28 logs in again") || saved(dir).QuantumUntil != nil {
+		t.Errorf("home during the scan's run-up: %#v", res)
+	}
+
+	// Once the scanner has started, the game stays home.
+	p.mu.Lock()
+	p.progress = pilot.Progress{Scan: &pilot.ScanProgress{Started: true}}
+	p.mu.Unlock()
 	if res, _ := s.ShowStar(ctx, quantum); !is(res, 409) || saved(dir).QuantumUntil != nil ||
-		!strings.Contains(res.(*oas.ShowStarConflict).Response.Error, "the scan of hex 28 keeps the game in the home star") {
-		t.Errorf("the Quantum Star during a scan: %#v", res)
+		!strings.Contains(res.(*oas.ShowStarConflict).Response.Error, "the scanner has started the scan of hex 28") {
+		t.Errorf("the Quantum Star with the scanner started: %#v", res)
 	}
 
 	// A pause keeps it out.
@@ -588,4 +599,30 @@ func TestTheViewersSwitchPutsItsStarInTheGame(t *testing.T) {
 	if res, _ := s.ShowStar(ctx, quantum); !is(res, 409) {
 		t.Errorf("the Quantum Star while paused: %#v", res)
 	}
+}
+
+// Asked for during a scan's run-up, the Quantum Star is watched in place of the scan, and the scan logs in again after.
+func TestAScanNotStartedGivesWayToTheViewersQuantumStar(t *testing.T) {
+	scanning := quiet(state.Defaults())
+	scanning.Scan = &state.Scan{Hex: 28}
+	scanning.NextVisit = past()
+	s, p, _ := service(t, scanning)
+	// The scan, when it logs in again, comes back for a roll 40 minutes away once the phone has the account.
+	p.progress = pilot.Progress{Scan: &pilot.ScanProgress{RollsAt: []time.Time{time.Now().Add(40 * time.Minute)}}}
+	run(t, s)
+	expect(t, p, "scan")
+	if res, _ := s.ShowStar(context.Background(), &oas.StarChoice{Star: oas.StarChoiceStarQuantum}); !notedFirst(res, "leaving the home star") {
+		t.Fatalf("the Quantum Star: %#v", res)
+	}
+	eventually(t, "the scan's login asked to end", func() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.stops > 0 })
+	p.answers <- pilot.Ended{Interrupted: true}
+	expect(t, p, "watch")
+	if res, _ := s.ShowStar(context.Background(), &oas.StarChoice{Star: oas.StarChoiceStarHome}); !notedFirst(res, "leaving the Quantum Star") {
+		t.Fatalf("home: %#v", res)
+	}
+	p.answers <- pilot.Ended{Interrupted: true}
+	expect(t, p, "scan")
+	reason := 103
+	p.answers <- pilot.Ended{Reason: &reason, Why: "the account logged in on another device"}
+	eventually(t, "the scan waits for its roll", func() bool { return p.noted("the phone has the account") })
 }

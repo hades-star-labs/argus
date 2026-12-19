@@ -383,9 +383,10 @@ func (s *Service) Force(_ context.Context, req *oas.ForceAction) (oas.ForceRes, 
 const ViewerWatch = 30 * time.Minute
 
 // ShowStar answers POST /api/star: the viewer's switch, putting the star it shows in the game. The Quantum Star is
-// watched until ViewerWatch from now, never less than already asked for; home ends the watch and visits home now. A scan
-// keeps the game in the home star until it is over (the scan job reads the client's current star as the home star),
-// and a flare-up's watch keeps it in the Quantum Star.
+// watched until ViewerWatch from now, never less than already asked for; home ends the watch and visits home now, or
+// gives the account back to a scan. A scan whose scanner has not started gives way: its login ends and it logs in again
+// after the watch. Once the scanner has started the game stays in the home star until the reveal (the scan job reads the
+// client's current star as the home star), and a flare-up's watch keeps it in the Quantum Star.
 func (s *Service) ShowStar(_ context.Context, req *oas.StarChoice) (oas.ShowStarRes, error) {
 	s.mu.Lock()
 	r, now := s.requests, s.now()
@@ -395,20 +396,26 @@ func (s *Service) ShowStar(_ context.Context, req *oas.StarChoice) (oas.ShowStar
 	}
 	switch req.Star {
 	case oas.StarChoiceStarQuantum:
-		if r.Scan != nil {
-			return (*oas.ShowStarConflict)(refused(409, fmt.Sprintf("the scan of hex %d keeps the game in the home "+
-				"star until it is over; the Quantum Star opens after it", r.Scan.Hex))), nil
+		if r.Scan != nil && s.scanStarted() {
+			return (*oas.ShowStarConflict)(refused(409, fmt.Sprintf("the scanner has started the scan of hex %d, "+
+				"which keeps the game in the home star until the reveal", r.Scan.Hex))), nil
 		}
 		until := now.Add(ViewerWatch)
 		if r.QuantumUntil != nil && r.QuantumUntil.After(until) {
 			return &oas.Note{Note: "in the Quantum Star until " + dayHourMinute(*r.QuantumUntil) + "Z"}, nil
 		}
 		first := r.QuantumUntil == nil || !r.QuantumUntil.After(now)
-		s.change(func(r *state.Requests) { r.QuantumUntil = &until }, false)
+		// A scan's login gives way at once; a visit is short and finishes first.
+		s.change(func(r *state.Requests) { r.QuantumUntil = &until }, first && r.Scan != nil)
 		if !first {
 			return &oas.Note{Note: "in the Quantum Star until " + hourMinute(until) + "Z"}, nil
 		}
 		s.loginAt(now)
+		if r.Scan != nil {
+			s.line(fmt.Sprintf("service: the viewer shows the Quantum Star; the scan of hex %d, not started, "+
+				"gives way until %sZ", r.Scan.Hex, hourMinute(until)))
+			return &oas.Note{Note: "leaving the home star for the Quantum Star; the scan logs in again when you switch back"}, nil
+		}
 		s.line("service: the viewer shows the Quantum Star; watching it until " + hourMinute(until) + "Z")
 		return &oas.Note{Note: "opening the Quantum Star; a visit under way finishes first"}, nil
 	case oas.StarChoiceStarHome:
@@ -422,6 +429,9 @@ func (s *Service) ShowStar(_ context.Context, req *oas.StarChoice) (oas.ShowStar
 		s.change(func(r *state.Requests) { r.QuantumUntil = nil }, true)
 		s.loginAt(now)
 		s.line("service: the viewer shows the home star; the Quantum Star watch was ended")
+		if r.Scan != nil {
+			return &oas.Note{Note: fmt.Sprintf("leaving the Quantum Star; the scan of hex %d logs in again", r.Scan.Hex)}, nil
+		}
 		return &oas.Note{Note: "leaving the Quantum Star and visiting home"}, nil
 	}
 	return (*oas.ShowStarBadRequest)(refused(400, "the star is home or quantum")), nil

@@ -309,6 +309,12 @@ func (s *Service) Run(ctx context.Context) {
 			}
 			continue
 		}
+		// The viewer's Quantum Star comes before a scan whose scanner has not started: the scan logs in again when the
+		// watch is over, and plans afresh from the counter as it is then.
+		if asked.Scan != nil && asked.QuantumUntil != nil && asked.QuantumUntil.After(now) && !s.scanStarted() {
+			s.watch(ctx, *asked.QuantumUntil)
+			continue
+		}
 		if asked.Scan != nil {
 			if FlareWatchDue(asked.FlareStart, asked.FlareEnd, now) && !scanFlareWarned {
 				s.line(fmt.Sprintf("PROBLEM: a flare-up is under way but the scan of hex %d comes first; the Quantum "+
@@ -433,6 +439,12 @@ func (s *Service) endScan(kept bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), quickly)
 	defer cancel()
 	_ = s.pilot.ScanEnd(ctx, kept)
+}
+
+// scanStarted says whether the scan's scanner has started, as the pilot last said.
+func (s *Service) scanStarted() bool {
+	progress := s.readProgress()
+	return progress.Scan != nil && progress.Scan.Started
 }
 
 // scanReturn is when the service comes back for the scan, from its progress as now read.

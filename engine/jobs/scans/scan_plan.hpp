@@ -13,8 +13,10 @@
 #include "game_objects.hpp"
 #include "utc.hpp"
 
+#include <atomic>
 #include <functional>
 #include <mutex>
+#include <stdexcept>
 #include <limits>
 #include <optional>
 #include <set>
@@ -125,6 +127,16 @@ ScanPlan PlanScanFinish(Object *system, Object *scanner, Hex target, bool starte
                         const std::optional<std::string> &keepResult = std::nullopt, bool face = false,
                         Object *miningPlayer = nullptr, int earliestStart = 0, const Braking &brake = std::nullopt,
                         bool keepMining = true, bool smile = false);
+
+// Work on a copy of the star that its owner has stopped: thrown at the copy's next tick once the flag the thread was
+// given (SetPlanStop) is set. A login's end stops its planning this way before the client goes, since a copy ticked
+// after the next login has made its client fails in the game's code, and on this runtime that ends the process.
+struct PlanStopped : std::runtime_error {
+    PlanStopped() : std::runtime_error("the plan was stopped") {}
+};
+
+// The flag the calling thread's ticks of star copies check (ForecastRolls); null for none.
+void SetPlanStop(const std::atomic<bool> *stop);
 
 // The ticks, counted from now, at which the counter rolls over the next `ticks` ticks: a copy of the star played on
 // with no commands, but with `miningPlayer`'s Miners kept at work when given (MiningDuty::Forecast), or with
