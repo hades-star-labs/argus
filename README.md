@@ -42,7 +42,7 @@ flowchart LR
 
 | Part | Language | Where | Does |
 |---|---|---|---|
-| `argus-service` | Go | `cmd/argus-service`, `internal/` | starts and stops the pilot, serves the control API (answered by the pilot for now), the viewer and the metrics, fills in their history; the scheduler moves here from the pilot |
+| `argus-service` | Go | `cmd/argus-service`, `internal/` | starts and stops the pilot, decides when it logs in and what it does, serves the control API, the viewer and the metrics, fills in their history |
 | `argus-pilot` | C++ | `engine/` | runs inside the game's process: login, jobs, recording, views ([engine/README.md](engine/README.md)) |
 | `argus` | Go | `cmd/argus` | command line: the service's API, the game-file pipeline, metrics, checks |
 | Grafana, VictoriaMetrics | | `grafana/`, `compose.yaml` | dashboards |
@@ -205,7 +205,7 @@ Caddy (`proxy/Caddyfile`) serves the pages over https and sends http there:
 | Address | What |
 |---|---|
 | `https://grafana.argus.localhost` | dashboards |
-| `https://viewer.argus.localhost` | the home star as the pilot sees it |
+| `https://viewer.argus.localhost` | the home star as the pilot sees it; its switch shows the Quantum Star (`#qs`) |
 | `https://wiki.argus.localhost` | the wiki, once built |
 
 Certificates come from Caddy's own local authority until `ARGUS_DOMAIN` names a public domain, then from Let's
@@ -222,7 +222,7 @@ can start visits and has no login, so it needs one before it is exposed.
 | `protocol/` | the contract between the service and the pilot |
 | `metrics/` | VictoriaMetrics' scrape configuration |
 | `grafana/` | dashboards, their generators and provisioning |
-| `viewer/` | the home star viewer's pages |
+| `viewer/` | the star viewer's pages: the home star and the Quantum Star |
 | `proxy/` | the web proxy's configuration |
 | `docker/` | build and tool images |
 | `pipeline/` | fetching and deriving the game's files |

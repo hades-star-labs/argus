@@ -1,7 +1,9 @@
 "use strict";
 
-// The home star viewer: the replay viewer (viewer.js, loaded first, whose globals this uses) showing the watching
-// account's home star as the pilot sees it, with no controls on screen. Every second it asks the service for the
+// The star viewer: the replay viewer (viewer.js, loaded first, whose globals this uses) showing the watching
+// account's home star as the pilot sees it, with no controls on screen. A switch at the top shows the corporation's
+// Quantum Star instead (#qs in the address): its replay while a Quantum Star watch is in the star, the watch's figures
+// and the flare-up's times, and the pilot's log lines. Every second it asks the service for the
 // pilot's home document: the last minute of the star's replay, the player's resources and
 // level, and the star's buildings, scans and hexes. While the pilot is in the star the replay plays LIVE_LAG_SECONDS
 // behind its newest frame; once it has left, the last state stays on screen with its timers counted on from when it
@@ -40,33 +42,123 @@ const TMP_LEFT = 1, TMP_CENTRE = 2, TMP_RIGHT = 4, TMP_TOP = 256, TMP_BOTTOM = 1
 const FILL_ORIGIN_DEGREES = [180, 90, 0, 270];
 
 const home = { doc: null, file: null, mtime: null, run: null, fitted: false, hud: null, timeline: null, stateIndex: -1 };
+// The Quantum Star's documents: its replay while a watch is in the star (api/qs), the watch's minute document with the
+// gates and counters (api/qs-state, watch), and the service's heartbeat with the flare-up's times (api/service).
+const quantum = { doc: null, file: null, mtime: null, run: null, fitted: false, none: false, watch: null, watchFile: null, watchMtime: null, service: null, serviceFile: null, serviceMtime: null };
+// The star on screen: "home" or "qs".
+let shownStar = location.hash === "#qs" ? "qs" : "home";
 // A recorded document's speeds (the replay viewer's, and faster for a long simulation).
 const RECORDING_SPEEDS = [0.25, 0.5, 1, 2, 4, 8, 15, 30, 60, 120, 300];
 
 // ---------- the document ----------
 
-async function homePoll() {
+// A live document from the viewer's server: null when the page already has it or there is no answer, {none: true}
+// before one is written. The holder keeps the file and time the server named, under the keys given.
+async function fetchLive(api, holder, fileKey = "file", mtimeKey = "mtime") {
   let response;
   try {
-    response = await fetch(home.file ? `api/home?file=${encodeURIComponent(home.file)}&mtime=${home.mtime}` : "api/home");
+    response = await fetch(holder[fileKey] ? `${api}?file=${encodeURIComponent(holder[fileKey])}&mtime=${holder[mtimeKey]}` : api);
   } catch (error) {
-    return;
+    return null;
   }
   if (response.status === 204 || !response.ok) {
+    return null;
+  }
+  const doc = await response.json().catch(() => null);
+  if (doc && !doc.none) {
+    holder[fileKey] = response.headers.get("X-Home-File");
+    holder[mtimeKey] = response.headers.get("X-Home-Mtime");
+  }
+  return doc;
+}
+
+// The home document is read whichever star is shown, for the HUD; it goes on the map only while the home star is shown.
+async function homePoll() {
+  const doc = await fetchLive("api/home", home);
+  if (!doc) {
     return;
   }
-  const doc = await response.json();
   if (doc.none) {
-    document.getElementById("loading").textContent = "No home star yet: the pilot writes one while it is in its home star";
+    if (shownStar === "home") {
+      document.getElementById("loading").textContent = "No home star yet: the pilot writes one while it is in its home star";
+    }
     return;
   }
-  home.file = response.headers.get("X-Home-File");
-  home.mtime = response.headers.get("X-Home-Mtime");
-  applyDocument(doc);
+  if (shownStar === "home") {
+    applyDocument(doc);
+  } else {
+    home.doc = doc;
+  }
+}
+
+// The Quantum Star's documents, read only while it is shown.
+async function quantumPoll() {
+  const [doc, watch, service] = await Promise.all([
+    fetchLive("api/qs", quantum),
+    fetchLive("api/qs-state", quantum, "watchFile", "watchMtime"),
+    fetchLive("api/service", quantum, "serviceFile", "serviceMtime"),
+  ]);
+  if (watch && !watch.none) {
+    quantum.watch = watch;
+  }
+  if (service && !service.none) {
+    quantum.service = service;
+  }
+  if (doc) {
+    quantum.none = Boolean(doc.none);
+    if (!doc.none && shownStar === "qs") {
+      applyQuantum(doc);
+    } else if (!doc.none) {
+      quantum.doc = doc;
+    }
+  }
+  if (shownStar === "qs") {
+    updatePanels();
+  }
+}
+
+// A document the pilot is still writing: marked live and rewritten within LIVE_STALE_MS.
+function documentLive(doc) {
+  return Boolean(doc?.live) && Date.now() - doc.updated < LIVE_STALE_MS;
 }
 
 function homeLive() {
-  return Boolean(home.doc?.live) && Date.now() - home.doc.updated < LIVE_STALE_MS;
+  return documentLive(home.doc);
+}
+
+// Where playback stands after a document: LIVE_LAG_SECONDS behind its newest frame while live, else still, at the
+// start of a recording or the end of the rest.
+function placePlayback(live, newRun, fromStart) {
+  const end = replay.duration;
+  if (live) {
+    const target = Math.max(replay.frames[0].t, end - LIVE_LAG_SECONDS);
+    if (newRun || Math.abs(playback.t - target) > LIVE_RESYNC_SECONDS) {
+      playback.t = target;
+    }
+    if (!playback.playing) {
+      playback.playing = true;
+      playback.last = performance.now();
+    }
+  } else {
+    playback.playing = false;
+    playback.t = fromStart ? replay.frames[0].t : end;
+  }
+  playback.dirty = true;
+}
+
+function applyQuantum(doc) {
+  const run = `${doc.source}|${doc.replay.star}`;
+  const newRun = run !== quantum.run;
+  quantum.doc = doc;
+  quantum.run = run;
+  showReplay(doc.replay);
+  document.getElementById("loading").hidden = true;
+  if (!quantum.fitted) {
+    resize();
+    fit();
+    quantum.fitted = true;
+  }
+  placePlayback(documentLive(doc), newRun, false);
 }
 
 function applyDocument(doc) {
@@ -94,27 +186,15 @@ function applyDocument(doc) {
     fit();
     home.fitted = true;
   }
-  const end = replay.duration;
-  if (homeLive()) {
-    const target = Math.max(replay.frames[0].t, end - LIVE_LAG_SECONDS);
-    if (newRun || Math.abs(playback.t - target) > LIVE_RESYNC_SECONDS) {
-      playback.t = target;
-    }
-    if (!playback.playing) {
-      playback.playing = true;
-      playback.last = performance.now();
-    }
-  } else {
-    playback.playing = false;
-    playback.t = home.timeline ? replay.frames[0].t : end;
-  }
-  playback.dirty = true;
+  placePlayback(homeLive(), newRun, Boolean(home.timeline));
+  // A recording has no Quantum Star beside it.
+  document.getElementById("star-switch").hidden = Boolean(home.timeline);
   updatePanels();
 }
 
 // The state at the moment shown: for a recorded document, the last one written by then (each holds its time, t).
 function homeState() {
-  if (!home.doc) {
+  if (!home.doc || shownStar !== "home") {
     return null;
   }
   if (home.timeline) {
@@ -690,7 +770,7 @@ function homeLaneActive(id) {
 // Whether a building is at work, for viewer.js to show its working indicator: scanning, as the document says, or
 // researching (ClientSpaceBuilding.IsBuildingWorking).
 function homeBuildingWorking(id) {
-  const building = home.doc?.home.buildings.find((entry) => entry.id === id);
+  const building = homeState()?.buildings.find((entry) => entry.id === id);
   return Boolean(building?.working) && (!building.scan || left(building.scan[1]) > 0);
 }
 
@@ -894,7 +974,7 @@ function bindMapTips() {
     const station = replay.statics.find((item) => item.kind === "SpaceBuilding" && item.model === "station_research"
       && Math.hypot(toScreen({ x: item.x, y: -item.y }).x - point.x, toScreen({ x: item.x, y: -item.y }).y - point.y) < reach);
     const research = station && homeState()?.buildings.find((entry) => entry.id === station.id && entry.research);
-    const next = home.doc?.nextScan;
+    const next = shownStar === "home" ? home.doc?.nextScan : null;
     const nextSector = next && sectorByNumber(next.hex);
     const inNext = nextSector && Math.hypot(toScreen({ x: nextSector.x, y: -nextSector.y }).x - point.x, toScreen({ x: nextSector.x, y: -nextSector.y }).y - point.y) < 0.85 * replay.edge * view.scale;
     const opened = Boolean(inNext && !best && !research);
@@ -906,7 +986,7 @@ function bindMapTips() {
       return;
     }
     if (best) {
-      const sector = home.doc?.home.sectors.find(([q, r]) => sectorAt(q, r) && Math.hypot(sectorAt(q, r).x - best.item.x, sectorAt(q, r).y - best.item.y) <= replay.edge);
+      const sector = homeState()?.sectors.find(([q, r]) => sectorAt(q, r) && Math.hypot(sectorAt(q, r).x - best.item.x, sectorAt(q, r).y - best.item.y) <= replay.edge);
       tipBox.textContent = `Asteroid field${sector ? ` in hex ${sector[2]}` : ""}: ${gamePrice(best.item.hydro || 0)} hydrogen`;
     } else if (research) {
       tipBox.textContent = researchText(research);
@@ -1327,6 +1407,117 @@ function laneRow(building, buildings) {
   return linkedHub(building) !== null ? `${lane}: linked, ${gameTime(left(building.lane[1]))} left` : `${lane}: not linked, its time ran out`;
 }
 
+// The Quantum Star's panel: whether the pilot is in the star, the flare-up's times as the service last read them, what
+// the watch last counted (players, artifacts on the members' link gates, Cerberus bases destroyed, shipments
+// collected), and the pilot's latest log lines.
+function updateQuantumFeed() {
+  const doc = quantum.doc;
+  const state = document.getElementById("feed-state");
+  const timers = document.getElementById("timers");
+  const lines = document.getElementById("feed-lines");
+  if (!doc) {
+    state.innerHTML = `<span class="stale">&#9675; No view of the Quantum Star yet</span> · the pilot writes one while a Quantum Star watch is in the star`;
+  } else {
+    const ago = gameTime((Date.now() - doc.updated) / 1000);
+    state.innerHTML = documentLive(doc)
+      ? `<span class="live">&#9679; Live</span> · ${escapeHtml(doc.source)}`
+      : doc.live
+        ? `<span class="stale">&#9679; No word from the pilot since ${wallTime(doc.updated)} (${ago} ago)</span> · ${escapeHtml(doc.source)}`
+        : `<span class="stale">&#9675; Not in the Quantum Star now</span> · last seen ${wallTime(doc.updated)} (${ago} ago) · ${escapeHtml(doc.source)}`;
+  }
+  const rows = [];
+  const service = quantum.service;
+  const now = Date.now() / 1000;
+  if (service?.flareStart && service?.flareEnd) {
+    if (now < service.flareStart) {
+      rows.push(`Next flare-up ${wallTime(service.flareStart * 1000)}, in ${gameTime(service.flareStart - now)}`);
+    } else if (now < service.flareEnd) {
+      rows.push(`Flare-up under way: ends ${wallTime(service.flareEnd * 1000)}, in ${gameTime(service.flareEnd - now)}`);
+    }
+  }
+  if (service?.quantumUntil && service.quantumUntil > now) {
+    rows.push(`Watching the star until ${wallTime(service.quantumUntil * 1000)}`);
+  }
+  const watched = quantum.watch?.state;
+  if (watched) {
+    const gates = watched.gates || [];
+    const held = gates.reduce((sum, gate) => sum + (gate.storage?.artifacts?.length || 0), 0);
+    const holding = gates.filter((gate) => gate.storage?.artifacts?.length).length;
+    rows.push(`${(watched.players || []).length} players · ${held} artifact${held === 1 ? "" : "s"} on ${holding} of ${gates.length} link gates`);
+    if (watched.counters) {
+      rows.push(`${watched.counters.basesDestroyed} Cerberus bases destroyed · ${watched.counters.shipmentsCollected} shipments collected`);
+    }
+    rows.push(`The watch's figures as of ${wallTime(quantum.watch.updated)}`);
+  }
+  timers.innerHTML = rows.map((row) => `<li>${escapeHtml(row)}</li>`).join("");
+  lines.innerHTML = (doc?.status || []).slice(-FEED_LINES).map((line) => `<li>${escapeHtml(line)}</li>`).join("");
+}
+
+// A moment on the wall clock, as the panels write it: day, month and 24-hour time.
+function wallTime(milliseconds) {
+  return new Date(milliseconds).toLocaleString("en-NZ", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+}
+
+// ---------- the star switch ----------
+
+function bindStarSwitch() {
+  const bar = document.getElementById("star-switch");
+  bar.addEventListener("click", (event) => {
+    const star = event.target?.closest("button")?.dataset.star;
+    if (star) {
+      showStar(star);
+    }
+  });
+  markStarSwitch();
+}
+
+function markStarSwitch() {
+  for (const button of document.querySelectorAll("#star-switch button")) {
+    const on = button.dataset.star === shownStar;
+    button.classList.toggle("on", on);
+    button.setAttribute("aria-pressed", String(on));
+  }
+  document.title = shownStar === "qs" ? "Quantum Star" : "Home Star";
+}
+
+// Puts the other star on the map, fitted to the window, at its own live moment; with no document yet the map is empty
+// and says why.
+function showStar(star) {
+  if (star === shownStar) {
+    return;
+  }
+  shownStar = star;
+  history.replaceState(null, "", star === "qs" ? "#qs" : location.pathname + location.search);
+  markStarSwitch();
+  selectedId = null;
+  document.getElementById("map-tip").hidden = true;
+  home.fitted = quantum.fitted = false;
+  home.run = quantum.run = null;
+  const doc = star === "qs" ? quantum.doc : home.doc;
+  if (doc) {
+    if (star === "qs") {
+      applyQuantum(doc);
+    } else {
+      applyDocument(doc);
+    }
+  } else {
+    replay = null;
+    playback.playing = false;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    const loading = document.getElementById("loading");
+    loading.hidden = false;
+    loading.textContent = star === "qs" ? "Reading the Quantum Star" : "Waiting for the pilot";
+  }
+  if (star === "qs") {
+    quantumPoll().then(() => {
+      if (shownStar === "qs" && !quantum.doc && quantum.none) {
+        document.getElementById("loading").textContent = "No Quantum Star yet: the pilot writes one while a Quantum Star watch is in the star";
+      }
+    });
+  }
+  updatePanels();
+}
+
 // ---------- buttons ----------
 
 // For the selected Miner or transport on the live view, buttons that ask the service to act now (POST
@@ -1334,7 +1525,7 @@ function laneRow(building, buildings) {
 // artifact trip for a transport. The answer shows under them. A recording has no service behind it, so none show.
 function updateActions() {
   const panel = home.actions || (home.actions = createActionsPanel());
-  const state = home.doc?.home;
+  const state = homeState();
   const id = selectedId;
   let actions = [];
   if (!home.timeline && state && id != null && !(state.drones || []).some(([drone]) => drone === id)) {
@@ -1378,10 +1569,20 @@ function createActionsPanel() {
 }
 
 function updatePanels() {
+  if (home.doc) {
+    updateHud(home.doc.home.player);
+  }
+  if (shownStar === "qs") {
+    updateQuantumFeed();
+    updateActions();
+    if (!documentLive(quantum.doc)) {
+      playback.dirty = true;
+    }
+    return;
+  }
   if (!home.doc) {
     return;
   }
-  updateHud(home.doc.home.player);
   updateFeed();
   updateActions();
   if (!homeLive()) {
@@ -1404,8 +1605,18 @@ async function homeStart() {
   bindMapTips();
   layoutHud();
   new ResizeObserver(layoutHud).observe(document.getElementById("stage"));
+  bindStarSwitch();
+  if (shownStar === "qs") {
+    shownStar = "home";
+    showStar("qs");
+  }
   await homePoll();
-  setInterval(homePoll, HOME_POLL_MS);
+  setInterval(() => {
+    homePoll();
+    if (shownStar === "qs") {
+      quantumPoll();
+    }
+  }, HOME_POLL_MS);
   setInterval(updatePanels, HOME_PANELS_MS);
   requestAnimationFrame(tick);
 }

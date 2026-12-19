@@ -1,11 +1,13 @@
-// Package viewer serves the home star viewer: its page, scripts and art from the viewer folder, and the live home
-// document the pilot writes. The overlay's buttons (POST /api/force) are passed to the service's API, which acts on them.
+// Package viewer serves the star viewer: its page, scripts and art from the viewer folder, and the live documents
+// the pilot and the service write. The overlay's buttons (POST /api/force) are passed to the service's API, which acts on them.
 //
 //	GET  /, /home.js, /home.css, /viewer.js, /viewer.css, /art.json, /font.ttf   the page's files
 //	GET  /art/<name>.png, /planet/<name>.png, /tex/<name>.png                    its pictures
 //	GET  /api/home[?file=&mtime=]   <out>/live/home.json: 204 when the page already has it, else the document with
 //	                                X-Home-File and X-Home-Mtime; {"none": true} before there is one
 //	GET  /api/qs[?file=&mtime=]     <out>/live/qs-view.json, the Quantum Star while the pilot is in it, the same way
+//	GET  /api/qs-state[?file=&mtime=]  <out>/live/qs.json, the Quantum Star watch's minute document, the same way
+//	GET  /api/service[?file=&mtime=]   <out>/live/service.json, the service's heartbeat, the same way
 //	POST /api/force                 the pilot's own answer
 package viewer
 
@@ -56,6 +58,10 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.live(w, r, "home.json")
 	case path == "/api/qs":
 		h.live(w, r, "qs-view.json")
+	case path == "/api/qs-state":
+		h.live(w, r, "qs.json")
+	case path == "/api/service":
+		h.live(w, r, "service.json")
 	default:
 		if known, ok := files[path]; ok {
 			sendFile(w, filepath.Join(h.Folder, known[0]), known[1])

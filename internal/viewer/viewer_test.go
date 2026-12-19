@@ -106,6 +106,21 @@ func TestTheQuantumStarsDocumentAnswers(t *testing.T) {
 	}
 }
 
+// The Quantum Star watch's minute document and the service's heartbeat are answered the same way, for the panels.
+func TestTheWatchsAndTheServicesDocumentsAnswer(t *testing.T) {
+	server, out, _ := serve(t)
+	for path, name := range map[string]string{"/api/qs-state": "qs.json", "/api/service": "service.json"} {
+		if _, body := get(t, server.URL+path); body != "{\n  \"none\": true\n}" {
+			t.Fatalf("%s before the document: %q", path, body)
+		}
+		write(t, filepath.Join(out, "live", name), `{"updated":1}`)
+		answer, body := get(t, server.URL+path)
+		if answer.StatusCode != http.StatusOK || body != `{"updated":1}` || answer.Header.Get("X-Home-File") != name {
+			t.Fatalf("%s: %d %q %q", path, answer.StatusCode, body, answer.Header.Get("X-Home-File"))
+		}
+	}
+}
+
 // The overlay's buttons go to the pilot, whose answer comes back as it gave it.
 func TestTheButtonsAreThePilotsToAnswer(t *testing.T) {
 	server, _, forced := serve(t)

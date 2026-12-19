@@ -64,6 +64,39 @@
   align-items: center;
 }
 
+/* The switch between the home star and the Quantum Star, at the top between the HUD's two sides. */
+#star-switch {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  z-index: 2;
+}
+
+#star-switch[hidden] {
+  display: none;
+}
+
+#star-switch button {
+  height: 30px;
+  border-radius: 0;
+  background: rgba(3, 6, 14, 0.72);
+}
+
+#star-switch button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+#star-switch button:last-child {
+  border-left: none;
+  border-radius: 0 4px 4px 0;
+}
+
+#star-switch button.on {
+  background: rgba(92, 200, 255, 0.4);
+}
+
 #feed {
   position: absolute;
   left: 12px;
