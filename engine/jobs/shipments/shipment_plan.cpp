@@ -893,7 +893,7 @@ std::pair<std::optional<std::string>, std::optional<std::string>> Readiness(Obje
     int hold = 0;
     int withArtifacts = 0;
     for (Object *ship : Ships(system)) {
-        if (Owner(ship) != playerId || IsDrone(ship)) continue;
+        if (Owner(ship) != playerId || IsDrone(ship) || ForWhiteStarOnly(system, ship)) continue;
         int total = TradeCapacity(ship).second;
         if (total > 0 && CarriesArtifact(ship)) {
             withArtifacts++;
@@ -943,7 +943,7 @@ Result Plan(Object *system, int64_t playerId, int maxShipments,
     auto movable = [&](Object *job) { return Movable(system, playerId, job); };
     std::vector<Transport> transports;
     for (Object *ship : Ships(system)) {
-        if (Owner(ship) != playerId || IsDrone(ship)) continue;
+        if (Owner(ship) != playerId || IsDrone(ship) || ForWhiteStarOnly(system, ship)) continue;
         int total = TradeCapacity(ship).second;
         int room = total;
         for (Object *job : Carried(ship)) {

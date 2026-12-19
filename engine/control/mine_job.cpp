@@ -102,7 +102,7 @@ double Random() {
 game::Refs Miners(Object *system, int64_t playerId) {
     game::Refs miners;
     for (Object *ship : SortedValues(SortedShips.Read<Object *>(system))) {
-        if (Owner(ship) == playerId && Component(ship, LogicMiningComponent) && !AtWhiteStarScanner(system, ship))
+        if (Owner(ship) == playerId && Component(ship, LogicMiningComponent) && !ForWhiteStarOnly(system, ship))
             miners.push_back(ship);
     }
     return miners;

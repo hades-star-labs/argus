@@ -259,7 +259,9 @@ Object *NewIntList(const std::vector<int> &values) { return game::NewIntList(val
 
 game::List<Object *> *NewGameObjectList() { return game::NewList(LogicGameObject); }
 
-bool AtWhiteStarScanner(Object *system, Object *ship) {
+bool ForWhiteStarOnly(Object *system, Object *ship) {
+    static const game::FieldName WhiteStarOnly{LogicCapitalShip, "IsWSOnlyShip"};
+    if (WhiteStarOnly.Read<bool>(ship)) return true;
     int docked = DockedObjectId(ship);
     Object *at = docked >= 0 ? StaticObject(system, docked) : nullptr;
     return at && DataName(at) == std::optional<std::string>("WhiteStarScanner");

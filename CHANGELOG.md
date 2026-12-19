@@ -61,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pilot's own service loop, its HTTP API and viewer server, and the cpp-httplib library they used.
 
 ### Fixed
-- Shipments and mining leave alone ships docked at the White Star Scanner.
+- Shipments and mining leave alone White Star-only ships and ships docked at the White Star Scanner, so the shipment run no longer replans over and over with a transport it cannot route.
 - A scan's login no longer crashes as each plan is finished.
 - The service no longer stops when a scan's login ends while the scan is still being planned.
 - A login that lands in the Quantum Star, where the previous login left the account, goes back to the home star before its work.
